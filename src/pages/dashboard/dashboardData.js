@@ -1,0 +1,64 @@
+// Shared data and small helpers for the three dashboards.
+
+// Objective status values come from the backend as text (see ObjectiveStatus).
+export const STATUSES = [
+  { key: 'Draft', name: 'Draft', color: '#a9b4c4' },
+  { key: 'PendingApproval', name: 'Pending', color: '#e3b155' },
+  { key: 'Approved', name: 'Approved', color: '#58b894' },
+  { key: 'Rejected', name: 'Rejected', color: '#e07a82' },
+];
+
+export const BADGE = {
+  Draft: 'badge',
+  PendingApproval: 'badge badge-warning',
+  Approved: 'badge badge-success',
+  Rejected: 'badge badge-danger',
+};
+
+export function statusName(key) {
+  return STATUSES.find((s) => s.key === key)?.name || key;
+}
+
+// how many objectives have each status: [{ key, name, color, value }]
+export function byStatus(list) {
+  return STATUSES.map((s) => ({
+    ...s,
+    value: list.filter((o) => o.status === s.key).length,
+  }));
+}
+
+// ---------- one status per PERSON (manager and HR dashboards) ----------
+export const PERSON_STATUSES = [
+  { key: 'NotSubmitted', name: 'Not submitted', color: '#a9b4c4' },
+  { key: 'PendingApproval', name: 'Pending', color: '#e3b155' },
+  { key: 'Approved', name: 'Approved', color: '#58b894' },
+  { key: 'Rejected', name: 'Rejected', color: '#e07a82' },
+];
+
+export const PERSON_BADGE = {
+  NotSubmitted: 'badge',
+  PendingApproval: 'badge badge-warning',
+  Approved: 'badge badge-success',
+  Rejected: 'badge badge-danger',
+};
+
+export function personStatusName(key) {
+  return PERSON_STATUSES.find((s) => s.key === key)?.name || key;
+}
+
+// The objectives passed here must NOT include drafts.
+// Rejected wins, then Pending, then Approved (same rule as the objectives page).
+export function personStatus(objectives) {
+  if (objectives.length === 0) return 'NotSubmitted';
+  if (objectives.some((o) => o.status === 'Rejected')) return 'Rejected';
+  if (objectives.some((o) => o.status === 'PendingApproval')) return 'PendingApproval';
+  return 'Approved';
+}
+
+// how many people have each status: [{ key, name, color, value }]
+export function countPeople(statuses) {
+  return PERSON_STATUSES.map((s) => ({
+    ...s,
+    value: statuses.filter((x) => x === s.key).length,
+  }));
+}
