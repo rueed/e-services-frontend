@@ -1,10 +1,12 @@
+import { useEffect, useState } from 'react';
+import { adminRequest, requireList } from '../../api/adminRequest';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Icon from '../../components/Icon';
 import './home.css';
 
 // destination: where "Open ..." goes. null = not integrated yet.
-const services = [
+const serviceCards = [
   {
     name: 'Performance',
     icon: 'performance',
@@ -22,7 +24,41 @@ const services = [
 ];
 
 export default function HomePage() {
-  const { user } = useAuth();
+
+
+  const { user, token, logout } = useAuth();
+
+  const [result, setResult] = useState({ loading: true,
+     services: [],
+     error: '' });
+
+
+  const [attempt, setAttempt] = useState(0);
+
+
+  useEffect(() => {   // هي يلي بتشغل عملية جلب الخدمات من ال backend
+    const controller = new AbortController();  // هاد object جاهز من java script بستخدمه عشان لو بدي الغي http req
+    
+    
+    
+    async function loadServices() {
+      setResult({ loading: true, services: [], error: '' });
+      try {
+        const data = requireList(await adminRequest('services', token,
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }));
+       
+          if (!data.every(item => item && typeof item.name === 'string')) throw new Error('The server returned unexpected service details.');
+        if (!controller.signal.aborted) setResult({ loading: false, services: data, error: '' });
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        if (failure.status === 401) logout();
+        else setResult({ loading: false, services: [], error: failure.message });
+      }
+    }
+    loadServices();
+    return () => controller.abort();
+  }, [token, logout, attempt]);
+  const services = serviceCards.filter(card => result.services.some(service => service.name === card.name));
 
   // Display Manager for employees with active direct reports.
   const displayRole =
@@ -85,6 +121,9 @@ export default function HomePage() {
           </span>
         </div>
 
+        {result.loading && <p role="status">Loading services...</p>}
+        {result.error && <div className="admin-error" role="alert">{result.error} <button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>}
+        {!result.loading && !result.error && result.services.length === 0 && <p>No services available.</p>}
         <div className="home-services">
           {services.map((service) => (
             <article

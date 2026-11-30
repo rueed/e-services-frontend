@@ -46,16 +46,8 @@ export default function AppLayout() {
 
           {/* Logo */}
           <Link className="hub-brand" to="/">
-            <span className="hub-brand-mark">
-              P
-            </span>
-
-            <span>
-              Performance
-              <span className="hub-brand-light">
-                {' '}Hub
-              </span>
-            </span>
+            <span className="hub-brand-mark">P</span>
+            <span>E-Services<span className="hub-brand-light"></span></span>
           </Link>
 
           {/* Header Actions */}
@@ -76,7 +68,7 @@ export default function AppLayout() {
 
               <span>
                 <strong>
-                  {user.fullName}
+                  {user.displayName || user.fullName}
                 </strong>
 
                 <small>
@@ -174,7 +166,7 @@ export default function AppLayout() {
 
       {/* Footer */}
       <footer className="hub-footer">
-        Performance Hub
+        E-Services
 
         <span>
           People. Progress. Possibility.
@@ -196,6 +188,14 @@ export default function AppLayout() {
               {user.fullName}
             </dd>
 
+            <dt>Display name</dt>
+            <dd>{user.displayName}</dd>
+            <dt>Employee code</dt>
+            <dd>{user.employeeCode}</dd>
+            <dt>Position</dt>
+            <dd>{user.position}</dd>
+            <dt>Department ID</dt>
+            <dd>{user.departmentId ?? 'Not assigned'}</dd>
             <dt>
               Email
             </dt>
