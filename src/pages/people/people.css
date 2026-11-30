@@ -1,0 +1,233 @@
+.people-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.people-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.people-table th,
+.people-table td {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  vertical-align: middle;
+}
+
+.people-table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--text-muted, #6b7280);
+}
+
+.people-table tbody tr {
+  cursor: pointer;
+}
+
+.people-table tbody tr:hover {
+  background: #f5f6fb;
+}
+
+
+
+
+.people-popup h3 {
+  margin: 0 0 var(--space-3);
+}
+
+.popup-objective {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+
+
+.popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.status-chip {
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  color: #fff;
+  background: #6b7280;
+  white-space: nowrap;
+}
+
+.status-PendingApproval { background: #d99a1a; }
+.status-Approved,
+.status-Completed { background: #1f9d55; }
+.status-Rejected { background: #d64545; }
+.status-Draft { background: #6b7280; }
+
+.popup-actions button {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary, #4f6bff);
+  cursor: pointer;
+}
+
+.popup-actions .btn-approve {
+  background: #1f9d55;
+}
+
+.popup-actions .btn-approve:hover {
+  background: #17804a;
+}
+
+.popup-actions .btn-danger {
+  background: #d64545;
+}
+
+.popup-actions .btn-danger:hover {
+  background: #b93636;
+}
+
+.popup-actions .btn-link {
+  background: none;
+  color: #6b7280;
+  padding: 6px 8px;
+}
+
+.popup-actions input {
+  flex: 1;
+  min-width: 160px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.popup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.popup-head h3 {
+  margin: 0;
+}
+
+.popup-review {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+.people-popup {
+  max-height: 420px;
+}
+
+.popup-objective {
+  padding: var(--space-2) 0;
+}
+
+.popup-objective p {
+  margin: 2px 0 0;
+}
+.status-PendingApproval { background: #e3b155; }
+.status-Approved,
+.status-Completed { background: #58b894; }
+.status-Rejected { background: #e07a82; }
+.status-Draft { background: #a9b4c4; }
+.status-NotSubmitted { background: #a9b4c4; }
+
+.people-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.people-search {
+  min-width: 260px;
+  padding: 8px 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  font: inherit;
+  background: #fff;
+}
+
+.people-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.people-tab {
+  border: 1px solid var(--border, #e5e7eb);
+  background: #fff;
+  color: var(--text-muted, #6b7280);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.people-tab span { margin-left: 6px; font-weight: 600; }
+
+.people-tab.active {
+  background: var(--primary-soft, #eaf0fb);
+  color: var(--primary, #4c6fbf);
+  border-color: #cbd8f3;
+}
+
+.people-arrow { display: inline-block; width: 18px; color: var(--text-muted, #6b7280); }
+.people-email { margin-left: 18px; }
+.people-table tr.row-open { background: #f5f7fc; }
+.details-row td { background: #fafbfd; padding: 0; }
+.details-row:hover { background: #fafbfd; cursor: default; }
+.employee-details { padding: var(--space-4); }
+
+
+.people-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 33, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.people-popup {
+  position: relative;
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.people-popup-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: #f1f3f8;
+  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.people-popup-close:hover {
+  background: #e6e9f0;
+}
