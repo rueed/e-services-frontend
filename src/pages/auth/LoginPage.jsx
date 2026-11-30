@@ -34,15 +34,15 @@ export default function LoginPage() {
   if (loading || sessionError) return <SessionStatus />;
   if (user) return <Navigate to="/" replace />;
   return <main className="login-page"><div className="login-layout">
-    <section className="login-intro" aria-label="Performance Hub">
-      <div className="login-brand"><span className="login-mark" aria-hidden="true">P</span> Performance Hub</div>
+    <section className="login-intro" aria-label="E-Services">
+      <div className="login-brand"><span className="login-mark" aria-hidden="true">E</span> E-Services</div>
       <p className="login-eyebrow">EMPLOYEE PERFORMANCE MANAGEMENT</p>
       <h1>A clear path to<br />your best work.</h1>
       <p className="muted-text">Your workspace for progress, performance, and everything ahead.</p>
       <div className="login-visual" aria-hidden="true"><div className="login-visual-top"><span>PROGRESS STARTS HERE</span><span className="login-visual-dot" /></div><div className="login-decoration"><span /><span /><span /><span /><span /><span /></div><div className="login-visual-bottom"><span>Clarity in every step.</span><span>↗</span></div></div>
     </section>
     <section className="card login-card" aria-labelledby="login-title">
-      <div className="login-form-brand"><span className="login-mark" aria-hidden="true">P</span> Performance Hub</div>
+      <div className="login-form-brand"><span className="login-mark" aria-hidden="true">E</span> E-Services</div>
       <h2 id="login-title">Welcome back</h2>
       <p className="muted-text">Log in with your work account to continue.</p>
       <form onSubmit={handleSubmit} aria-busy={submitting}>

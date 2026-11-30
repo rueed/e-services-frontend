@@ -32,3 +32,20 @@
 .admin-checkbox { display: flex; align-items: center; gap: var(--space-2); }
 .admin-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) { .admin-heading, .admin-panel-heading { align-items: flex-start; flex-direction: column; } .admin-panel { padding: var(--space-4); } .admin-search { width: 100%; } }
+
+/* Larger user management workspace, scoped to this page */
+.hub-main:has(> .users-panel) { max-width: 1320px; }
+.hub-main:has(> .users-panel) > .admin-heading h1 { font-size: clamp(30px, 3vw, 38px); }
+.hub-main:has(> .users-panel) > .admin-heading .btn { min-height: 50px; padding: 12px 20px; }
+.users-panel { min-width: 0; padding: 32px; }
+.users-panel .admin-panel-heading h2 { font-size: 23px; }
+.users-panel .admin-search { width: min(100%, 340px); }
+.users-panel .admin-search .input { min-height: 50px; font-size: 16px; }
+.users-panel table { min-width: 1400px; font-size: 15px; }
+.users-panel th { font-size: 12px; white-space: nowrap; }
+.users-panel th, .users-panel td { padding: 20px 16px; vertical-align: middle; }
+.users-panel td { overflow-wrap: anywhere; }
+.users-panel .admin-row-actions { gap: 8px; white-space: nowrap; }
+.users-panel .admin-row-actions .btn, .users-panel .admin-deactivate { min-height: 44px; padding: 10px 12px; font-size: 14px; }
+.users-panel .admin-status { font-size: 13px; white-space: nowrap; }
+@media (max-width: 760px) { .users-panel { padding: 16px; } }

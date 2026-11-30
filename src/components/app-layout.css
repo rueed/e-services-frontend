@@ -29,3 +29,4 @@
 .hub-account dd { margin: 0 0 var(--space-4); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) { .hub-app button, .hub-app a { transition: background 160ms, color 160ms, box-shadow 160ms; } }
 @media (max-width: 760px) { .hub-header-inner { padding: var(--space-4); flex-wrap: wrap; } .hub-header-actions { gap: var(--space-2); } .hub-user strong { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hub-settings-label, .hub-avatar, .hub-logout { display: none; } .hub-brand { font-size: 17px; } .hub-main { padding: var(--space-6) var(--space-4); } .hub-footer { padding: var(--space-4); } }
+
