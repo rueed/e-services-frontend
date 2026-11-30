@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import EmployeesTable from '../people/EmployeesTable';
 
-// HR (Admin) page: "All employees". Hover an employee to see his objectives (read only).
+// HR (Admin) page: "All employees". Hover an employee to see their objectives (read only).
 function EmployeesPage() {
   const [employees, setEmployees] = useState([]);
   const [objectives, setObjectives] = useState([]);

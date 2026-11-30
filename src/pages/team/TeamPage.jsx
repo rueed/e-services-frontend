@@ -21,7 +21,7 @@ function TeamPage() {
         getTeamObjectives(),
       ]);
       setMembers(teamMembers);
-      // the manager does not see drafts of his employees
+      // the manager does not see drafts of their employees
       setObjectives(teamObjectives.filter((o) => o.status !== 'Draft'));
       setError('');
     } catch (err) {

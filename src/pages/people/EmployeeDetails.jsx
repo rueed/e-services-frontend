@@ -1,42 +1,16 @@
 import { useState } from 'react';
+import { personStatus, personStatusName } from '../dashboard/dashboardData';
 
-const STATUS_LABELS = {
-  Draft: 'Draft',
-  PendingApproval: 'Pending approval',
-  Approved: 'Approved',
-  Rejected: 'Rejected',
-  InProgress: 'In progress',
-  Completed: 'Completed',
-};
-
-// One status for the whole set (the objectives are decided together)
-function overallStatus(objectives) {
-  if (objectives.length === 0) return null;
-  for (const status of ['Rejected', 'PendingApproval', 'Approved']) {
-    if (objectives.some((o) => o.status === status)) return status;
-  }
-  return objectives[0].status;
-}
-
-// Popup with the objectives of one employee.
+// The details of one employee, shown under their row when the row is clicked.
 // The status is shown once, next to the name.
 // For a manager (canReview) it has Approve all / Reject all:
 // the objectives of an employee are decided together, with one reason.
-function EmployeePopup({
-  employee,
-  objectives,
-  canReview,
-  onApprove,
-  onReject,
-  style,
-  onEnter,
-  onLeave,
-}) {
+function EmployeeDetails({ employee, objectives, canReview, onApprove, onReject }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
-  const status = overallStatus(objectives);
+  const status = personStatus(objectives);
   const pendingCount = objectives.filter((o) => o.status === 'PendingApproval').length;
   const rejectedWithReason = objectives.find(
     (o) => o.status === 'Rejected' && o.rejectionReason
@@ -67,22 +41,13 @@ function EmployeePopup({
   }
 
   return (
-    <div
-      className="people-popup"
-      style={style}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-    >
+    <div className="employee-details">
       <div className="popup-head">
         <h3>{employee.fullName}</h3>
-        {status && (
-          <span className={`status-chip status-${status}`}>
-            {STATUS_LABELS[status] || status}
-          </span>
-        )}
+        <span className={`status-chip status-${status}`}>{personStatusName(status)}</span>
       </div>
 
-            {rejectedWithReason && (
+      {rejectedWithReason && (
         <p className="error">Rejected: {rejectedWithReason.rejectionReason}</p>
       )}
 
@@ -92,6 +57,9 @@ function EmployeePopup({
         <div className="popup-objective" key={o.id}>
           <strong>{o.title}</strong>
           {o.description && <p className="muted">{o.description}</p>}
+          <p className="muted">
+            {new Date(o.startDate).toLocaleDateString()} to {new Date(o.endDate).toLocaleDateString()}
+          </p>
         </div>
       ))}
 
@@ -108,11 +76,7 @@ function EmployeePopup({
                 <button type="button" className="btn-danger" onClick={handleReject}>
                   Confirm reject
                 </button>
-                <button
-                  type="button"
-                  className="btn-link"
-                  onClick={() => setRejecting(false)}
-                >
+                <button type="button" className="btn-link" onClick={() => setRejecting(false)}>
                   Cancel
                 </button>
               </>
@@ -143,5 +107,4 @@ function EmployeePopup({
   );
 }
 
-
-export default EmployeePopup;
+export default EmployeeDetails;

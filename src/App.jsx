@@ -8,7 +8,6 @@ import DepartmentsPage from './pages/admin/DepartmentsPage';
 
 // Performance module (Ruaa)
 import PerformanceLayout from './pages/performance/PerformanceLayout';
-import PerformanceHome from './pages/performance/PerformanceHome';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import ObjectivesPage from './pages/objectives/ObjectivesPage';
 import MyEvaluationsPage from './pages/evaluations/MyEvaluationsPage';
@@ -25,8 +24,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
 
           <Route path="/performance" element={<PerformanceLayout />}>
-            <Route index element={<PerformanceHome />} />
-            <Route path="dashboard" element={<DashboardPage />} />
+            <Route index element={<DashboardPage />} />
             <Route path="objectives" element={<ObjectivesPage />} />
             <Route path="evaluations" element={<MyEvaluationsPage />} />
 
