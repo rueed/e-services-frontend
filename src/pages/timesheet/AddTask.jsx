@@ -12,6 +12,7 @@ export default function AddTask() {
   const [endDate, setEndDate] = useState("");
 
   const [projects, setProjects] = useState([]);
+  const [managerId, setManagerId] = useState(null);
   const [selectedProject, setSelectedProject] = useState("");
 
   const [tasks, setTasks] = useState([]);
@@ -47,7 +48,7 @@ export default function AddTask() {
         : "Active";
   }
 
-  // Load employees and assigned projects
+  // Load the current manager, employees and assigned projects
 
   useEffect(() => {
     let cancelled = false;
@@ -56,11 +57,13 @@ export default function AddTask() {
     setError("");
 
     Promise.all([
+      api("/manager/me"),
       api("/manager/employees"),
       api("/manager/projects"),
     ])
-      .then(([people, projectList]) => {
+      .then(([manager, people, projectList]) => {
         if (!cancelled) {
+          setManagerId(manager.id);
           setEmployees(people);
           setProjects(projectList);
         }
@@ -143,7 +146,7 @@ export default function AddTask() {
   async function createTask(e) {
     e.preventDefault();
 
-    if (busy || loading || loadingTasks) return;
+    if (busy || loading || loadingTasks || !managerId) return;
 
     setError("");
     setMessage("");
@@ -173,6 +176,7 @@ export default function AddTask() {
         startDate,
         endDate,
         projectId: project.id,
+        managerId,
       });
 
       selectTask(task.startDate <= today ? task.id : null);
@@ -402,7 +406,7 @@ export default function AddTask() {
               <button
                 className="btn"
                 disabled={
-                  busy || loading || loadingTasks || !canScheduleTask
+                  busy || loading || loadingTasks || !managerId || !canScheduleTask
                 }
               >
                 Create task
@@ -479,6 +483,10 @@ export default function AddTask() {
 
                     <small className="muted-text ts-block">
                       Project: {task.projectName}
+                    </small>
+
+                    <small className="muted-text ts-block">
+                      Created by: {task.createdByName ?? "Unavailable"}
                     </small>
 
                     <small className="muted-text">
