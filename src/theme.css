@@ -1,0 +1,325 @@
+/* =====================================================================
+   Shared theme for the whole project (light colors only).
+   Everyone uses these variables and classes. Do NOT write hex colors
+   inside your own page CSS: use var(--name) instead.
+   Owner of this file: the team (tell the others before changing it).
+   ===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* colors */
+  --bg: #f5f7fb; /* page background */
+  --surface: #ffffff; /* cards, forms, tables */
+  --border: #e3e7ef;
+  --text: #1f2430;
+  --text-muted: #667085;
+
+  --primary: #4f6ef7;
+  --primary-hover: #3f5ce0;
+  --primary-soft: #eaeefe;
+
+  --success: #2f8f5b;
+  --warning: #d9961a;
+  --danger: #d64545;
+  --info: #3b82c4;
+  --purple: #6b4fd8;
+  --neutral: #7a7a8c;
+
+  /* shape and spacing */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+/* ---------- reset ---------- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  color: var(--text);
+}
+
+h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 20px;
+}
+h3 {
+  font-size: 17px;
+}
+
+/* ---------- layout ---------- */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space-4);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn:hover {
+  background: var(--primary-hover);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-secondary:hover {
+  background: var(--primary-soft);
+}
+
+.btn-danger {
+  background: var(--danger);
+}
+.btn-danger:hover {
+  background: #b93636;
+}
+
+/* ---------- form fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 14px;
+}
+
+.input {
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.input:focus {
+  outline: 2px solid var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* ---------- messages ---------- */
+.error-text {
+  color: var(--danger);
+}
+.muted-text {
+  color: var(--text-muted);
+}
+
+/* ---------- status badges ---------- */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--neutral);
+  white-space: nowrap;
+}
+.badge-success {
+  background: var(--success);
+}
+.badge-warning {
+  background: var(--warning);
+}
+.badge-danger {
+  background: var(--danger);
+}
+.badge-info {
+  background: var(--info);
+}
+.badge-purple {
+  background: var(--purple);
+}
+/* ---------- layout helpers ---------- */
+.page-wide {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-6);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spacer {
+  flex: 1;
+}
+.row_History {
+  display :flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--text);
+
+}
+
+/*flex-grow: 1;
+flex-shrink: 1;
+flex-basis: 0%;
+the parent element of the spacer must have 
+display : flex or inline-flex  */
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* ---------- top navigation ---------- */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 56px;
+  padding: 0 var(--space-6);
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+}
+.nav-brand {
+  font-size: 20px;
+  font-weight: 700;
+  margin-right: var(--space-5);
+}
+.nav-tab {
+  padding: 6px 14px;
+   border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.nav-tab.active {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+
+
+/* ---------- timesheet table ---------- */
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid th,
+.grid td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.grid th:first-child,
+.grid td:first-child {
+  text-align: left;
+}
+.grid th {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.grid tfoot td {
+  font-weight: 600;
+  background: var(--bg);
+  border-bottom: 0;
+}
+.grid .col-selected {
+  background: color-mix(in srgb, var(--primary-soft) 45%, var(--surface));
+}
+.grid th.col-selected {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+/* hours : minutes pair of inputs */
+.hm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.hm .input {
+  width: 38px;
+  padding: 6px 2px;
+  text-align: center;
+}
+
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.success-modal {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  color: black;
+}
+
+.success-modal h2 {
+  color: green;
+}
+
+.success-modal button {
+  background: green;
+  color: white;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.scrollable-list {
+  max-height: 100%;
+  overflow-y: auto;
+}

@@ -1,0 +1,306 @@
+/* Feature layout only. All colors and common components come from theme.css. */
+.ts .ts-nav {
+  height: auto;
+  min-height: 56px;
+  flex-wrap: wrap;
+  padding-block: var(--space-2);
+}
+.ts .page-wide {
+  max-width: none;
+}
+.ts .ts-wrap {
+  flex-wrap: wrap;
+}
+.ts .ts-heading {
+  margin-bottom: var(--space-4);
+}
+.ts .ts-heading h1 {
+  margin: 0;
+}
+.ts .ts-workspace {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.ts .ts-main {
+  min-width: 0;
+}
+.ts .ts-assigned p {
+  font-size: 13px;
+}
+.ts .ts-full {
+  width: 100%;
+}
+.ts .ts-task-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.ts .ts-task-line:last-child {
+  border-bottom: none;
+}
+.ts .ts-task-details {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ts .ts-task-line .ts-add-button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  box-sizing: border-box;
+}
+.ts .ts-table-scroll {
+  overflow-x: auto;
+  padding: 0;
+}
+.ts .ts-week-table {
+  min-width: 690px;
+}
+.ts .ts-week-table th:first-child {
+  min-width: 115px;
+}
+.ts .ts-week-table td,
+.ts .ts-week-table th {
+  padding: var(--space-2);
+}
+.ts .ts-week-table td {
+  white-space: nowrap;
+}
+.ts .ts-day-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+.ts .ts-day-button small {
+  display: block;
+}
+.ts .ts-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.ts .hm input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.ts .hm input::-webkit-inner-spin-button,
+.ts .hm input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.ts .ts-remove {
+  border: 0;
+  color: var(--danger);
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 0;
+}
+.ts .ts-summary {
+  margin-top: var(--space-5);
+}
+.ts .ts-summary-actions {
+  margin-top: var(--space-4);
+}
+.ts .ts-rule {
+  flex: 1;
+  min-width: 200px;
+  font-size: 14px;
+}
+.ts .ts-success {
+  color: var(--success);
+}
+.ts .ts-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+}
+.ts .ts-drawer {
+  width: min(440px, 100%);
+  background: var(--surface);
+  padding: var(--space-5);
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.ts .ts-drawer h2 {
+  margin: 0;
+}
+.ts .ts-history-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-2);
+  align-items: end;
+  margin: var(--space-5) 0;
+}
+.ts .ts-history-filter input {
+  width: 100%;
+  min-width: 0;
+}
+.ts .ts-history-card {
+  margin-bottom: var(--space-3);
+}
+.ts .ts-history-card .row {
+  margin-bottom: var(--space-2);
+}
+.ts .ts-history-total {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+  margin-bottom: 0 !important;
+}
+.ts .ts-filters {
+  margin: var(--space-4) 0;
+}
+.ts .ts-submissions {
+  min-width: 760px;
+}
+.ts .ts-submissions td {
+  padding: var(--space-4) var(--space-3);
+}
+.ts .ts-block {
+  display: block;
+}
+.ts .ts-add-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.ts .ts-form,
+.ts .ts-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ts .ts-form input,
+.ts .ts-form textarea,
+.ts .ts-form select {
+  width: 100%;
+  min-width: 0;
+}
+.ts .ts-date-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.ts .ts-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.ts .ts-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ts .ts-option-selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.ts .ts-option-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ts .ts-option-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ts .ts-delete-badge {
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.ts .ts-delete-badge:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ts input[type="radio"],
+.ts input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.ts .ts-employee {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.ts .ts-assign-card {
+  display: flex;
+  flex-direction: column;
+}
+.ts .ts-assign-footer {
+  margin-top: auto;
+  padding-top: var(--space-5);
+}
+@media (max-width: 900px) {
+  .ts .ts-workspace {
+    grid-template-columns: 1fr;
+  }
+  .ts .ts-add-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .ts .page-wide,
+  .ts .ts-nav {
+    padding: var(--space-3);
+  }
+  .ts .ts-history-filter {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ts .ts-week-table .hm .input {
+  width: 32px;
+}
+.ts .ts-week-table td:last-child {
+  font-weight: 600;
+}
+
+/* Center week navigation independently of the title and status. */
+.ts .ts-week-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts .ts-week-nav {
+  justify-content: center;
+}
+.ts .ts-week-status {
+  justify-self: end;
+}
+@media (max-width: 1100px) {
+  .ts .ts-week-heading {
+    grid-template-columns: 1fr;
+  }
+  .ts .ts-week-status {
+    justify-self: start;
+  }
+}
