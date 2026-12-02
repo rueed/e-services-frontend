@@ -68,7 +68,7 @@ export default function Timesheet(props) {
       <main className="page-wide">
         {active === "My Tasks" && <MyTasks onUnsavedChange={setUnsaved} />}
         {active === "Employees Tasks" && <SubmittedWeeks />}
-        {active === "Add Task" && <AddTask />}
+        {active === "Add Task" && <AddTask key={props.managerId} />}
         {active === "Add Project" && <AddProject />}
       </main>
 

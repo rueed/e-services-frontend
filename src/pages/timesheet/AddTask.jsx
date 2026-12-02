@@ -24,6 +24,7 @@ export default function AddTask() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingTasks, setLoadingTasks] = useState(false);
   const [loadingAssigned, setLoadingAssigned] = useState(false);
   const [loadedTask, setLoadedTask] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +47,7 @@ export default function AddTask() {
         : "Active";
   }
 
-  // Load tasks, employees and assigned projects
+  // Load employees and assigned projects
 
   useEffect(() => {
     let cancelled = false;
@@ -55,13 +56,11 @@ export default function AddTask() {
     setError("");
 
     Promise.all([
-      api("/manager/tasks"),
       api("/manager/employees"),
       api("/manager/projects"),
     ])
-      .then(([taskList, people, projectList]) => {
+      .then(([people, projectList]) => {
         if (!cancelled) {
-          setTasks(taskList);
           setEmployees(people);
           setProjects(projectList);
         }
@@ -77,6 +76,31 @@ export default function AddTask() {
       cancelled = true;
     };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+
+    let cancelled = false;
+    setLoadingTasks(true);
+
+    api(`/manager/tasks?projectId=${selectedProject}`)
+      .then((taskList) => {
+        if (!cancelled) setTasks(taskList);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setTasks([]);
+          setError(e.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTasks(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProject, refresh]);
 
   // Load employees already assigned to the selected task
 
@@ -119,7 +143,7 @@ export default function AddTask() {
   async function createTask(e) {
     e.preventDefault();
 
-    if (busy || loading) return;
+    if (busy || loading || loadingTasks) return;
 
     setError("");
     setMessage("");
@@ -151,17 +175,8 @@ export default function AddTask() {
         projectId: project.id,
       });
 
-      setTasks((previous) => [
-        {
-          ...task,
-          description: description.trim(),
-          projectName: project.name,
-          isEnded: false,
-        },
-        ...previous,
-      ]);
-
       selectTask(task.startDate <= today ? task.id : null);
+      setRefresh((value) => value + 1);
 
       setName("");
       setDescription("");
@@ -275,7 +290,7 @@ export default function AddTask() {
           {error}{" "}
           <button
             className="btn btn-secondary btn-sm"
-            disabled={busy || loading || loadingAssigned}
+            disabled={busy || loading || loadingTasks || loadingAssigned}
             onClick={() => {
               setLoadedTask(null);
               setRefresh((n) => n + 1);
@@ -303,6 +318,9 @@ export default function AddTask() {
                 value={selectedProject}
                 onChange={(e) => {
                   setSelectedProject(e.target.value);
+                  selectTask(null);
+                  setTasks([]);
+                  setLoadingTasks(Boolean(e.target.value));
                   setStartDate("");
                   setEndDate("");
                 }}
@@ -384,7 +402,7 @@ export default function AddTask() {
               <button
                 className="btn"
                 disabled={
-                  busy || loading || !canScheduleTask
+                  busy || loading || loadingTasks || !canScheduleTask
                 }
               >
                 Create task
@@ -398,10 +416,11 @@ export default function AddTask() {
         <section className="card scrollable-list">
           <h2>2. Pick a task</h2>
 
-          {loading && <p>Loading tasks...</p>}
+          {!selectedProject && <p className="muted-text">Select a project first.</p>}
+          {loadingTasks && <p>Loading tasks...</p>}
 
-          {!loading && tasks.length === 0 && (
-            <p className="muted-text">No tasks available.</p>
+          {selectedProject && !loadingTasks && tasks.length === 0 && (
+            <p className="muted-text">No active tasks available.</p>
           )}
 
           <div className="ts-options">
@@ -420,7 +439,7 @@ export default function AddTask() {
                     type="radio"
                     name="task"
                     checked={selectedTask === task.id}
-                    disabled={busy || loading || status !== "Active"}
+                    disabled={busy || loading || loadingTasks || status !== "Active"}
                     onChange={() => selectTask(task.id)}
                   />
 

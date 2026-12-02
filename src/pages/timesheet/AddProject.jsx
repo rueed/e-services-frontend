@@ -108,7 +108,9 @@ export default function AddProject() {
       !Number.isInteger(Number(totalHours)) ||
       Number(totalHours) <= 0
     ) {
-      setError("Enter a project name and total hours as a positive whole number.");
+      setError(
+        "Enter a project name and total hours as a positive whole number.",
+      );
       return;
     }
 
@@ -166,12 +168,7 @@ export default function AddProject() {
   // Select or deselect managers
 
   function toggleManager(id) {
-    if (
-      busy ||
-      !assignmentsReady ||
-      assignedManagers.includes(id)
-    )
-      return;
+    if (busy || !assignmentsReady || assignedManagers.includes(id)) return;
 
     setSelectedManagers((previous) =>
       previous.includes(id)
@@ -210,13 +207,9 @@ export default function AddProject() {
     setMessage("");
 
     try {
-      await api(
-        `/projectmanager/projects/${selectedProject}/assign`,
-        "POST",
-        {
-          managerIds: newManagers,
-        },
-      );
+      await api(`/projectmanager/projects/${selectedProject}/assign`, "POST", {
+        managerIds: newManagers,
+      });
 
       setAssignedManagers([...selectedManagers]);
 
@@ -230,7 +223,12 @@ export default function AddProject() {
 
   async function deleteProject(project) {
     if (busy || loading) return;
-    if (!window.confirm(`Delete project "${project.name}" and deactivate its tasks?`)) return;
+    if (
+      !window.confirm(
+        `Delete project "${project.name}" and deactivate its tasks?`,
+      )
+    )
+      return;
 
     setBusy(true);
     setError("");
@@ -294,7 +292,6 @@ export default function AddProject() {
           <form className="ts-form" onSubmit={createProject}>
             <label className="field">
               Name
-
               <input
                 className="input"
                 required
@@ -308,7 +305,6 @@ export default function AddProject() {
 
             <label className="field">
               Description
-
               <textarea
                 className="input"
                 rows="4"
@@ -322,7 +318,6 @@ export default function AddProject() {
 
             <label className="field">
               Total hours
-
               <input
                 className="input"
                 type="number"
@@ -350,10 +345,7 @@ export default function AddProject() {
             />
 
             <div className="ts-actions">
-              <button
-                className="btn"
-                disabled={busy || loading}
-              >
+              <button className="btn" disabled={busy || loading}>
                 Create project
               </button>
             </div>
@@ -368,9 +360,7 @@ export default function AddProject() {
           {loading && <p>Loading projects...</p>}
 
           {!loading && projects.length === 0 && (
-            <p className="muted-text">
-              No projects available.
-            </p>
+            <p className="muted-text">No projects available.</p>
           )}
 
           <div className="ts-options">
@@ -378,9 +368,7 @@ export default function AddProject() {
               <div
                 key={project.id}
                 className={`ts-option ${
-                  selectedProject === project.id
-                    ? "ts-option-selected"
-                    : ""
+                  selectedProject === project.id ? "ts-option-selected" : ""
                 }`}
               >
                 <input
@@ -431,17 +419,23 @@ export default function AddProject() {
                     Start date:{" "}
                     {project.startDate ? (
                       <time dateTime={project.startDate}>
-                        {shortDate(project.startDate)} {project.startDate.slice(0, 4)}
+                        {shortDate(project.startDate)}{" "}
+                        {project.startDate.slice(0, 4)}
                       </time>
-                    ) : "Unavailable"}
+                    ) : (
+                      "Unavailable"
+                    )}
                   </small>
                   <small className="muted-text ts-block">
                     End date:{" "}
                     {project.endDate ? (
                       <time dateTime={project.endDate}>
-                        {shortDate(project.endDate)} {project.endDate.slice(0, 4)}
+                        {shortDate(project.endDate)}{" "}
+                        {project.endDate.slice(0, 4)}
                       </time>
-                    ) : "Unavailable"}
+                    ) : (
+                      "Unavailable"
+                    )}
                   </small>
                 </div>
               </div>
@@ -458,20 +452,14 @@ export default function AddProject() {
         <section className="card ts-assign-card scrollable-list">
           <h2>3. Assign to managers</h2>
 
-          {(loading || loadingAssigned) && (
-            <p>Loading managers...</p>
-          )}
+          {(loading || loadingAssigned) && <p>Loading managers...</p>}
 
           {!loading && managers.length === 0 && (
-            <p className="muted-text">
-              No managers available.
-            </p>
+            <p className="muted-text">No managers available.</p>
           )}
 
           {selectedProject === null && (
-            <p className="muted-text">
-              Select a project first.
-            </p>
+            <p className="muted-text">Select a project first.</p>
           )}
 
           <div className="ts-options">
@@ -494,9 +482,7 @@ export default function AddProject() {
                 <span className="spacer" />
 
                 {assignedManagers.includes(manager.id) && (
-                  <small className="ts-success">
-                    Already assigned
-                  </small>
+                  <small className="ts-success">Already assigned</small>
                 )}
               </label>
             ))}
@@ -506,8 +492,8 @@ export default function AddProject() {
 
           <div className="row ts-wrap ts-assign-footer">
             <small className="muted-text">
-              {assignedManagers.length} assigned,{" "}
-              {newManagers.length} newly selected
+              {assignedManagers.length} assigned, {newManagers.length} newly
+              selected
             </small>
 
             <span className="spacer" />
@@ -540,9 +526,7 @@ export default function AddProject() {
 
             <p>{message}</p>
 
-            <button onClick={() => setMessage("")}>
-              OK
-            </button>
+            <button onClick={() => setMessage("")}>OK</button>
           </div>
         </div>
       )}
