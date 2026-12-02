@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import DateFields, { dateRangeError } from "./DateFields";
 import { api } from "./timesheetApi";
 
-import { dateKey } from "./helpers";
+import { dateKey, shortDate } from "./helpers";
 
 export default function AddProject() {
   const today = dateKey(new Date());
@@ -426,6 +426,22 @@ export default function AddProject() {
 
                   <small className="muted-text ts-block">
                     Total hours: {project.totalHours}
+                  </small>
+                  <small className="muted-text ts-block">
+                    Start date:{" "}
+                    {project.startDate ? (
+                      <time dateTime={project.startDate}>
+                        {shortDate(project.startDate)} {project.startDate.slice(0, 4)}
+                      </time>
+                    ) : "Unavailable"}
+                  </small>
+                  <small className="muted-text ts-block">
+                    End date:{" "}
+                    {project.endDate ? (
+                      <time dateTime={project.endDate}>
+                        {shortDate(project.endDate)} {project.endDate.slice(0, 4)}
+                      </time>
+                    ) : "Unavailable"}
                   </small>
                 </div>
               </div>
