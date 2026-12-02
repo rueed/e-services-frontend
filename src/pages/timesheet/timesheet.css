@@ -1,0 +1,453 @@
+/* The original Timesheet workspace spans the available viewport width. */
+.hub-main:has(> .ts) {
+  max-width: none;
+  padding: 0;
+}
+
+/* Match the shared theme's secondary button inside Timesheet. */
+.ts .btn-secondary {
+  padding: 8px 14px;
+  font: inherit;
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+.ts .btn-secondary:hover {
+  background: var(--primary-soft);
+}
+
+/* ---------- layout helpers ---------- */
+.ts .page-wide {
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-6);
+}
+.ts .row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts .spacer {
+  flex: 1;
+}
+.ts .row_History {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ts .btn-sm {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* ---------- top navigation ---------- */
+.ts .ts-nav {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-6);
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+}
+.ts .nav-brand {
+  font-size: 20px;
+  font-weight: 700;
+  margin-right: var(--space-5);
+}
+.ts .nav-tab {
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.ts .nav-tab.active {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+/* ---------- timesheet table ---------- */
+.ts .grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ts .grid th,
+.ts .grid td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.ts .grid th:first-child,
+.ts .grid td:first-child {
+  text-align: left;
+}
+.ts .grid th {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.ts .grid tfoot td {
+  font-weight: 600;
+  background: var(--bg);
+  border-bottom: 0;
+}
+.ts .grid .col-selected {
+  background: color-mix(in srgb, var(--primary-soft) 45%, var(--surface));
+}
+.ts .grid th.col-selected {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+/* hours : minutes pair of inputs */
+.ts .hm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ts .hm .input {
+  width: 38px;
+  padding: 6px 2px;
+  text-align: center;
+}
+
+.ts .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.ts .success-modal {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: center;
+  color: black;
+}
+
+.ts .success-modal h2 {
+  color: green;
+}
+
+.ts .success-modal button {
+  background: green;
+  color: white;
+  padding: 10px 30px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ts .scrollable-list {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.ts .ts-wrap {
+  flex-wrap: wrap;
+}
+.ts .ts-heading {
+  margin-bottom: var(--space-4);
+}
+.ts .ts-heading h1 {
+  margin: 0;
+}
+.ts .ts-workspace {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.ts .ts-main {
+  min-width: 0;
+}
+.ts .ts-assigned p {
+  font-size: 13px;
+}
+.ts .ts-full {
+  width: 100%;
+}
+.ts .ts-task-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.ts .ts-task-line:last-child {
+  border-bottom: none;
+}
+.ts .ts-task-details {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ts .ts-task-line .ts-add-button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  box-sizing: border-box;
+}
+.ts .ts-table-scroll {
+  overflow-x: auto;
+  padding: 0;
+}
+.ts .ts-week-table {
+  min-width: 690px;
+}
+.ts .ts-week-table th:first-child {
+  min-width: 115px;
+}
+.ts .ts-week-table td,
+.ts .ts-week-table th {
+  padding: var(--space-2);
+}
+.ts .ts-week-table td {
+  white-space: nowrap;
+}
+.ts .ts-day-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+.ts .ts-day-button small {
+  display: block;
+}
+.ts .ts-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.ts .hm input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.ts .hm input::-webkit-inner-spin-button,
+.ts .hm input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.ts .ts-remove {
+  border: 0;
+  color: var(--danger);
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 0;
+}
+.ts .ts-summary {
+  margin-top: var(--space-5);
+}
+.ts .ts-summary-actions {
+  margin-top: var(--space-4);
+}
+.ts .ts-rule {
+  flex: 1;
+  min-width: 200px;
+  font-size: 14px;
+}
+.ts .ts-success {
+  color: var(--success);
+}
+.ts .ts-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+}
+.ts .ts-drawer {
+  width: min(440px, 100%);
+  background: var(--surface);
+  padding: var(--space-5);
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.ts .ts-drawer h2 {
+  margin: 0;
+}
+.ts .ts-history-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-2);
+  align-items: end;
+  margin: var(--space-5) 0;
+}
+.ts .ts-history-filter input {
+  width: 100%;
+  min-width: 0;
+}
+.ts .ts-history-card {
+  margin-bottom: var(--space-3);
+}
+.ts .ts-history-card .row {
+  margin-bottom: var(--space-2);
+}
+.ts .ts-history-total {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+  margin-bottom: 0 !important;
+}
+.ts .ts-filters {
+  margin: var(--space-4) 0;
+}
+.ts .ts-submissions {
+  min-width: 760px;
+}
+.ts .ts-submissions td {
+  padding: var(--space-4) var(--space-3);
+}
+.ts .ts-block {
+  display: block;
+}
+.ts .ts-add-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.ts .ts-form,
+.ts .ts-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ts .ts-form input,
+.ts .ts-form textarea,
+.ts .ts-form select {
+  width: 100%;
+  min-width: 0;
+}
+.ts .ts-date-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.ts .ts-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.ts .ts-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ts .ts-option-selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.ts .ts-option-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ts .ts-option-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ts .ts-delete-badge {
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.ts .ts-delete-badge:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ts input[type="radio"],
+.ts input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.ts .ts-employee {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.ts .ts-assign-card {
+  display: flex;
+  flex-direction: column;
+}
+.ts .ts-assign-footer {
+  margin-top: auto;
+  padding-top: var(--space-5);
+}
+@media (max-width: 900px) {
+  .ts .ts-workspace {
+    grid-template-columns: 1fr;
+  }
+  .ts .ts-add-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .ts .page-wide,
+  .ts .ts-nav {
+    padding: var(--space-3);
+  }
+  .ts .ts-history-filter {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ts .ts-week-table .hm .input {
+  width: 32px;
+}
+.ts .ts-week-table td:last-child {
+  font-weight: 600;
+}
+
+/* Center week navigation independently of the title and status. */
+.ts .ts-week-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts .ts-week-nav {
+  justify-content: center;
+}
+.ts .ts-week-status {
+  justify-self: end;
+}
+@media (max-width: 1100px) {
+  .ts .ts-week-heading {
+    grid-template-columns: 1fr;
+  }
+  .ts .ts-week-status {
+    justify-self: start;
+  }
+}

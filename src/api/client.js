@@ -4,7 +4,9 @@
 //
 // The token is the one saved by AuthProvider after login (same key, same storage).
 
-const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+const BASE_URL = (
+  import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL
+)?.replace(/\/+$/, '');
 const TOKEN_KEY = 'performance-hub.access-token';
 
 function getToken() {
@@ -31,8 +33,14 @@ export async function apiRequest(path, options = {}) {
   let response;
   try {
     response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-  } catch {
-    throw new Error('Unable to reach the server. Check your connection and try again.');
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw error;
+    }
+    throw new Error(
+      'Unable to reach the server. Check your connection and try again.',
+      { cause: error },
+    );
   }
 
   if (!response.ok) {
@@ -45,10 +53,10 @@ export async function apiRequest(path, options = {}) {
 
     let message = `Request failed (${response.status})`;
     try {
-      // ASP.NET sends errors as JSON with a "title" field
+      // ASP.NET errors may use either ProblemDetails.title or message.
       const problem = await response.json();
-      if (problem.title) {
-        message = problem.title;
+      if (problem.title || problem.message) {
+        message = problem.title || problem.message;
       }
     } catch {
       // the body was not JSON, keep the default message

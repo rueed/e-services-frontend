@@ -14,6 +14,9 @@ import MyEvaluationsPage from './pages/evaluations/MyEvaluationsPage';
 import TeamEvaluationsPage from './pages/evaluations/TeamEvaluationsPage';
 import TeamPage from './pages/team/TeamPage';
 import EmployeesPage from './pages/hr/EmployeesPage';
+import Timesheet, { MyTasksRoute } from './pages/timesheet/Timesheet';
+import SubmittedWeeks from './pages/timesheet/SubmittedWeeks';
+import AddTask from './pages/timesheet/AddTask';
 
 export default function App() {
   return (
@@ -22,6 +25,13 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/timesheet" element={<Timesheet />}>
+            <Route index element={<MyTasksRoute />} />
+            <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>
+              <Route path="employees" element={<SubmittedWeeks />} />
+              <Route path="add-task" element={<AddTask />} />
+            </Route>
+          </Route>
 
           <Route path="/performance" element={<PerformanceLayout />}>
             <Route index element={<DashboardPage />} />
