@@ -1,4 +1,4 @@
-# Performance Hub - Frontend
+# E-Services - Frontend
 
 React (Vite) frontend. The backend lives in the `performance-hub-backend` repo.
 
