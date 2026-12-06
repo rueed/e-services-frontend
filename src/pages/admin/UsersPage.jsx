@@ -5,7 +5,7 @@ import ServicePermissionsModal from './ServicePermissionsModal';
 import useAdminData from './useAdminData';
 import './admin.css';
 
-const initial = { employeeCode: '', fullName: '', email: '', position: '', password: '', departmentId: '', managerCode: '', isActive: true };
+const initial = { employeeCode: '', fullName: '', email: '', position: '', departmentId: '', managerCode: '', isActive: true };
 
 export default function UsersPage() {
   const { users, departments, loading, error, handleError, reload, token } = useAdminData(true);
@@ -71,7 +71,6 @@ export default function UsersPage() {
       <div className="field"><label htmlFor="fullName">Full name</label><input autoFocus className="input" id="fullName" name="fullName" required maxLength={150} value={form.fullName} onChange={change} disabled={busy} /></div>
       <div className="field"><label htmlFor="position">Position / Job title</label><input className="input" id="position" name="position" required maxLength={150} value={form.position} onChange={change} disabled={busy} /></div>
       <div className="field"><label htmlFor="employee-email">Email address</label><input className="input" id="employee-email" name="email" type="email" required maxLength={200} value={form.email} onChange={change} disabled={busy} /></div>
-      {editing.id == null && <div className="field"><label htmlFor="initial-password">Initial password</label><input className="input" id="initial-password" name="password" type="password" autoComplete="new-password" required minLength={6} value={form.password} onChange={change} disabled={busy} aria-describedby="password-help" /><small id="password-help" className="muted-text">At least 6 characters. Share securely with the employee.</small></div>}
       <div className="field"><label htmlFor="departmentId">Department</label><select className="input" id="departmentId" name="departmentId" required value={form.departmentId} onChange={change} disabled={busy}><option value="">Select department</option>{departments.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select>{!departments.length && <small className="muted-text">Add a department before creating employees.</small>}</div>
       <div className="field"><label htmlFor="managerCode">Reports to <span className="muted-text">(optional)</span></label><select className="input" id="managerCode" name="managerCode" value={form.managerCode} onChange={change} disabled={busy}><option value="">No Manager</option>{form.managerCode && !employees.some(item => item.isActive && item.id !== editing.id && item.employeeCode === form.managerCode) && <option value={form.managerCode} disabled>{editing.managerName || form.managerCode} (unavailable)</option>}{employees.filter(item => item.isActive && item.id !== editing.id).map(item => <option value={item.employeeCode} key={item.id}>{item.fullName} ({item.employeeCode})</option>)}</select></div>
       {editing.id != null && <label className="admin-checkbox"><input type="checkbox" name="isActive" checked={form.isActive} onChange={change} disabled={busy} /> Active account</label>}

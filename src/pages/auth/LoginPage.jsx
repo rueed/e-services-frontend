@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import SessionStatus from '../../components/SessionStatus';
 import './login.css';
 
 export default function LoginPage() {
   const { user, loading, sessionError, login } = useAuth();
+  const { state } = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -45,6 +46,7 @@ export default function LoginPage() {
       <div className="login-form-brand"><span className="login-mark" aria-hidden="true">E</span> E-Services</div>
       <h2 id="login-title">Welcome back</h2>
       <p className="muted-text">Log in with your work account to continue.</p>
+      {state?.passwordCreated === true && <p className="login-success" role="status">Your password has been created. Log in with your email and new password.</p>}
       <form onSubmit={handleSubmit} aria-busy={submitting}>
         <div className="field">
           <label htmlFor="email">Email address</label>
@@ -60,6 +62,7 @@ export default function LoginPage() {
         {error && <p className="error-text" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
         <button className="btn login-submit" type="submit" disabled={submitting}>{submitting ? <span role="status">Logging in…</span> : 'Log in'}</button>
       </form>
+      <p className="login-help"><Link className="login-link" to="/create-password">Create Password</Link></p>
       <p className="muted-text login-help">Need access? Contact your administrator.</p>
     </section>
   </div></main>;

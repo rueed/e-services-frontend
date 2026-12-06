@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/auth/LoginPage';
+import CreatePasswordPage from './pages/auth/CreatePasswordPage';
 import HomePage from './pages/home/HomePage';
 import AppLayout from './components/AppLayout';
 import UsersPage from './pages/admin/UsersPage';
@@ -22,6 +23,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/create-password" element={<CreatePasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />

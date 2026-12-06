@@ -17,18 +17,17 @@ export function getUser(token, id, signal) {
 function employeePayload(values, creating) {
   const payload = {
     fullName: values.fullName.trim(),
+    displayName: values.displayName?.trim() || values.fullName.trim(),
     email: values.email.trim(),
-    role: 'Employee',
+    position: values.position.trim(),
     departmentId: Number(values.departmentId),
-    managerId: values.managerId
-      ? Number(values.managerId)
-      : null
+    managerCode: values.managerCode || null
   };
 
   return creating
     ? {
         ...payload,
-        password: values.password
+        employeeCode: values.employeeCode.trim()
       }
     : {
         ...payload,
