@@ -15,7 +15,7 @@ export default function AppLayout() {
 
   // Display role based on backend user information
   const displayRole =
-    user.role === 'Admin'
+    user.role === 'SuperAdmin' ? 'Super Admin' : user.role === 'ServicesAdmin' ? 'Services Admin' : user.role === 'Admin'
       ? 'Admin'
       : user.isManager
         ? 'Manager'
@@ -117,12 +117,13 @@ export default function AppLayout() {
                 </button>
 
                 {/* Admin-only navigation */}
-                {user.role === 'Admin' && (
+                {['Admin', 'SuperAdmin', 'ServicesAdmin'].includes(user.role) && (
                   <>
                     <p className="hub-menu-label">
                       ADMINISTRATION
                     </p>
 
+                    {user.role !== 'ServicesAdmin' && <>
                     <NavLink
                       to="/admin/users"
                       onClick={close}
@@ -136,6 +137,13 @@ export default function AppLayout() {
                     >
                       Department Management
                     </NavLink>
+                    </>}
+                    {['SuperAdmin', 'ServicesAdmin'].includes(user.role) && (
+                      <NavLink to="/admin/services" onClick={close}>Admin Services</NavLink>
+                    )}
+                    {user.role === 'SuperAdmin' && (
+                      <NavLink to="/admin/administrators" onClick={close}>Admin Management</NavLink>
+                    )}
                   </>
                 )}
 

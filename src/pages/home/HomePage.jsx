@@ -62,7 +62,7 @@ export default function HomePage() {
 
   // Display Manager for employees with active direct reports.
   const displayRole =
-    user.role === 'Admin'
+    user.role === 'SuperAdmin' ? 'Super Admin' : user.role === 'ServicesAdmin' ? 'Services Admin' : user.role === 'Admin'
       ? 'Admin'
       : user.isManager
         ? 'Manager'

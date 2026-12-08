@@ -1,27 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 
 let scriptRequest;
+let scriptAttempt = 0;
 
 function loadRecaptcha() {
   if (window.grecaptcha?.render) return Promise.resolve(window.grecaptcha);
   if (!scriptRequest) {
     scriptRequest = new Promise((resolve, reject) => {
       const script = document.createElement('script');
+      const callbackName = `onEservicesRecaptchaLoad${++scriptAttempt}`;
       const timeout = window.setTimeout(fail, 15000);
 
-      function fail() {
+      function cleanup() {
         window.clearTimeout(timeout);
+        delete window[callbackName];
+      }
+
+      function fail() {
+        cleanup();
         script.remove();
         reject(new Error('Unable to load reCAPTCHA.'));
       }
 
-      script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
-      script.async = true;
-      script.onerror = fail;
-      script.onload = () => window.grecaptcha?.ready(() => {
-        window.clearTimeout(timeout);
+      window[callbackName] = () => {
+        if (typeof window.grecaptcha?.render !== 'function') {
+          fail();
+          return;
+        }
+        cleanup();
         resolve(window.grecaptcha);
-      });
+      };
+      script.src = `https://www.google.com/recaptcha/api.js?onload=${callbackName}&render=explicit`;
+      script.async = true;
+      script.defer = true;
+      script.onerror = fail;
       document.head.append(script);
     }).catch(error => {
       scriptRequest = undefined;

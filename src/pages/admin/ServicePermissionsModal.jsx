@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { getServicePermissions, updateServicePermission } from '../../api/servicePermissionsApi';
 import Modal from '../../components/Modal';
 
-export default function ServicePermissionsModal({ employee, token, handleError, onClose }) {
+const defaultServices = ['Performance', 'Timesheet'];
+
+export default function ServicePermissionsModal({ employee, token, handleError, onClose, services = defaultServices }) {
   const [permissions, setPermissions] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,7 +52,7 @@ export default function ServicePermissionsModal({ employee, token, handleError, 
     <dl className="hub-account"><dt>Full name</dt><dd>{employee.fullName}</dd><dt>Employee code</dt><dd>{employee.employeeCode}</dd><dt>Position</dt><dd>{employee.position}</dd></dl>
     <p className="muted-text">These settings control submissions. Approval access is managed separately.</p>
     {loading ? <p role="status">Loading permissions...</p> : permissions && <div className="admin-form" aria-busy={saving}>
-      {['Performance', 'Timesheet'].map(service => <label className="admin-checkbox" key={service}>
+      {services.map(service => <label className="admin-checkbox" key={service}>
         <input type="checkbox" checked={permissions[service.toLowerCase()]} disabled={saving} onChange={event => change(service, event.target.checked)} />
         <span><strong>{service}:</strong> {permissions[service.toLowerCase()] ? 'Allowed' : 'Not Allowed'}</span>
       </label>)}

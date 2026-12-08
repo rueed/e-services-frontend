@@ -27,7 +27,7 @@ export default function PerformanceLayout() {
           </>
         )}
 
-        {user.role === 'Admin' && (
+        {['Admin', 'SuperAdmin'].includes(user.role) && (
           <>
             <span className="perf-nav-divider" aria-hidden="true" />
             <NavLink to="/performance/employees">All employees</NavLink>

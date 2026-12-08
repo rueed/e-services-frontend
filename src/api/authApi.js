@@ -8,7 +8,7 @@ export class AuthApiError extends Error {
 }
 
 function validateUser(user) {
-  if (!user || !['Admin', 'Employee'].includes(user.role) ||
+  if (!user || !['Admin', 'SuperAdmin', 'ServicesAdmin', 'Employee'].includes(user.role) ||
       typeof user.fullName !== 'string' || !user.fullName.trim() ||
       typeof user.email !== 'string' || user.id == null ||
       typeof user.isManager !== 'boolean' || typeof user.isActive !== 'boolean') {

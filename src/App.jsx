@@ -6,6 +6,8 @@ import HomePage from './pages/home/HomePage';
 import AppLayout from './components/AppLayout';
 import UsersPage from './pages/admin/UsersPage';
 import DepartmentsPage from './pages/admin/DepartmentsPage';
+import AdministratorsPage from './pages/admin/AdministratorsPage';
+import ServicesManagementPage from './pages/admin/ServicesManagementPage';
 
 // Performance module (Ruaa)
 import PerformanceLayout from './pages/performance/PerformanceLayout';
@@ -47,14 +49,20 @@ export default function App() {
             </Route>
 
             {/* HR (Admin) only */}
-            <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route element={<ProtectedRoute allowedRoles={['Admin', 'SuperAdmin']} />}>
               <Route path="employees" element={<EmployeesPage />} />
             </Route>
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['Admin', 'SuperAdmin']} />}>
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/admin/departments" element={<DepartmentsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['SuperAdmin']} />}>
+            <Route path="/admin/administrators" element={<AdministratorsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['SuperAdmin', 'ServicesAdmin']} />}>
+            <Route path="/admin/services" element={<ServicesManagementPage />} />
           </Route>
         </Route>
       </Route>

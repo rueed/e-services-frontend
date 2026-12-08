@@ -8,7 +8,7 @@ import HrDashboard from './HrDashboard';
 // Employee: my objectives. Manager: my team + my objectives. HR (Admin): the whole company.
 function DashboardPage() {
   const { user } = useAuth();
-  const isAdmin = user.role === 'Admin';
+  const isAdmin = ['Admin', 'SuperAdmin'].includes(user.role);
   const name = user.fullName || user.name || user.email || '';
 
   const subtitle = isAdmin
