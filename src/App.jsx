@@ -1,22 +1,26 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import ProtectedRoute from './components/ProtectedRoute';
-import LoginPage from './pages/auth/LoginPage';
-import HomePage from './pages/home/HomePage';
-import AppLayout from './components/AppLayout';
-import UsersPage from './pages/admin/UsersPage';
-import DepartmentsPage from './pages/admin/DepartmentsPage';
+import { Navigate, Route, Routes } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import LoginPage from "./pages/auth/LoginPage";
+import HomePage from "./pages/home/HomePage";
+import AppLayout from "./components/AppLayout";
+import UsersPage from "./pages/admin/UsersPage";
+import DepartmentsPage from "./pages/admin/DepartmentsPage";
 
 // Performance module (Ruaa)
-import PerformanceLayout from './pages/performance/PerformanceLayout';
-import DashboardPage from './pages/dashboard/DashboardPage';
-import ObjectivesPage from './pages/objectives/ObjectivesPage';
-import MyEvaluationsPage from './pages/evaluations/MyEvaluationsPage';
-import TeamEvaluationsPage from './pages/evaluations/TeamEvaluationsPage';
-import TeamPage from './pages/team/TeamPage';
-import EmployeesPage from './pages/hr/EmployeesPage';
-import Timesheet, { MyTasksRoute } from './pages/timesheet/Timesheet';
-import SubmittedWeeks from './pages/timesheet/SubmittedWeeks';
-import AddTask from './pages/timesheet/AddTask';
+import PerformanceLayout from "./pages/performance/PerformanceLayout";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import ObjectivesPage from "./pages/objectives/ObjectivesPage";
+import MyEvaluationsPage from "./pages/evaluations/MyEvaluationsPage";
+import TeamEvaluationsPage from "./pages/evaluations/TeamEvaluationsPage";
+import TeamPage from "./pages/team/TeamPage";
+import EmployeesPage from "./pages/hr/EmployeesPage";
+
+import Timesheet, { MyTasksRoute } from "./pages/timesheet/Timesheet";
+import SubmittedWeeks from "./pages/timesheet/SubmittedWeeks";
+import AddTask from "./pages/timesheet/AddTask";
+//============================================
+import OvertimeLayout from "./pages/overtime/OvertimeLayout";
+import DailyOvertimeEntry from "./pages/overtime/DailyOvertimeEntry";
 
 export default function App() {
   return (
@@ -25,13 +29,22 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+
           <Route path="/timesheet" element={<Timesheet />}>
             <Route index element={<MyTasksRoute />} />
-            <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isManager} />}
+            >
               <Route path="employees" element={<SubmittedWeeks />} />
               <Route path="add-task" element={<AddTask />} />
             </Route>
           </Route>
+          {/*Overtime Routes */}
+          <Route path="/overtime" element={<OvertimeLayout />}>
+            <Route index element={<DailyOvertimeEntry />} />
+          </Route>{/*The index route tells React Router to render DailyOvertimeEntry inside the parent's 
+          <Outlet /> when the URL is exactly /overtime. */}
+          {/*=============================== */}
 
           <Route path="/performance" element={<PerformanceLayout />}>
             <Route index element={<DashboardPage />} />
@@ -39,18 +52,23 @@ export default function App() {
             <Route path="evaluations" element={<MyEvaluationsPage />} />
 
             {/* managers only */}
-            <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isManager} />}
+            >
               <Route path="my-team" element={<TeamPage />} />
-              <Route path="team-evaluations" element={<TeamEvaluationsPage />} />
+              <Route
+                path="team-evaluations"
+                element={<TeamEvaluationsPage />}
+              />
             </Route>
 
             {/* HR (Admin) only */}
-            <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
               <Route path="employees" element={<EmployeesPage />} />
             </Route>
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+          <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/admin/departments" element={<DepartmentsPage />} />
           </Route>
