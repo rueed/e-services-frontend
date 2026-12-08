@@ -155,8 +155,8 @@ export default function SubmittedWeeks() {
 
   // Display submitted weeks
   return (
-    <section>
-      <h1>Employees Submitted Tasks</h1>
+    <section className="ts-submitted-weeks">
+      <h1>Employees Submitted Timesheets</h1>
 
       <p className="muted-text">
         Submitted weeks are sent to the manager for review.
@@ -186,10 +186,8 @@ export default function SubmittedWeeks() {
           Clear filters
         </button>
 
-        <span className="spacer" />
-
         {!loading && !error && (
-          <span className="badge badge-warning">
+          <span className="badge badge-warning ts-pending-count">
             {pendingCount} pending review
           </span>
         )}
@@ -214,15 +212,15 @@ export default function SubmittedWeeks() {
 
       {!loading && !error && (
         <div className="card ts-table-scroll">
-          <table className="grid ts-submissions">
+          <table className="ts-submissions">
             <thead>
               <tr>
-                <th>Employee</th>
-                <th>Week</th>
-                <th>Total hours</th>
-                <th>Submitted</th>
-                <th>Status</th>
-                <th />
+                <th scope="col">Employee</th>
+                <th scope="col">Week</th>
+                <th scope="col">Total hours</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
 

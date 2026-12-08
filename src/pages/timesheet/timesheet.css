@@ -271,7 +271,7 @@
   min-width: 200px;
   font-size: 14px;
 }
-.ts .ts-success {
+.ts-success {
   color: var(--success);
 }
 .ts .ts-overlay {
@@ -314,14 +314,55 @@
   padding-top: var(--space-2);
   margin-bottom: 0 !important;
 }
-.ts .ts-filters {
+.ts .ts-submitted-weeks .ts-filters {
   margin: var(--space-4) 0;
 }
-.ts .ts-submissions {
-  min-width: 760px;
+.ts .ts-submitted-weeks .ts-filters > .input {
+  flex: 0 1 16rem;
+  min-width: 0;
 }
+.ts .ts-submitted-weeks .ts-pending-count {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.ts .ts-submitted-weeks .ts-submissions {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.ts .ts-submissions th,
 .ts .ts-submissions td {
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.ts .ts-submissions th {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.ts .ts-submissions th:first-child,
+.ts .ts-submissions td:first-child {
+  text-align: left;
+}
+.ts .ts-submissions th:nth-child(1) {
+  width: 23%;
+}
+.ts .ts-submissions th:nth-child(2) {
+  width: 19%;
+}
+.ts .ts-submissions th:nth-child(3),
+.ts .ts-submissions th:nth-child(5) {
+  width: 12%;
+}
+.ts .ts-submissions th:nth-child(4) {
+  width: 15%;
+}
+.ts .ts-submissions th:nth-child(6) {
+  width: 19%;
 }
 .ts .ts-block {
   display: block;
