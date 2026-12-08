@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { timeLabel } from "../timesheet/helpers";
+import { useEffect, useRef, useState } from "react";
+import { api } from "./OvertimeApi";
+import { useAuth } from "../../context/AuthContext";
 // Shared Tailwind styling
 const field = "flex min-w-0 flex-col gap-2";
 
@@ -20,6 +21,15 @@ const sectionHeading =
 const formGrid = "grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4";
 
 export default function DailyOvertimeEntry() {
+  const { user, token } = useAuth();
+
+  // Start with a fresh form when a different employee signs in.
+  return <OvertimeRequestForm key={user.id} token={token} />;
+}
+
+function OvertimeRequestForm({ token }) {
+  const [employee, setEmployee] = useState(null);
+
   // Stores all editable form values
   const [formData, setFormData] = useState({
     projectId: "",
@@ -32,6 +42,50 @@ export default function DailyOvertimeEntry() {
   const [projects, setProjects] = useState([]);
 
   const [error, setError] = useState("");
+  const [projectError, setProjectError] = useState("");
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submissionInProgress = useRef(false);
+
+  useEffect(() => {
+    let ignoreResponse = false;
+
+    // The authenticated endpoint returns both employee information fields.
+    api("/employee")
+      .then((data) => {
+        if (!ignoreResponse) setEmployee(data);
+      })
+      .catch((error) => {
+        if (!ignoreResponse) setError(error.message);
+      });
+
+    // Ignore requests from a previous session or an unmounted form.
+    return () => {
+      ignoreResponse = true;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    let ignoreResponse = false;
+
+    api("/projects")
+      .then((data) => {
+        if (ignoreResponse) return;
+        setProjects(data);
+        setProjectError("");
+      })
+      .catch((error) => {
+        if (!ignoreResponse) setProjectError(error.message);
+      })
+      .finally(() => {
+        if (!ignoreResponse) setProjectsLoading(false);
+      });
+
+    return () => {
+      ignoreResponse = true;
+    };
+  }, [token]);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -42,20 +96,22 @@ export default function DailyOvertimeEntry() {
     }));//setFormData() updates the state and triggers a React re-render
 
     setError("");
+    setSubmitted(false);
   }
 
   // Resets all form fields.
   function handleClear() {
-    setFormData({
-      projectId: "",
-      startDate: "",
-      endDate: "",
-      startTime: "",
-      endTime: "",
-      reason: "",
-    });
+    // setFormData({
+    //   projectId: "",
+    //   startDate: "",
+    //   endDate: "",
+    //   startTime: "",
+    //   endTime: "",
+    //   reason: "",
+    // });
 
     setError("");
+    setSubmitted(false);
   }
 
   function calculateTotalMinutes() {
@@ -113,14 +169,15 @@ export default function DailyOvertimeEntry() {
 
     const dailyMinutes = dailyEnd - dailyStart;
 
-    return dailyMinutes > 0 && dailyMinutes <= 480;//8 hours
+    // return dailyMinutes > 0 && dailyMinutes <= 480;//8 hours
+    return dailyMinutes>0;
   }
   function validateForm() {
     const { projectId, startDate, endDate, startTime, endTime, reason } =
       formData;
 
     if (!projectId) {
-      //return "Please select a project.";
+      return "Please select a project.";
     }
 
     if (!startDate || !endDate || !startTime || !endTime) {
@@ -128,7 +185,7 @@ export default function DailyOvertimeEntry() {
     }
 
     const start = new Date(`${startDate}T${startTime}`);
-    const end = new Date(`${endDate}T${endTime}`);//combining the date and time 
+    const end = new Date(`${endDate}T${endTime}`);//combining the date and time
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       return "Please enter valid dates and times.";
@@ -139,7 +196,11 @@ export default function DailyOvertimeEntry() {
     }
 
     // Check the maximum daily overtime duration.
-    if (!validateDailyLimit(start, end)) {
+    if (endTime <= startTime) {
+      return "End time must be after start time.";
+    }
+
+    if (!validateDailyLimit()) {
       return "Overtime cannot exceed 8 hours per day.";
     }
 
@@ -153,8 +214,9 @@ export default function DailyOvertimeEntry() {
 
     return "";
   }
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (submissionInProgress.current) return;
 
 
     const validationError = validateForm();
@@ -165,18 +227,30 @@ export default function DailyOvertimeEntry() {
     }
 
     setError("");
+    setSubmitted(false);
+    submissionInProgress.current = true;
+    setSubmitting(true);
 
-    //this is the form of json that will be sent to the backend 
+    //this is the form of json that will be sent to the backend
     const overtimeRequest = {
       projectId: Number(formData.projectId),
       startDate: formData.startDate,
       endDate: formData.endDate,
-      startTime: formData.startTime,
-      endTime: formData.endTime,
+      startTime: `${formData.startTime}:00`,
+      endTime: `${formData.endTime}:00`,
       reason: formData.reason.trim(),
     };
 
-    console.log("Overtime Request:", overtimeRequest);
+    try {
+      await api("/requests", "POST", overtimeRequest);
+      handleClear();
+      setSubmitted(true);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      submissionInProgress.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -190,7 +264,14 @@ export default function DailyOvertimeEntry() {
           Submit a request to record your overtime work.
         </p>
 
+        {submitted && (
+          <p className="ts-success" role="status">
+            Overtime request submitted successfully.
+          </p>
+        )}
+
         <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+          <fieldset disabled={submitting} className="contents">
           {/* Employee Information */}
           <section className="flex flex-col gap-4">
             <h3 className={sectionHeading}>Employee Information</h3>
@@ -206,7 +287,7 @@ export default function DailyOvertimeEntry() {
                   className={readOnlyControl}
                   id="employeeName"
                   type="text"
-                  value="Lina Haddad"
+                  value={employee?.employeeName ?? ""}
                   readOnly
                 />
               </div>
@@ -221,7 +302,7 @@ export default function DailyOvertimeEntry() {
                   className={readOnlyControl}
                   id="department"
                   type="text"
-                  value="IT Department"
+                  value={employee?.departmentName ?? ""}
                   readOnly
                 />
               </div>
@@ -246,7 +327,7 @@ export default function DailyOvertimeEntry() {
                 onChange={handleChange}
               >
                 <option value="" disabled>
-                  Select Project
+                  {projectsLoading ? "Loading projects…" : projectError ? "Projects unavailable" : projects.length ? "Select Project" : "No assigned projects"}
                 </option>
 
                 {projects.map((project) => (
@@ -255,6 +336,7 @@ export default function DailyOvertimeEntry() {
                   </option>
                 ))}
               </select>
+              {projectError && <p role="alert">{projectError}</p>}
             </div>
 
             {/* Date and Time Selection */}
@@ -331,7 +413,7 @@ export default function DailyOvertimeEntry() {
               </span>
 
               <strong className="text-[24px] font-semibold whitespace-nowrap text-(color:--primary) [@media(max-width:768px)]:text-[20px]">
-                {timeLabel(totalMinutes)}
+                {(totalMinutes / 60).toFixed(2)} h
               </strong>
             </div>
 
@@ -377,11 +459,13 @@ export default function DailyOvertimeEntry() {
 
             <button
               type="submit"
+              disabled={submitting}
               className={`${actionButton} w-auto border-none bg-(--primary) text-white [&:hover]:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50`}
             >
               Submit Request
             </button>
           </div>
+          </fieldset>
         </form>
       </div>
     </div>
