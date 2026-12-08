@@ -15,6 +15,7 @@ export default function AddTask() {
   const [selectedProject, setSelectedProject] = useState("");
 
   const [tasks, setTasks] = useState([]);
+  const [showMyTasks, setShowMyTasks] = useState(false);
   const [employees, setEmployees] = useState([]);
 
   const [selectedTask, setSelectedTask] = useState(null);
@@ -36,10 +37,20 @@ export default function AddTask() {
   const earliestTaskDate = project?.startDate > today ? project.startDate : today;
   const canScheduleTask =
     project?.startDate && project?.endDate >= addDays(earliestTaskDate, 1);
+  const visibleTasks = tasks.filter(
+    (task) => task.projectId === project?.id && (!showMyTasks || task.canManage),
+  );
+  const chosenTask = visibleTasks.find(
+    (task) => task.id === selectedTask && task.canManage && task.isActive,
+  );
+  const assignableTaskId =
+    chosenTask && taskStatus(chosenTask) === "Active" ? chosenTask.id : null;
 
   // Determine task status
 
   function taskStatus(task) {
+    if (!task.isActive) return "Inactive";
+
     return task.isEnded || task.endDate < today
       ? "Ended"
       : task.startDate > today
@@ -111,19 +122,19 @@ export default function AddTask() {
     setSelectedEmployees([]);
     setLoadedTask(null);
 
-    if (selectedTask === null) {
+    if (assignableTaskId === null) {
       setLoadingAssigned(false);
       return;
     }
 
     setLoadingAssigned(true);
 
-    api(`/manager/tasks/${selectedTask}/employees`)
+    api(`/manager/tasks/${assignableTaskId}/employees`)
       .then((employeeIds) => {
         if (!cancelled) {
           setAssignedEmployees(employeeIds);
           setSelectedEmployees(employeeIds);
-          setLoadedTask(selectedTask);
+          setLoadedTask(assignableTaskId);
         }
       })
       .catch((e) => {
@@ -136,7 +147,7 @@ export default function AddTask() {
     return () => {
       cancelled = true;
     };
-  }, [selectedTask, refresh]);
+  }, [assignableTaskId, refresh]);
 
   // Create a task under the selected project
 
@@ -200,10 +211,18 @@ export default function AddTask() {
     setSelectedTask(id);
   }
 
+  function filterTasks(myTasks) {
+    setShowMyTasks(myTasks);
+    if (selectedTask !== null && !chosenTask) selectTask(null);
+  }
+
   // Check whether the assigned employees have been loaded
 
   const assignmentsReady =
-    selectedTask !== null && loadedTask === selectedTask && !loadingAssigned;
+    assignableTaskId !== null &&
+    loadedTask === assignableTaskId &&
+    !loadingTasks &&
+    !loadingAssigned;
 
   // Select or deselect employees. People already on the task stay checked.
 
@@ -217,17 +236,12 @@ export default function AddTask() {
     );
   }
 
-  const chosenTask = tasks.find((task) => task.id === selectedTask);
-
   const newEmployees = selectedEmployees.filter(
     (id) => !assignedEmployees.includes(id),
   );
 
   const canAssign =
-    chosenTask &&
-    taskStatus(chosenTask) === "Active" &&
-    assignmentsReady &&
-    newEmployees.length > 0;
+    assignmentsReady && newEmployees.length > 0;
 
   // Assign task to employees
 
@@ -239,7 +253,7 @@ export default function AddTask() {
     setMessage("");
 
     try {
-      await api(`/manager/tasks/${selectedTask}/assign`, "POST", {
+      await api(`/manager/tasks/${assignableTaskId}/assign`, "POST", {
         employeeIds: newEmployees,
       });
 
@@ -253,7 +267,7 @@ export default function AddTask() {
   }
 
   async function deleteTask(task) {
-    if (busy || loading) return;
+    if (busy || loading || !task.canManage || !task.isActive) return;
     if (!window.confirm(`Delete "${task.name}"?`)) return;
 
     setBusy(true);
@@ -263,7 +277,9 @@ export default function AddTask() {
     try {
       await api(`/manager/tasks/${task.id}`, "DELETE");
 
-      setTasks((previous) => previous.filter(({ id }) => id !== task.id));
+      setTasks((previous) => previous.map((item) =>
+        item.id === task.id ? { ...item, isActive: false } : item,
+      ));
       if (selectedTask === task.id) selectTask(null);
       setRefresh((value) => value + 1);
       setMessage("Task deleted successfully.");
@@ -416,38 +432,65 @@ export default function AddTask() {
         <section className="card scrollable-list">
           <h2>2. Pick a task</h2>
 
+          <div className="row ts-wrap ts-task-filters" role="group" aria-label="Filter tasks">
+            <button
+              type="button"
+              className={`btn btn-sm ${showMyTasks ? "btn-secondary" : ""}`}
+              aria-pressed={!showMyTasks}
+              disabled={busy}
+              onClick={() => filterTasks(false)}
+            >
+              All tasks
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${showMyTasks ? "" : "btn-secondary"}`}
+              aria-pressed={showMyTasks}
+              disabled={busy}
+              onClick={() => filterTasks(true)}
+            >
+              My tasks
+            </button>
+          </div>
+
           {!selectedProject && <p className="muted-text">Select a project first.</p>}
           {loadingTasks && <p>Loading tasks...</p>}
 
-          {selectedProject && !loadingTasks && tasks.length === 0 && (
-            <p className="muted-text">No active tasks available.</p>
+          {selectedProject && !loadingTasks && visibleTasks.length === 0 && (
+            <p className="muted-text">No tasks to display.</p>
           )}
 
           <div className="ts-options">
-            {tasks.map((task) => {
+            {visibleTasks.map((task) => {
               const status = taskStatus(task);
 
               return (
                 <div
                   key={task.id}
                   className={`ts-option ${
-                    selectedTask === task.id ? "ts-option-selected" : ""
+                    chosenTask?.id === task.id ? "ts-option-selected" : ""
                   }`}
                 >
-                  <input
-                    id={`task-option-${task.id}`}
-                    type="radio"
-                    name="task"
-                    checked={selectedTask === task.id}
-                    disabled={busy || loading || loadingTasks || status !== "Active"}
-                    onChange={() => selectTask(task.id)}
-                  />
+                  {task.canManage && (
+                    <input
+                      id={`task-option-${task.id}`}
+                      type="radio"
+                      name="task"
+                      checked={chosenTask?.id === task.id}
+                      disabled={busy || loading || loadingTasks || status !== "Active"}
+                      onChange={() => selectTask(task.id)}
+                    />
+                  )}
 
                   <div className="ts-option-body">
                     <div className="row ts-wrap">
-                      <label htmlFor={`task-option-${task.id}`}>
+                      {task.canManage ? (
+                        <label htmlFor={`task-option-${task.id}`}>
+                          <strong>{task.name}</strong>
+                        </label>
+                      ) : (
                         <strong>{task.name}</strong>
-                      </label>
+                      )}
 
                       <span className="spacer" />
 
@@ -458,20 +501,24 @@ export default function AddTask() {
                               ? "badge-success"
                               : status === "Ended"
                                 ? "badge-danger"
-                                : "badge-info"
+                                : status === "Upcoming" ? "badge-info" : ""
                           }`}
                         >
                           {status}
                         </span>
-                        <button
-                          type="button"
-                          className="badge badge-danger ts-delete-badge"
-                          aria-label={`Delete ${task.name}`}
-                          disabled={busy || loading}
-                          onClick={() => deleteTask(task)}
-                        >
-                          Delete
-                        </button>
+                        {task.canManage ? (
+                          <button
+                            type="button"
+                            className="badge badge-danger ts-delete-badge"
+                            aria-label={`Delete ${task.name}`}
+                            disabled={busy || loading || loadingTasks || !task.isActive}
+                            onClick={() => deleteTask(task)}
+                          >
+                            Delete
+                          </button>
+                        ) : (
+                          <span className="badge">View only</span>
+                        )}
                       </span>
                     </div>
 
@@ -511,7 +558,7 @@ export default function AddTask() {
             <p className="muted-text">No employees available.</p>
           )}
 
-          {selectedTask === null && (
+          {assignableTaskId === null && (
             <p className="muted-text">Select a task first.</p>
           )}
 

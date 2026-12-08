@@ -17,7 +17,7 @@ export function addDays(key, count) {
 
 export function sunday(key) {
   const date = new Date(`${key}T12:00:00`);
-  const day = date.getDay();//get the day of the week 0-4
+  const day = date.getDay(); //get the day of the week 0-4
 
   return addDays(key, -day);
 }
