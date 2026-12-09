@@ -1,136 +1,217 @@
 import { useEffect, useState } from 'react';
-import { getTeamMembers, getTeamEvaluations, createEvaluation } from '../../api/evaluationsApi';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { getTeamMembers, reviewObjectiveRating } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
-import KpiCard from '../performance/KpiCard';
-import EvaluationsList from './EvaluationsList';
+import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
 import './evaluations.css';
+import '../people/people.css';
+import '../objectives/objectives.css';
 
-// the color of the score badge: green = great, yellow = ok, red = low
-function scoreTone(score) {
-  if (score >= 85) return 'good';
-  if (score >= 70) return 'ok';
-  return 'low';
-}
+const MIN_OBJECTIVES = 3;
 
-const TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'waiting', label: 'Waiting for me' },
-  { key: 'done', label: 'Up to date' },
+// evaluation categories for the chart — same colors used elsewhere in the app
+const EVAL_STATUSES = [
+  { key: 'Waiting for employee', name: 'Waiting for employee', color: '#94a3b8' },
+  { key: 'Pending review', name: 'Pending review', color: '#3b82f6' },
+  { key: 'Re-evaluated', name: 'Re-evaluated', color: '#f59e0b' },
+  { key: 'Accepted', name: 'Accepted', color: '#22c55e' },
 ];
 
-// The form that writes a period evaluation (period + score + comment) for ONE employee.
-// It keeps its own text in its own state, so each employee has their own form.
-function EvaluationForm({ userId, onSaved }) {
-  const [period, setPeriod] = useState('');
-  const [score, setScore] = useState('');
-  const [comment, setComment] = useState('');
-  const [error, setError] = useState('');
+// Combined evaluation status for one team member's approved objectives.
+// Only meaningful once they have 3+ of them (same rule as the rest of the app).
+function evaluationStatus(objectives) {
+  if (objectives.length < MIN_OBJECTIVES) return null;
+
+  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
+  const reviewed = objectives.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+
+  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
+  if (notYetRatedByEmployee === objectives.length) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Accepted', cls: 'badge-success' };
+}
+
+// Popup content: one employee's objectives. One combined status + one Accept all /
+// Re-evaluate action for everything still waiting for review (not per objective).
+// The cards reuse "card objective-form" / "slots-grid" from objectives.css so this
+// popup has the exact same card look and spacing as the My Objectives page.
+function TeamMemberEvaluations({ employee, objectives, onChanged }) {
+  // hooks first, always — even for the "not enough objectives yet" early return below
+  const [reEvaluating, setReEvaluating] = useState(false);
+  const [picks, setPicks] = useState({}); // { [objectiveId]: number } manager's new rating
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState(null);
 
-  async function handleSubmit(e) {
-    e.preventDefault(); // stop the browser from reloading the page
-    setError('');
+  if (objectives.length < MIN_OBJECTIVES) {
+    return (
+      <div className="employee-details">
+        <div className="popup-head">
+          <h3>{employee.fullName}</h3>
+        </div>
+        <p className="muted-text">
+          This employee doesn't have at least {MIN_OBJECTIVES} approved objectives yet.
+        </p>
+      </div>
+    );
+  }
 
-    if (!period.trim() || score === '') {
-      setError('Please fill the period and the score.');
-      return;
+  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
+  const done = objectives.filter((o) => o.managerRating != null || o.selfRating == null);
+  const reviewed = objectives.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+
+  // one combined status for the whole batch, since accepting/re-evaluating
+  // happens for everything at once, not objective by objective
+  let overallStatus = { text: 'No objectives', cls: 'badge-info' };
+  if (objectives.length > 0) {
+    if (pending.length > 0) {
+      overallStatus = { text: `${pending.length} pending`, cls: 'badge-info' };
+    } else if (notYetRatedByEmployee === objectives.length) {
+      overallStatus = { text: 'Waiting for employee', cls: 'badge-info' };
+    } else if (reviewed.some((o) => o.managerAccepted === false)) {
+      overallStatus = { text: 'Re-evaluated', cls: 'badge-warning' };
+    } else {
+      overallStatus = { text: 'Accepted', cls: 'badge-success' };
     }
+  }
 
-    const numericScore = Number(score);
-    if (numericScore < 0 || numericScore > 100) {
-      setError('Score must be between 0 and 100.');
-      return;
-    }
+  function pick(objectiveId, value) {
+    setPicks((p) => ({ ...p, [objectiveId]: value }));
+  }
 
+  async function handleAcceptAll() {
     setSaving(true);
+    setNote(null);
     try {
-      await createEvaluation({
-        userId,
-        period: period.trim(),
-        score: numericScore,
-        comment: comment.trim(),
-      });
-      setPeriod('');
-      setScore('');
-      setComment('');
-      await onSaved(); // reload the page data
+      await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, null)));
+      setNote({ text: 'Accepted.', isError: false });
+      await onChanged();
     } catch (err) {
-      setError(err.message);
+      setNote({ text: err.message, isError: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSendReEvaluation() {
+    const toSend = pending.filter((o) => picks[o.id] != null);
+    if (toSend.length === 0) {
+      setNote({ text: 'Pick a rating for at least one objective.', isError: true });
+      return;
+    }
+    setSaving(true);
+    setNote(null);
+    try {
+      await Promise.all(toSend.map((o) => reviewObjectiveRating(o.id, picks[o.id])));
+      setPicks({});
+      setReEvaluating(false);
+      setNote({ text: 'Re-evaluated.', isError: false });
+      await onChanged();
+    } catch (err) {
+      setNote({ text: err.message, isError: true });
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form className="card evaluation-form" onSubmit={handleSubmit}>
-      <h3>New evaluation</h3>
-      {error && <p className="error-text">{error}</p>}
-
-      <div className="field">
-        <label htmlFor={`eval-period-${userId}`}>Period</label>
-        <input
-          id={`eval-period-${userId}`}
-          className="input"
-          placeholder="2026 Q4"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value)}
-        />
+    <div className="employee-details">
+      <div className="popup-head">
+        <div className="title-row">
+          <h3>{employee.fullName}</h3>
+          <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
+        </div>
       </div>
 
-      <div className="field">
-        <label htmlFor={`eval-score-${userId}`}>Score (0 to 100)</label>
-        <input
-          id={`eval-score-${userId}`}
-          className="input"
-          type="number"
-          min="0"
-          max="100"
-          step="0.5"
-          value={score}
-          onChange={(e) => setScore(e.target.value)}
-        />
+      {objectives.length === 0 && <p className="muted">No approved objectives yet.</p>}
+
+      <div className="slots-grid">
+        {pending.map((o) => (
+          <div className="card objective-form" key={o.id}>
+            <h2>{o.title}</h2>
+            {o.description && <p className="eval-desc">{o.description}</p>}
+            <div className="rating-row">
+              <strong>Employee rating</strong>
+              <RatingPicker value={o.selfRating} readOnly />
+            </div>
+            {reEvaluating && (
+              <div className="rating-row">
+                <strong>New rating</strong>
+                <RatingPicker value={picks[o.id] || null} onChange={(v) => pick(o.id, v)} />
+              </div>
+            )}
+          </div>
+        ))}
       </div>
 
-      <div className="field">
-        <label htmlFor={`eval-comment-${userId}`}>Comment</label>
-        <textarea
-          id={`eval-comment-${userId}`}
-          className="input"
-          rows={3}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-      </div>
+      {pending.length > 0 && (
+        <div className="eval-page-actions">
+          {!reEvaluating && (
+            <>
+              <button className="btn-primary" type="button" disabled={saving} onClick={handleAcceptAll}>
+                Accept all ({pending.length})
+              </button>
+              <button
+                className="btn-secondary"
+                type="button"
+                disabled={saving}
+                onClick={() => setReEvaluating(true)}
+              >
+                Re-evaluate
+              </button>
+            </>
+          )}
+          {reEvaluating && (
+            <>
+              <button className="btn-primary" type="button" disabled={saving} onClick={handleSendReEvaluation}>
+                {saving ? 'Sending...' : 'Send'}
+              </button>
+              <button
+                className="btn-secondary"
+                type="button"
+                onClick={() => {
+                  setReEvaluating(false);
+                  setPicks({});
+                }}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+          {note && <p className={`eval-note ${note.isError ? 'error-text' : 'ok'}`}>{note.text}</p>}
+        </div>
+      )}
 
-      <button className="btn" type="submit" disabled={saving}>
-        {saving ? 'Saving...' : 'Save evaluation'}
-      </button>
-    </form>
+      <div className="slots-grid">
+        {done.map((o) => (
+          <div className="card objective-form" key={o.id}>
+            <h2>{o.title}</h2>
+            {o.description && <p className="eval-desc">{o.description}</p>}
+            <ObjectiveEvaluation objective={o} mode="manager" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
-// Manager view: who needs my comment? Open an employee to see their objectives,
-// write a period evaluation and read the ones I wrote before.
+// Manager view: who needs their rating reviewed? Click a row to open the popup.
 function TeamEvaluationsPage() {
   const [members, setMembers] = useState([]);
-  const [evaluations, setEvaluations] = useState([]);
   const [objectives, setObjectives] = useState([]); // approved objectives of my team
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const [tab, setTab] = useState('all');
-  const [openId, setOpenId] = useState(null); // the employee whose panel is open
+  const [openId, setOpenId] = useState(null); // the employee whose popup is open
 
   async function loadAll() {
     try {
-      const [membersData, evaluationsData, objectivesData] = await Promise.all([
+      const [membersData, objectivesData] = await Promise.all([
         getTeamMembers(),
-        getTeamEvaluations(),
         getTeamObjectives(),
       ]);
       setMembers(membersData);
-      setEvaluations(evaluationsData);
       setObjectives(objectivesData.filter((o) => o.status === 'Approved'));
     } catch (err) {
       setError(err.message);
@@ -147,135 +228,103 @@ function TeamEvaluationsPage() {
 
   if (loading) {
     return (
-    <div className="page team-eval-page">        <h1>Team Evaluations</h1>
+      <div className="page team-eval-page">
+        <h1>Team Evaluations</h1>
         <p className="muted-text">Loading...</p>
       </div>
     );
   }
 
-  // { 3: "Employee Name" } so the history list can show names instead of ids
-  const employeeNames = members.reduce((map, m) => {
-    map[m.id] = m.fullName;
-    return map;
-  }, {});
-
   // one row per team member
   const rows = members.map((m) => {
     const own = objectives.filter((o) => o.userId === m.id);
-    const written = evaluations
-      .filter((e) => e.userId === m.id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // newest first
     return {
       member: m,
       own,
-      written,
-      // the employee wrote an evaluation and I did not comment yet
-      waiting: own.filter((o) => o.selfEvaluation && !o.managerComment).length,
-      latest: written.length > 0 ? written[0].score : null,
+      waiting: own.filter((o) => o.selfRating != null && o.managerRating == null).length,
+      evalStatus: evaluationStatus(own),
     };
   });
 
-  const waitingTotal = rows.reduce((sum, r) => sum + r.waiting, 0);
-  const commentedTotal = objectives.filter((o) => o.managerComment).length;
+  const opened = rows.find((r) => r.member.id === openId);
 
-  // tab counts and the rows we show
-  const counts = {
-    all: rows.length,
-    waiting: rows.filter((r) => r.waiting > 0).length,
-    done: rows.filter((r) => r.waiting === 0).length,
-  };
-  const shown = rows.filter((r) => {
-    if (tab === 'waiting') return r.waiting > 0;
-    if (tab === 'done') return r.waiting === 0;
-    return true;
+  // chart data: one bar per team member who has 3+ approved objectives
+  const evaluable = rows.filter((r) => r.evalStatus);
+  const chartData = evaluable.map((r) => {
+    const item = { label: r.member.fullName };
+    EVAL_STATUSES.forEach((s) => {
+      item[s.name] = r.evalStatus.text === s.key ? 1 : 0;
+    });
+    return item;
   });
 
   return (
-    <div className="page team-eval-page">      <h1>Team Evaluations</h1>
-      <p className="muted-text">
-        Open an employee to comment on their objectives and write their period evaluation.
-      </p>
+    <div className="page team-eval-page">
+      <h1>Team Evaluations</h1>
+      <p className="muted-text">Open an employee to review their objective ratings.</p>
 
       {error && <p className="error-text">{error}</p>}
 
-      <div className="kpi-grid">
-        <KpiCard label="Team members" value={rows.length} icon="☰" tone="primary" />
-        <KpiCard label="Waiting for my comment" value={waitingTotal} icon="…" tone="warning" />
-        <KpiCard label="Comments I wrote" value={commentedTotal} icon="✎" tone="success" />
-        <KpiCard label="Evaluations I wrote" value={evaluations.length} icon="★" tone="primary" />
+      <div className="dash-panel" style={{ marginBottom: 16 }}>
+        <h3>Evaluation status per employee</h3>
+        {evaluable.length === 0 ? (
+          <p className="muted-text">No one has 3+ approved objectives to evaluate yet.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" />
+              <YAxis allowDecimals={false} />
+              <Tooltip />
+              <Legend />
+              {EVAL_STATUSES.map((s) => (
+                <Bar key={s.key} dataKey={s.name} stackId="eval" fill={s.color} />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
-      <div className="people-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            className={tab === t.key ? 'people-tab active' : 'people-tab'}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label} ({counts[t.key]})
-          </button>
-        ))}
-      </div>
-
-      {shown.length === 0 && <p className="muted-text">Nobody here.</p>}
-
-      {shown.map((r) => {
-        const open = openId === r.member.id;
-        return (
-          <div key={r.member.id} className="team-eval-item">
-            <button
-              type="button"
-              className="team-eval-head"
-              onClick={() => setOpenId(open ? null : r.member.id)}
-            >
-              <span className="team-eval-name">
-                {r.member.fullName}
-                <small>{r.own.length} approved objective(s)</small>
-              </span>
-
-              <span className="team-eval-chips">
-                {r.waiting > 0 && (
-                  <span className="status-PendingApproval">{r.waiting} waiting for comment</span>
-                )}
-                {r.latest !== null && (
-                  <span className={`score-badge score-${scoreTone(r.latest)}`}>
-                    Latest {r.latest}
-                  </span>
-                )}
-                <span className="people-arrow">{open ? '▲' : '▼'}</span>
-              </span>
-            </button>
-
-            {open && (
-              <div className="team-eval-body">
-                <h3 className="eval-member">Objectives</h3>
-                {r.own.length === 0 && (
-                  <p className="muted-text">No approved objectives yet.</p>
-                )}
-                <div className="eval-grid">
-                  {r.own.map((o) => (
-                    <div key={o.id} className="card eval-card">
-                      <h3>{o.title}</h3>
-                      {o.description && <p className="eval-desc">{o.description}</p>}
-                      <p className="eval-desc">
-                        {new Date(o.startDate).toLocaleDateString()} to{' '}
-                        {new Date(o.endDate).toLocaleDateString()}
-                      </p>
-                      <ObjectiveEvaluation objective={o} mode="manager" />
-                    </div>
-                  ))}
-                </div>
-
-                <EvaluationForm userId={r.member.id} onSaved={loadAll} />
-
-                <h3 className="eval-member">Evaluations I wrote</h3>
-                <EvaluationsList evaluations={r.written} employeeNames={employeeNames} />
-              </div>
+      <div className="card people-card">
+        <table className="people-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Approved objectives</th>
+              <th>Waiting for review</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={3} className="muted">No team members.</td>
+              </tr>
             )}
+            {rows.map((r) => (
+              <tr key={r.member.id} onClick={() => setOpenId(r.member.id)}>
+                <td><strong>{r.member.fullName}</strong></td>
+                <td>{r.own.length}</td>
+                <td>
+                  {r.waiting > 0
+                    ? <span className="status-chip status-PendingApproval">{r.waiting}</span>
+                    : '0'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {opened && (
+        <div className="people-popup-overlay" onClick={() => setOpenId(null)}>
+          <div className="people-popup" onClick={(e) => e.stopPropagation()}>
+            <button className="people-popup-close" type="button" onClick={() => setOpenId(null)}>
+              ✕
+            </button>
+            <TeamMemberEvaluations employee={opened.member} objectives={opened.own} onChanged={loadAll} />
           </div>
-        );
-      })}
+        </div>
+      )}
     </div>
   );
 }

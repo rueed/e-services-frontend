@@ -2,10 +2,29 @@ import { useState } from 'react';
 import EmployeeDetails from './EmployeeDetails';
 import { PERSON_STATUSES, personStatus, personStatusName } from '../dashboard/dashboardData';
 import './people.css';
+import '../evaluations/evaluations.css';
 import PeopleCharts from './PeopleCharts';
 
 // the tabs above the table: All + one tab per status
 const TABS = [{ key: 'All', name: 'All' }, ...PERSON_STATUSES];
+
+const MIN_OBJECTIVES = 3;
+
+// Combined evaluation status for one employee's objectives, same logic as
+// the Team Evaluations page: only meaningful once they have 3+ approved objectives.
+function evaluationStatus(objectives) {
+  const approved = objectives.filter((o) => o.status === 'Approved');
+  if (approved.length < MIN_OBJECTIVES) return null;
+
+  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
+  const reviewed = approved.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+
+  if (notYetRatedByEmployee === approved.length) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
+  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Accepted', cls: 'badge-success' };
+}
 
 // Table of employees with a search box and status tabs.
 // Clicking a row opens their objectives in a popup.
@@ -29,6 +48,7 @@ function EmployeesTable({
       list,
       status: personStatus(list),
       pending: list.filter((o) => o.status === 'PendingApproval').length,
+      evalStatus: evaluationStatus(list),
     };
   });
 
@@ -84,12 +104,13 @@ function EmployeesTable({
               <th>Objectives</th>
               <th>Status</th>
               <th>Pending</th>
+              {showOrg && <th>Evaluation</th>}
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={showOrg ? 6 : 4} className="muted">
+                <td colSpan={showOrg ? 7 : 4} className="muted">
                   No employees match.
                 </td>
               </tr>
@@ -110,6 +131,13 @@ function EmployeesTable({
                   </span>
                 </td>
                 <td>{r.pending}</td>
+                {showOrg && (
+                  <td>
+                    {r.evalStatus
+                      ? <span className={`badge ${r.evalStatus.cls}`}>{r.evalStatus.text}</span>
+                      : <span className="muted">-</span>}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -126,6 +154,7 @@ function EmployeesTable({
               employee={opened.employee}
               objectives={opened.list}
               canReview={canReview}
+              showEvaluation={showOrg}
               onApprove={onApprove}
               onReject={onReject}
             />

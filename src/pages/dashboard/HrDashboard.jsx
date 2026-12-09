@@ -4,10 +4,43 @@ import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
 import { countPeople, personStatus } from './dashboardData';
 
+const MIN_OBJECTIVES = 3;
+
 // The department can come as text or as an object, so we read it in one place.
 function departmentOf(employee) {
   const d = employee.department ?? employee.departmentName;
   return (typeof d === 'object' ? d?.name : d) || 'No department';
+}
+
+// Combined evaluation status for one employee's approved objectives.
+// Only meaningful once they have 3+ of them (same rule used everywhere else).
+function evaluationStatus(objectives) {
+  const approved = objectives.filter((o) => o.status === 'Approved');
+  if (approved.length < MIN_OBJECTIVES) return null;
+
+  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
+  const reviewed = approved.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+
+  if (pending.length > 0) return 'Pending review';
+  if (notYetRatedByEmployee === approved.length) return 'Waiting for employee';
+  if (reviewed.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
+  return 'Accepted';
+}
+
+const EVAL_STATUS_COLORS = {
+  'Waiting for employee': '#94a3b8',
+  'Pending review': '#3b82f6',
+  'Re-evaluated': '#f59e0b',
+  Accepted: '#22c55e',
+};
+
+function countEvalStatus(statuses) {
+  const counts = {};
+  statuses.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
+  return Object.entries(counts).map(([name, value]) => ({
+    key: name, name, value, color: EVAL_STATUS_COLORS[name] || '#cbd5e1',
+  }));
 }
 
 // HR dashboard: "who has not set objectives yet?"
@@ -41,12 +74,16 @@ export default function HrDashboard() {
   if (error) return <p className="error-text">{error}</p>;
 
   // one row per employee
-  const rows = employees.map((e) => ({
-    id: e.id,
-    name: e.fullName,
-    department: departmentOf(e),
-    status: personStatus(objectives.filter((o) => o.userId === e.id)),
-  }));
+  const rows = employees.map((e) => {
+    const own = objectives.filter((o) => o.userId === e.id);
+    return {
+      id: e.id,
+      name: e.fullName,
+      department: departmentOf(e),
+      status: personStatus(own),
+      evalStatus: evaluationStatus(own),
+    };
+  });
 
   const count = (status) => rows.filter((r) => r.status === status).length;
   const submitted = rows.length - count('NotSubmitted');
@@ -56,6 +93,8 @@ export default function HrDashboard() {
   // the cards count objectives (not people)
   const pendingObjectives = objectives.filter((o) => o.status === 'PendingApproval').length;
   const rejectedObjectives = objectives.filter((o) => o.status === 'Rejected').length;
+
+  const evalStatusData = countEvalStatus(rows.map((r) => r.evalStatus).filter(Boolean));
 
   return (
     <>
@@ -76,6 +115,11 @@ export default function HrDashboard() {
           <div className="dash-progress">
             <span style={{ width: `${percent}%` }} />
           </div>
+        </div>
+
+        <div className="dash-panel">
+          <h3>Employees by evaluation</h3>
+          <StatusDonut data={evalStatusData} emptyText="No one has 3+ approved objectives to evaluate yet." />
         </div>
 
         <div className="dash-panel">

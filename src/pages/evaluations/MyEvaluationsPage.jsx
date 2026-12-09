@@ -1,144 +1,159 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getMyEvaluations } from '../../api/evaluationsApi';
 import { getMyObjectives } from '../../api/objectivesApi';
-import KpiCard from '../performance/KpiCard';
+import { saveSelfEvaluation } from '../../api/evaluationsApi';
+import RatingPicker from '../../components/RatingPicker';
+import ObjectiveEvaluation from './ObjectiveEvaluation';
 import './evaluations.css';
+import '../objectives/objectives.css';
 
-// the color of the score badge: green = great, yellow = ok, red = low
-function scoreTone(score) {
-  if (score >= 85) return 'good';
-  if (score >= 70) return 'ok';
-  return 'low';
-}
-
-// Employee view: my manager's evaluations about me (read only),
-// and my feedback on each approved objective in one place.
-// (To write or edit my own evaluation, open the objective card in Objectives.)
+// Employee page: pick a rating for each objective, then send them all with one button.
+// The cards reuse "card objective-form" / "slots-grid" from objectives.css so this page
+// has the exact same card look and spacing as the My Objectives page.
 function MyEvaluationsPage() {
-  const [evaluations, setEvaluations] = useState([]); // newest first
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [picks, setPicks] = useState({}); // { [objectiveId]: number } picked but not sent yet
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState(null); // { text, isError }
+
+  async function load() {
+    try {
+      const data = await getMyObjectives();
+      setObjectives(data.filter((o) => o.status === 'Approved'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // runs once, after the first render
   useEffect(() => {
-    async function load() {
-      try {
-        const [evaluationsData, objectivesData] = await Promise.all([
-          getMyEvaluations(),
-          getMyObjectives(),
-        ]);
-        setEvaluations(evaluationsData);
-        setObjectives(objectivesData);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, []);
 
   if (loading) {
     return (
-      <div className="page">
-        <h1>My Evaluations</h1>
+      <div className="objectives-page">
+        <h1>Rate your objectives</h1>
         <p className="muted-text">Loading...</p>
       </div>
     );
   }
 
-  // summary numbers
-  const latest = evaluations.length > 0 ? evaluations[0].score : null;
-  const previous = evaluations.length > 1 ? evaluations[1].score : null;
-  const change = latest !== null && previous !== null ? latest - previous : null;
-  const average =
-    evaluations.length === 0
-      ? '-'
-      : (evaluations.reduce((sum, e) => sum + e.score, 0) / evaluations.length).toFixed(1);
+  const MIN_OBJECTIVES = 3;
+  if (objectives.length < MIN_OBJECTIVES) {
+    return (
+      <div className="objectives-page">
+        <h1>Rate your objectives</h1>
+        <p className="muted-text">
+          You need at least {MIN_OBJECTIVES} approved objectives before you can rate them.
+        </p>
+      </div>
+    );
+  }
 
-  // approved objectives that have my evaluation or my manager's comment
-  const feedback = objectives.filter(
-    (o) => o.status === 'Approved' && (o.selfEvaluation || o.managerComment)
-  );
+  const notRated = objectives.filter((o) => o.selfRating == null);
+  const rated = objectives.filter((o) => o.selfRating != null);
+  const reviewed = rated.filter((o) => o.managerRating != null);
+  const pickedCount = notRated.filter((o) => picks[o.id] != null).length;
+
+  // one combined status for everything together, since the manager
+  // accepts/re-evaluates the whole batch at once, not objective by objective
+  let overallStatus = { text: 'Needs rating', cls: 'badge-info' };
+  if (objectives.length > 0 && notRated.length === 0) {
+    if (reviewed.length < rated.length) {
+      overallStatus = { text: 'Waiting for manager', cls: 'badge-info' };
+    } else if (reviewed.some((o) => o.managerAccepted === false)) {
+      overallStatus = { text: 'Re-evaluated', cls: 'badge-warning' };
+    } else {
+      overallStatus = { text: 'Accepted', cls: 'badge-success' };
+    }
+  }
+
+  function pick(objectiveId, value) {
+    setPicks((p) => ({ ...p, [objectiveId]: value }));
+  }
+
+  // sends every picked rating together, in one go
+  async function handleSend() {
+    if (pickedCount < notRated.length) {
+      setNote({ text: 'Rate every objective before sending.', isError: true });
+      return;
+    }
+
+    setSending(true);
+    setNote(null);
+    try {
+      await Promise.all(notRated.map((o) => saveSelfEvaluation(o.id, picks[o.id])));
+      setPicks({});
+      setNote({ text: 'Saved.', isError: false });
+      await load();
+    } catch (err) {
+      setNote({ text: err.message, isError: true });
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
-    <div className="page">
-      <h1>My Evaluations</h1>
+    <div className="objectives-page">
+      <div className="title-row">
+        <h1>Rate your objectives</h1>
+        <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
+      </div>
       <p className="muted-text">
-        Your manager's scores and comments, and the feedback on your objectives.
+        Pick a rating from 1 to 5 for each objective, then send them all together.
       </p>
 
       {error && <p className="error-text">{error}</p>}
 
-      <div className="kpi-grid">
-        <KpiCard label="Latest score" value={latest ?? '-'} icon="★" tone="primary" />
-        <KpiCard label="Average score" value={average} icon="∑" tone="success" />
-        <KpiCard label="Evaluations" value={evaluations.length} icon="≡" tone="neutral" />
-        <KpiCard
-          label="Change since last"
-          value={change === null ? '-' : `${change > 0 ? '+' : ''}${change}`}
-          icon={change !== null && change < 0 ? '↓' : '↑'}
-          tone={change !== null && change < 0 ? 'danger' : 'success'}
-        />
+      <h3>Needs your rating ({notRated.length})</h3>
+      {notRated.length === 0 && <p className="muted-text">Nothing to rate right now.</p>}
+      <div className="slots-grid">
+        {notRated.map((o) => (
+          <div key={o.id} className="card objective-form">
+            <h2>{o.title}</h2>
+            {o.description && <p className="eval-desc">{o.description}</p>}
+            <div className="rating-row">
+              <strong>Your rating</strong>
+              <RatingPicker value={picks[o.id] || null} onChange={(v) => pick(o.id, v)} />
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="dash-panel my-eval-section">
-        <h3>Manager evaluations</h3>
-        {evaluations.length === 0 && (
-          <p className="muted-text">Your manager has not evaluated you yet.</p>
-        )}
-        <div className="my-eval-list">
-          {evaluations.map((e) => (
-            <div key={e.id} className="my-eval-card">
-              <div className="my-eval-head">
-                <div>
-                  <strong>{e.period}</strong>
-                  {e.createdAt && (
-                    <small>{new Date(e.createdAt).toLocaleDateString()}</small>
-                  )}
-                </div>
-                <span className={`score-badge score-${scoreTone(e.score)}`}>{e.score} / 100</span>
-              </div>
-              {e.comment && <p className="eval-quote">{e.comment}</p>}
-            </div>
-          ))}
+      {notRated.length > 0 && (
+        <div className="eval-page-actions">
+          <button
+            className="btn-primary"
+            type="button"
+            disabled={sending}
+            onClick={handleSend}
+          >
+            {sending ? 'Sending...' : `Send ratings${pickedCount > 0 ? ` (${pickedCount})` : ''}`}
+          </button>
+          {note && <p className={`eval-note ${note.isError ? 'error-text' : 'ok'}`}>{note.text}</p>}
         </div>
-      </div>
+      )}
 
-      <div className="dash-panel my-eval-section">
-        <h3>Feedback on my objectives</h3>
-        {feedback.length === 0 && (
-          <p className="muted-text">
-            Nothing here yet. Write your evaluation inside an approved objective.
-          </p>
-        )}
-        <div className="my-eval-list">
-          {feedback.map((o) => (
-            <div key={o.id} className="my-eval-card">
-              <div className="my-eval-head">
-                <strong>{o.title}</strong>
-                <Link to="/performance/objectives">Open →</Link>
+      {rated.length > 0 && (
+        <>
+          <h3>Already rated ({rated.length})</h3>
+          <div className="slots-grid">
+            {rated.map((o) => (
+              <div key={o.id} className="card objective-form">
+                <h2>{o.title}</h2>
+                {o.description && <p className="eval-desc">{o.description}</p>}
+                <ObjectiveEvaluation objective={o} mode="employee" />
               </div>
-              {o.selfEvaluation && (
-                <>
-                  <small>My evaluation</small>
-                  <p className="eval-quote">{o.selfEvaluation}</p>
-                </>
-              )}
-              {o.managerComment ? (
-                <>
-                  <small>Manager comment</small>
-                  <p className="eval-quote">{o.managerComment}</p>
-                </>
-              ) : (
-                <small>Waiting for your manager's comment.</small>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

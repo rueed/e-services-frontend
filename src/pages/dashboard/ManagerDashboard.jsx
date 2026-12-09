@@ -6,6 +6,46 @@ import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
 import { countPeople, personStatus } from './dashboardData';
 
+const MIN_OBJECTIVES = 3;
+
+// Same combined-status logic as the Team Evaluations popup: one status per employee,
+// since accepting/re-evaluating happens for their whole batch of objectives at once,
+// not objective by objective. Returns null for someone not eligible yet (fewer than
+// 3 approved objectives), so they're simply left out of the chart.
+function evaluationStatus(objectives) {
+  if (objectives.length < MIN_OBJECTIVES) return null;
+
+  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
+  const reviewed = objectives.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+
+  if (pending.length > 0) return 'Pending review';
+  if (notYetRatedByEmployee === objectives.length) return 'Waiting for employee';
+  if (reviewed.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
+  return 'Accepted';
+}
+
+const EVAL_STATUS_COLORS = {
+  'Waiting for employee': '#94a3b8',
+  'Pending review': '#3b82f6',
+  'Re-evaluated': '#f59e0b',
+  Accepted: '#22c55e',
+};
+
+// statuses = ['Accepted', 'Pending review', ...] -> StatusDonut's [{key, name, value, color}]
+function countEvalStatus(statuses) {
+  const counts = {};
+  statuses.forEach((s) => {
+    counts[s] = (counts[s] || 0) + 1;
+  });
+  return Object.entries(counts).map(([name, value]) => ({
+    key: name,
+    name,
+    value,
+    color: EVAL_STATUS_COLORS[name] || '#cbd5e1',
+  }));
+}
+
 // Manager dashboard: "who needs a decision from me?"
 export default function ManagerDashboard() {
   const [members, setMembers] = useState([]);
@@ -41,15 +81,17 @@ export default function ManagerDashboard() {
   // one row per team member
   const rows = members.map((m) => {
     const own = objectives.filter((o) => o.userId === m.id);
+    const approvedOwn = own.filter((o) => o.status === 'Approved');
     return {
       id: m.id,
       name: m.fullName,
       count: own.length,
-      // how many of their objectives are waiting for my decision
+      // how many of their objectives are waiting for my decision (objective approval)
       pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
       status: personStatus(own),
-      // approved objectives where the employee wrote an evaluation and I did not comment yet
-      waitingComment: own.filter((o) => o.status === 'Approved' && o.selfEvaluation && !o.managerComment).length,
+      // approved objectives the employee has rated, that I haven't reviewed yet
+      pendingReview: approvedOwn.filter((o) => o.selfRating != null && o.managerRating == null).length,
+      evalStatus: evaluationStatus(approvedOwn),
     };
   });
 
@@ -57,12 +99,14 @@ export default function ManagerDashboard() {
   // we count objectives, not people (3 objectives sent together = 3)
   const pendingObjectives = rows.reduce((sum, r) => sum + r.pendingCount, 0);
   const approvedCount = rows.filter((r) => r.status === 'Approved').length;
-  const commentWaiting = rows.reduce((sum, r) => sum + r.waitingComment, 0);
+  const pendingReviewCount = rows.reduce((sum, r) => sum + r.pendingReview, 0);
   const percent = rows.length === 0 ? 0 : Math.round((approvedCount / rows.length) * 100);
   const averageScore =
     evaluations.length === 0
       ? '-'
       : (evaluations.reduce((sum, e) => sum + e.score, 0) / evaluations.length).toFixed(1);
+
+  const evalStatusData = countEvalStatus(rows.map((r) => r.evalStatus).filter(Boolean));
 
   // "Needs your attention"
   const attention = [
@@ -72,11 +116,11 @@ export default function ManagerDashboard() {
       action: 'Review',
     })),
     ...rows
-      .filter((r) => r.waitingComment > 0)
+      .filter((r) => r.pendingReview > 0)
       .map((r) => ({
-        text: `${r.name}: ${r.waitingComment} evaluation(s) waiting for your comment.`,
+        text: `${r.name}: ${r.pendingReview} rating(s) waiting for your review.`,
         to: '/performance/team-evaluations',
-        action: 'Comment',
+        action: 'Review',
       })),
   ];
 
@@ -85,7 +129,7 @@ export default function ManagerDashboard() {
       <div className="kpi-grid">
         <KpiCard label="Team members" value={rows.length} icon="☰" tone="primary" />
         <KpiCard label="Waiting for my approval" value={pendingObjectives} icon="…" tone="warning" />
-        <KpiCard label="Evaluations to comment" value={commentWaiting} icon="✎" tone="primary" />
+        <KpiCard label="Ratings to review" value={pendingReviewCount} icon="✎" tone="primary" />
         <KpiCard label="Average team score" value={averageScore} icon="★" tone="success" />
       </div>
 
@@ -112,6 +156,14 @@ export default function ManagerDashboard() {
           <div className="dash-progress">
             <span style={{ width: `${percent}%` }} />
           </div>
+        </div>
+
+        <div className="dash-panel">
+          <h3>Evaluation status</h3>
+          <StatusDonut
+            data={evalStatusData}
+            emptyText="No one has 3+ approved objectives to evaluate yet."
+          />
         </div>
       </div>
     </>

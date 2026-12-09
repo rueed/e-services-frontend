@@ -4,6 +4,7 @@ import EmployeeDashboard from './EmployeeDashboard';
 import ManagerDashboard from './ManagerDashboard';
 import HrDashboard from './HrDashboard';
 
+
 // The main page of the Performance module. Each role sees its own dashboard:
 // Employee: my objectives. Manager: my team + my objectives. HR (Admin): the whole company.
 function DashboardPage() {
@@ -25,14 +26,13 @@ function DashboardPage() {
       icon: '✎',
       show: !isAdmin,
     },
-    // Evaluation is paused for this phase:
-    // {
-    //   title: 'My Evaluations',
-    //   text: 'Write about your work and read your manager feedback.',
-    //   to: '/performance/evaluations',
-    //   icon: '★',
-    //   show: !isAdmin,
-    // },
+    {
+      title: 'My Evaluations',
+      text: 'Rate your objectives and see your manager\'s final rating.',
+      to: '/performance/evaluations',
+      icon: '★',
+      show: !isAdmin,
+    },
     {
       title: 'My team',
       text: 'Approve or reject the objectives of your team.',
@@ -40,13 +40,13 @@ function DashboardPage() {
       icon: '☰',
       show: user.isManager,
     },
-    // {
-    //   title: 'Team Evaluations',
-    //   text: 'Comment on your team and score them.',
-    //   to: '/performance/team-evaluations',
-    //   icon: '✓',
-    //   show: user.isManager,
-    // },
+    {
+      title: 'Team Evaluations',
+      text: 'Review and rate your team\'s objectives.',
+      to: '/performance/team-evaluations',
+      icon: '✓',
+      show: user.isManager,
+    },
     {
       title: 'All employees',
       text: 'See every employee and the status of their objectives (read only).',

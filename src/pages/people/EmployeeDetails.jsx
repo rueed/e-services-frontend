@@ -1,11 +1,31 @@
 import { useState } from 'react';
 import { personStatus, personStatusName } from '../dashboard/dashboardData';
+import RatingPicker from '../../components/RatingPicker';
+import '../evaluations/evaluations.css';
+
+const MIN_OBJECTIVES = 3;
+
+function evaluationStatus(objectives) {
+  const approved = objectives.filter((o) => o.status === 'Approved');
+  if (approved.length < MIN_OBJECTIVES) return null;
+
+  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
+  const reviewed = approved.filter((o) => o.managerRating != null);
+  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+
+  if (notYetRatedByEmployee === approved.length) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
+  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Accepted', cls: 'badge-success' };
+}
 
 // The details of one employee, shown under their row when the row is clicked.
 // The status is shown once, next to the name.
 // For a manager (canReview) it has Approve all / Reject all:
 // the objectives of an employee are decided together, with one reason.
-function EmployeeDetails({ employee, objectives, canReview, onApprove, onReject }) {
+// For the admin view (showEvaluation) it also shows the combined evaluation
+// status and each approved objective's self/manager rating, read-only.
+function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onApprove, onReject }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -15,6 +35,7 @@ function EmployeeDetails({ employee, objectives, canReview, onApprove, onReject 
   const rejectedWithReason = objectives.find(
     (o) => o.status === 'Rejected' && o.rejectionReason
   );
+  const evalStatus = showEvaluation ? evaluationStatus(objectives) : null;
 
   async function handleApprove() {
     setError('');
@@ -43,8 +64,11 @@ function EmployeeDetails({ employee, objectives, canReview, onApprove, onReject 
   return (
     <div className="employee-details">
       <div className="popup-head">
-        <h3>{employee.fullName}</h3>
-        <span className={`status-chip status-${status}`}>{personStatusName(status)}</span>
+        <div className="title-row">
+          <h3>{employee.fullName}</h3>
+          <span className={`status-chip status-${status}`}>{personStatusName(status)}</span>
+          {evalStatus && <span className={`badge ${evalStatus.cls}`}>{evalStatus.text}</span>}
+        </div>
       </div>
 
       {rejectedWithReason && (
@@ -60,6 +84,19 @@ function EmployeeDetails({ employee, objectives, canReview, onApprove, onReject 
           <p className="muted">
             {new Date(o.startDate).toLocaleDateString()} to {new Date(o.endDate).toLocaleDateString()}
           </p>
+
+          {showEvaluation && o.status === 'Approved' && o.selfRating != null && (
+            <div className="rating-row">
+              <strong>Employee rating</strong>
+              <RatingPicker value={o.selfRating} readOnly />
+            </div>
+          )}
+          {showEvaluation && o.status === 'Approved' && o.managerRating != null && (
+            <div className="rating-row rating-final">
+              <strong>Final rating ({o.managerAccepted ? 'accepted as-is' : 're-evaluated'})</strong>
+              <RatingPicker value={o.managerRating} readOnly />
+            </div>
+          )}
         </div>
       ))}
 

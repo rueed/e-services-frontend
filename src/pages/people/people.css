@@ -230,4 +230,27 @@
 
 .people-popup-close:hover {
   background: #e6e9f0;
+} /* Tighter popup just for Team Evaluations */
+.team-eval-page .people-popup {
+  max-width: 900px;
+  width: 90%;
+}
+.team-eval-page .employee-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.team-eval-page .eval-card {
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+.team-eval-page .eval-card h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.team-eval-page .eval-desc {
+  margin: 0 0 var(--space-2);
+}
+.team-eval-page .eval-quote {
+  padding: var(--space-2);
 }
