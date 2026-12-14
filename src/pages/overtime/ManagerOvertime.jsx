@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
-import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import { styles } from "./OvertimeStyles";
 
@@ -17,6 +16,8 @@ export default function ManagerOvertime() {
   const [refresh, setRefresh] = useState(0);
   const reviewInProgress = useRef(false);
 
+  const [requestDecisions, setRequestDecisions] = useState({});
+  const [rejectionTargets, setRejectionTargets] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
 
@@ -35,6 +36,8 @@ export default function ManagerOvertime() {
   }, [refresh]);
 
   const projectsById = new Map();
+
+  //getting the project objects form the rquests and store it in the projectsById so then we will be to extract it in the projects object
   for (const request of requests) {
     if (request.projectId != null) {
       projectsById.set(request.projectId, {
@@ -47,9 +50,9 @@ export default function ManagerOvertime() {
 
   const [selectedProject, setSelectedProject] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
-  const [compensationType, setCompensationType] = useState("");
+  const [bulkAction, setBulkAction] = useState("");
 
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]); // the manager selected using the checkbox
   const [viewedRequest, setViewedRequest] = useState(null);
 
   // Filter requests by project and status
@@ -68,7 +71,7 @@ export default function ManagerOvertime() {
     (request) => request.status === "Submitted",
   );
 
-  // Count all pending requests
+  // Count all pending requests ( have the submitted status)
   const pendingCount = requests.filter(
     (request) => request.status === "Submitted",
   ).length;
@@ -78,18 +81,48 @@ export default function ManagerOvertime() {
     selectedIds.includes(request.id),
   );
 
-  // Calculate selected overtime hours
-  let totalSelectedMinutes = 0;
-
-  for (const request of selectedRequests) {
-    totalSelectedMinutes += request.totalMinutes;
+  const decisions = Object.values(requestDecisions);
+  let rejectionMinutes = 0;
+  for (const request of rejectionTargets) {
+    rejectionMinutes += request.totalMinutes;
   }
 
+  // Keep decisions local until the manager submits the whole selected list.
+  //i mean by action : TimeOff , paid , reject or ""
+  function saveDecision(targets, action, rejectionReason) {
+    setRequestDecisions((previous) => {
+      const next = { ...previous };
+      for (const request of targets) {
+        if (action === "") {
+          delete next[request.id];
+        } else {
+          next[request.id] = { requestId: request.id, action, rejectionReason };
+        }
+      }
+      return next;
+    });
+  }
+
+  function chooseDecision(targets, action) {
+    if (action === "Reject") {
+      setRejectionTargets(targets);
+      setActiveDialog("reject");
+      return;
+    }
+
+    saveDecision(targets, action, null);
+  }
+
+  function handleRejectRequests(reason) {
+    saveDecision(rejectionTargets, "Reject", reason);
+    handleCloseDialog();
+  }
   // Close dialogs
   function handleCloseDialog() {
     if (reviewInProgress.current) return;
     setActiveDialog(null);
     setViewedRequest(null);
+    setRejectionTargets([]);
   }
 
   // Change project filter
@@ -108,7 +141,7 @@ export default function ManagerOvertime() {
   function handleClearFilters() {
     setSelectedProject("");
     setSelectedStatus("");
-    setCompensationType("");
+    setBulkAction("");
     setSelectedIds([]);
   }
 
@@ -116,7 +149,6 @@ export default function ManagerOvertime() {
   function handleSelectAll(e) {
     if (e.target.checked) {
       const ids = selectableRequests.map((request) => request.id);
-
       setSelectedIds(ids);
     } else {
       setSelectedIds([]);
@@ -127,13 +159,16 @@ export default function ManagerOvertime() {
   function handleSelectRequest(id, checked) {
     if (checked) {
       setSelectedIds((previous) => {
+        //latest value of the selectedIds
         if (previous.includes(id)) {
+          //to prevent the dublicates
           return previous;
         }
 
         return [...previous, id];
       });
     } else {
+      //if the checkbox is unchecked
       setSelectedIds((previous) => previous.filter((item) => item !== id));
     }
   }
@@ -174,20 +209,25 @@ export default function ManagerOvertime() {
 
     return true;
   }
-  async function reviewRequests(action, details) {
-    if (reviewInProgress.current || loading || selectedRequests.length === 0) return;
+  async function submitDecisions() {
+    if (reviewInProgress.current || loading || decisions.length === 0) {
+      return;
+    }
+
     reviewInProgress.current = true;
     setBusy(true);
     setError("");
     setMessage("");
 
     try {
-      const result = await api(`/manager/${action}`, "POST", {
-        requestIds: selectedRequests.map((request) => request.id),
-        ...details,
+      const result = await api("/manager/review", "POST", {
+        decisions,
       });
+
       setMessage(result.message);
+      setRequestDecisions({});
       setSelectedIds([]);
+      setBulkAction("");
       setLoading(true);
       setRefresh((value) => value + 1);
     } catch (error) {
@@ -195,16 +235,7 @@ export default function ManagerOvertime() {
     } finally {
       reviewInProgress.current = false;
       setBusy(false);
-      setActiveDialog(null);
     }
-  }
-
-  function handleRejectRequests(rejectionReason) {
-    return reviewRequests("reject", { rejectionReason });
-  }
-
-  function handleApproveRequests() {
-    return reviewRequests("approve", { compensationType });
   }
   return (
     <div className="w-full">
@@ -261,24 +292,38 @@ export default function ManagerOvertime() {
             </select>
           </div>
 
-          {/* Compensation Type */}
+          {/* Apply one decision to checked requests. */}
           <div className={`${styles.filterField} flex-1 min-w-[150px]`}>
-            <label htmlFor="compensationType" className={styles.fieldLabel}>
-              Compensation Type
+            <label htmlFor="bulkAction" className={styles.fieldLabel}>
+              action
             </label>
-
             <select
-              id="compensationType"
+              id="bulkAction"
               className={styles.filterControl}
-              value={compensationType}
-              onChange={(e) => setCompensationType(e.target.value)}
+              value={bulkAction}
+              onChange={(e) => setBulkAction(e.target.value)}
+              disabled={busy || loading}
             >
-              <option value="">Select type</option>
+              <option value="">Select action</option>
               <option value="Paid">Paid</option>
               <option value="TimeOff">Time Off</option>
+              <option value="Reject">Reject</option>
             </select>
           </div>
 
+          <button
+            type="button"
+            onClick={() => chooseDecision(selectedRequests, bulkAction)}
+            disabled={
+              loading ||
+              busy ||
+              selectedRequests.length === 0 ||
+              bulkAction === ""
+            }
+            className={`${styles.managerActionButton} border border-(--border) bg-(--surface) text-(color:--text)`}
+          >
+            Apply to selected
+          </button>
           {/* Clear Filters Button */}
           <button
             type="button"
@@ -288,24 +333,13 @@ export default function ManagerOvertime() {
             Clear filters
           </button>
 
-          {/* Approve Button */}
           <button
             type="button"
-            onClick={() => setActiveDialog("approve")}
-            disabled={loading || busy || selectedRequests.length === 0 || compensationType === ""}
+            onClick={submitDecisions}
+            disabled={loading || busy || decisions.length === 0}
             className={`${styles.managerActionButton} bg-(--success) text-white`}
           >
-            Approve
-          </button>
-
-          {/* Reject Button */}
-          <button
-            type="button"
-            onClick={() => setActiveDialog("reject")}
-            disabled={loading || busy || selectedRequests.length === 0}
-            className={`${styles.managerActionButton} bg-(--danger) text-white`}
-          >
-            Reject
+            Submit Decisions ({decisions.length})
           </button>
         </div>
 
@@ -331,7 +365,9 @@ export default function ManagerOvertime() {
                     type="checkbox"
                     className={styles.tableCheckbox}
                     onChange={handleSelectAll}
-                    disabled={selectableRequests.length === 0}
+                    disabled={
+                      busy || loading || selectableRequests.length === 0
+                    }
                     checked={areAllRequestsSelected()}
                   />
                 </th>
@@ -355,7 +391,9 @@ export default function ManagerOvertime() {
                       type="checkbox"
                       className={styles.tableCheckbox}
                       checked={selectedIds.includes(request.id)}
-                      disabled={request.status !== "Submitted"}
+                      disabled={
+                        busy || loading || request.status !== "Submitted"
+                      }
                       aria-label={`Select ${request.employeeName}'s request`}
                       onChange={(e) =>
                         handleSelectRequest(request.id, e.target.checked)
@@ -367,7 +405,9 @@ export default function ManagerOvertime() {
                     {request.employeeName}
                   </td>
 
-                  <td className={styles.tableCell}>{request.projectName ?? "—"}</td>
+                  <td className={styles.tableCell}>
+                    {request.projectName ?? "—"}
+                  </td>
 
                   <td className={styles.tableCell}>
                     {request.startDate} - {request.endDate}
@@ -386,11 +426,26 @@ export default function ManagerOvertime() {
                   </td>
 
                   <td className={styles.tableCell}>
-                    {request.compensationType === "TimeOff"
-                      ? "Time Off"
-                      : request.compensationType || "—"}
+                    {request.status === "Submitted" ? (
+                      <select
+                        className={styles.fieldControl}
+                        disabled={busy || loading}
+                        value={requestDecisions[request.id]?.action ?? ""}
+                        onChange={(e) =>
+                          chooseDecision([request], e.target.value)
+                        }
+                      >
+                        <option value="">Select action</option>
+                        <option value="Paid">Paid</option>
+                        <option value="TimeOff">Time Off</option>
+                        <option value="Reject">Reject</option>
+                      </select>
+                    ) : (
+                      ((request.compensationType === "TimeOff"
+                        ? "Time Off"
+                        : request.compensationType) ?? "—")
+                    )}
                   </td>
-
                   <td className={styles.tableCell}>
                     <button
                       type="button"
@@ -410,7 +465,9 @@ export default function ManagerOvertime() {
                     colSpan={8}
                     className="py-8 text-center text-[14px] text-(color:--text-muted)"
                   >
-                    {loading ? "Loading overtime requests…" : "No overtime requests found."}
+                    {loading
+                      ? "Loading overtime requests…"
+                      : "No overtime requests found."}
                   </td>
                 </tr>
               )}
@@ -429,22 +486,11 @@ export default function ManagerOvertime() {
           />
         )}
 
-        {/* Approval Dialog */}
-        {activeDialog === "approve" && (
-          <OvertimeApprovalDialog
-            selectedCount={selectedRequests.length}
-            totalMinutes={totalSelectedMinutes}
-            compensationType={compensationType}
-            onClose={handleCloseDialog}
-            onConfirm={handleApproveRequests}
-          />
-        )}
-
         {/* Rejection Dialog */}
         {activeDialog === "reject" && (
           <OvertimeRejection
-            selectedCount={selectedRequests.length}
-            totalMinutes={totalSelectedMinutes}
+            selectedCount={rejectionTargets.length}
+            totalMinutes={rejectionMinutes}
             onClose={handleCloseDialog}
             onConfirm={handleRejectRequests}
           />

@@ -18,10 +18,13 @@ import EmployeesPage from "./pages/hr/EmployeesPage";
 import Timesheet, { MyTasksRoute } from "./pages/timesheet/Timesheet";
 import SubmittedWeeks from "./pages/timesheet/SubmittedWeeks";
 import AddTask from "./pages/timesheet/AddTask";
+import AddProject from "./pages/timesheet/AddProject";
 //============================================
 import OvertimeLayout from "./pages/overtime/OvertimeLayout";
 import DailyOvertimeEntry from "./pages/overtime/DailyOvertimeEntry";
 import ManagerOvertime from "./pages/overtime/ManagerOvertime";
+import ProjectOvertimeRequests from "./pages/overtime/ProjectOvertimeRequests";
+import ProjectOvertimeHistory from "./pages/overtime/ProjectOvertimeHistory";
 //============================================
 export default function App() {
   return (
@@ -39,6 +42,11 @@ export default function App() {
               <Route path="employees" element={<SubmittedWeeks />} />
               <Route path="add-task" element={<AddTask />} />
             </Route>
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isProjectManager === true} />}
+            >
+              <Route path="add-project" element={<AddProject />} />
+            </Route>
           </Route>
           {/* Overtime Routes */}
           <Route path="/overtime" element={<OvertimeLayout />}>
@@ -48,6 +56,12 @@ export default function App() {
               element={<ProtectedRoute canAccess={(user) => user.isManager} />}
             >
               <Route path="manager" element={<ManagerOvertime />} />
+            </Route>
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isProjectManager === true} />}
+            >
+              <Route path="project-overtime-requests" element={<ProjectOvertimeRequests />} />
+              <Route path="project-overtime-history" element={<ProjectOvertimeHistory />} />
             </Route>
           </Route>
           {/*The index route tells React Router to render DailyOvertimeEntry inside the parent's 

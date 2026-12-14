@@ -44,7 +44,7 @@ export default function OvertimeRejection({
       >
         {/* Dialog Heading */}
         <div className={styles.dialogHeader}>
-          <h2 className={styles.dialogHeading}>Confirm Rejection</h2>
+          <h2 className={styles.dialogHeading}>Prepare Rejection</h2>
 
           <button
             type="button"
@@ -55,7 +55,7 @@ export default function OvertimeRejection({
           </button>
         </div>
         <p className={styles.dialogDescription}>
-          Are you sure you want to reject the selected overtime requests?
+          Enter a reason for rejecting these overtime requests.
         </p>
         {/* Rejection Summary */}
         <div className={styles.rejectionSummary}>
@@ -109,7 +109,7 @@ export default function OvertimeRejection({
             type="submit"
             className="cursor-pointer rounded-(--radius-sm) bg-(--danger) px-5 py-2.5 text-[14px] font-medium text-white"
           >
-            Confirm Rejection
+            Save Decision
           </button>
         </div>
       </form>

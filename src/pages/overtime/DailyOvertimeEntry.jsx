@@ -199,6 +199,12 @@ function OvertimeRequestForm({ token }) {
   const submissionInProgress = useRef(false);
 
   useEffect(() => {
+    if (endTime) {
+      void trigger("endTime");
+    }
+  }, [endDate, endTime, trigger]);
+
+  useEffect(() => {
     let ignoreResponse = false;
 
     // The authenticated endpoint returns both employee information fields.
@@ -503,11 +509,7 @@ function OvertimeRequestForm({ token }) {
                     aria-invalid={Boolean(errors.endDate)}
                     aria-describedby={errors.endDate ? "endDate-error" : undefined}
                     type="date"
-                    {...register("endDate", {
-                      onChange: () => {
-                        if (endTime) void trigger("endTime");
-                      },
-                    })}
+                    {...register("endDate")}
                   />
                   {errors.endDate && (
                     <p id="endDate-error" className={styles.fieldError}>
@@ -548,7 +550,7 @@ function OvertimeRequestForm({ token }) {
                     aria-invalid={Boolean(errors.endTime)}
                     aria-describedby={errors.endTime ? "endTime-error" : undefined}
                     type="time"
-                    {...register("endTime", { onChange: () => trigger("endTime") })}
+                    {...register("endTime")}
                   />
                   {errors.endTime && (
                     <p id="endTime-error" className={styles.fieldError}>
