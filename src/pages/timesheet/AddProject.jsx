@@ -221,6 +221,26 @@ export default function AddProject() {
     }
   }
 
+  async function removeManagerAssignment(manager) {
+    if (busy || loading || !assignmentsReady) return;
+    if (!window.confirm(`Remove ${manager.name} from "${chosenProject.name}"?`)) return;
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await api(`/projectmanager/projects/${selectedProject}/managers/${manager.id}`, "DELETE");
+      setAssignedManagers((previous) => previous.filter((id) => id !== manager.id));
+      setSelectedManagers((previous) => previous.filter((id) => id !== manager.id));
+      setMessage("Manager assignment removed.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteProject(project) {
     if (busy || loading) return;
     if (
@@ -464,27 +484,39 @@ export default function AddProject() {
 
           <div className="ts-options">
             {managers.map((manager) => (
-              <label className="ts-employee" key={manager.id}>
-                <input
-                  type="checkbox"
-                  checked={selectedManagers.includes(manager.id)}
-                  disabled={
-                    busy ||
-                    loading ||
-                    !assignmentsReady ||
-                    assignedManagers.includes(manager.id)
-                  }
-                  onChange={() => toggleManager(manager.id)}
-                />
-
-                {manager.name}
+              <div className="ts-employee" key={manager.id}>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={selectedManagers.includes(manager.id)}
+                    disabled={
+                      busy ||
+                      loading ||
+                      !assignmentsReady ||
+                      assignedManagers.includes(manager.id)
+                    }
+                    onChange={() => toggleManager(manager.id)}
+                  />
+                  {manager.name}
+                </label>
 
                 <span className="spacer" />
 
                 {assignedManagers.includes(manager.id) && (
-                  <small className="ts-success">Already assigned</small>
+                  <>
+                    <small className="ts-success">Already assigned</small>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={busy || loading || !assignmentsReady}
+                      onClick={() => removeManagerAssignment(manager)}
+                      aria-label={`Remove ${manager.name} from the project`}
+                    >
+                      Remove
+                    </button>
+                  </>
                 )}
-              </label>
+              </div>
             ))}
           </div>
 

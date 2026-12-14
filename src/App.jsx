@@ -17,6 +17,7 @@ import EmployeesPage from './pages/hr/EmployeesPage';
 import Timesheet, { MyTasksRoute } from './pages/timesheet/Timesheet';
 import SubmittedWeeks from './pages/timesheet/SubmittedWeeks';
 import AddTask from './pages/timesheet/AddTask';
+import AddProject from './pages/timesheet/AddProject';
 
 export default function App() {
   return (
@@ -30,6 +31,9 @@ export default function App() {
             <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>
               <Route path="employees" element={<SubmittedWeeks />} />
               <Route path="add-task" element={<AddTask />} />
+            </Route>
+            <Route element={<ProtectedRoute canAccess={(user) => user.isProjectManager === true} />}>
+              <Route path="add-project" element={<AddProject />} />
             </Route>
           </Route>
 

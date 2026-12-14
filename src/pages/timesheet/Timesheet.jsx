@@ -24,6 +24,9 @@ function TimesheetWorkspace({ user }) {
           { name: "Add Task", path: "/timesheet/add-task" },
         ]
       : []),
+    ...(user.isProjectManager === true
+      ? [{ name: "Add Project", path: "/timesheet/add-project" }]
+      : []),
   ];
 
   function changePage(path) {
