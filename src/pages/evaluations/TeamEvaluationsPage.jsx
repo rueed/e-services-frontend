@@ -14,33 +14,43 @@ const MIN_OBJECTIVES = 3;
 const EVAL_STATUSES = [
   { key: 'Waiting for employee', name: 'Waiting for employee', color: '#94a3b8' },
   { key: 'Pending review', name: 'Pending review', color: '#3b82f6' },
+  { key: 'Awaiting sign-off', name: 'Awaiting sign-off', color: '#a855f7' },
   { key: 'Re-evaluated', name: 'Re-evaluated', color: '#f59e0b' },
-  { key: 'Accepted', name: 'Accepted', color: '#22c55e' },
+  { key: 'Approved', name: 'Approved', color: '#22c55e' },
 ];
 
 // Combined evaluation status for one team member's approved objectives.
 // Only meaningful once they have 3+ of them (same rule as the rest of the app).
+// Driven by each objective's evaluationStatus (NotRated / PendingManagerReview /
+// AwaitingEmployeeResponse / Resolved) rather than inferring it from rating nulls.
 function evaluationStatus(objectives) {
   if (objectives.length < MIN_OBJECTIVES) return null;
 
-  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
-  const reviewed = objectives.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+  const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved');
+  const allNotRated = objectives.every((o) => o.evaluationStatus === 'NotRated');
 
   if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (notYetRatedByEmployee === objectives.length) return { text: 'Waiting for employee', cls: 'badge-info' };
-  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Accepted', cls: 'badge-success' };
+  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
+  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Approved', cls: 'badge-success' };
 }
 
-// Popup content: one employee's objectives. One combined status + one Accept all /
-// Re-evaluate action for everything still waiting for review (not per objective).
-// The cards reuse "card objective-form" / "slots-grid" from objectives.css so this
-// popup has the exact same card look and spacing as the My Objectives page.
+// Popup content: one employee's objectives.
+// - "pending": self-rated, waiting on the manager's review (first round, or after the
+//   employee asked for another look) — manager can Approve all, or Re-evaluate the whole
+//   batch at once with ONE shared comment (the same "treat it as one batch" rule used
+//   everywhere else: rate together, send together, approve together).
+// - "awaitingEmployee": manager already re-evaluated, waiting on the employee's sign-off
+//   or review request — read-only for the manager.
+// - "resolved": done (approved, or employee signed off).
 function TeamMemberEvaluations({ employee, objectives, onChanged }) {
   // hooks first, always — even for the "not enough objectives yet" early return below
   const [reEvaluating, setReEvaluating] = useState(false);
   const [picks, setPicks] = useState({}); // { [objectiveId]: number } manager's new rating
+  const [reEvalComment, setReEvalComment] = useState(''); // one shared comment for the whole batch
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
 
@@ -57,36 +67,32 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     );
   }
 
-  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
-  const done = objectives.filter((o) => o.managerRating != null || o.selfRating == null);
-  const reviewed = objectives.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+  const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved' || o.evaluationStatus === 'NotRated');
 
-  // one combined status for the whole batch, since accepting/re-evaluating
-  // happens for everything at once, not objective by objective
-  let overallStatus = { text: 'No objectives', cls: 'badge-info' };
-  if (objectives.length > 0) {
-    if (pending.length > 0) {
-      overallStatus = { text: `${pending.length} pending`, cls: 'badge-info' };
-    } else if (notYetRatedByEmployee === objectives.length) {
-      overallStatus = { text: 'Waiting for employee', cls: 'badge-info' };
-    } else if (reviewed.some((o) => o.managerAccepted === false)) {
-      overallStatus = { text: 'Re-evaluated', cls: 'badge-warning' };
-    } else {
-      overallStatus = { text: 'Accepted', cls: 'badge-success' };
-    }
-  }
+  const overallStatus = evaluationStatus(objectives) || { text: 'No objectives', cls: 'badge-info' };
+
+  // one shared employee message, if any of the pending objectives were sent back
+  // with "Ask for review" (a single action applies the same message to the whole batch)
+  const batchReviewMessage = pending.find((o) => o.employeeReviewMessage)?.employeeReviewMessage;
+  // one shared manager comment for the "awaiting employee" batch (set by a single
+  // Re-evaluate action, so it's the same across every objective in it)
+  const batchManagerComment = awaitingEmployee.find((o) => o.managerComment)?.managerComment;
+  // same batch-comment rule for the "resolved" section — a re-evaluated-then-signed-off
+  // batch still shares one manager comment, so show it once instead of per card
+  const batchResolvedComment = resolved.find((o) => o.managerComment)?.managerComment;
 
   function pick(objectiveId, value) {
     setPicks((p) => ({ ...p, [objectiveId]: value }));
   }
 
-  async function handleAcceptAll() {
+  async function handleApproveAll() {
     setSaving(true);
     setNote(null);
     try {
       await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, null)));
-      setNote({ text: 'Accepted.', isError: false });
+      setNote({ text: 'Approved.', isError: false });
       await onChanged();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -101,11 +107,17 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
       setNote({ text: 'Pick a rating for at least one objective.', isError: true });
       return;
     }
+    const comment = reEvalComment.trim();
+    if (!comment) {
+      setNote({ text: 'Write a comment explaining the re-evaluation.', isError: true });
+      return;
+    }
     setSaving(true);
     setNote(null);
     try {
-      await Promise.all(toSend.map((o) => reviewObjectiveRating(o.id, picks[o.id])));
+      await Promise.all(toSend.map((o) => reviewObjectiveRating(o.id, picks[o.id], comment)));
       setPicks({});
+      setReEvalComment('');
       setReEvaluating(false);
       setNote({ text: 'Re-evaluated.', isError: false });
       await onChanged();
@@ -126,6 +138,12 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
       </div>
 
       {objectives.length === 0 && <p className="muted">No approved objectives yet.</p>}
+
+      {batchReviewMessage && (
+        <p className="eval-note eval-batch-comment">
+          <strong>Employee asked for review:</strong> {batchReviewMessage}
+        </p>
+      )}
 
       <div className="slots-grid">
         {pending.map((o) => (
@@ -150,8 +168,8 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
         <div className="eval-page-actions">
           {!reEvaluating && (
             <>
-              <button className="btn-primary" type="button" disabled={saving} onClick={handleAcceptAll}>
-                Accept all ({pending.length})
+              <button className="btn-primary" type="button" disabled={saving} onClick={handleApproveAll}>
+                Approve all ({pending.length})
               </button>
               <button
                 className="btn-secondary"
@@ -165,6 +183,12 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
           )}
           {reEvaluating && (
             <>
+              <textarea
+                className="eval-comment-input"
+                placeholder="Comment explaining the re-evaluation (required, applies to the whole batch)"
+                value={reEvalComment}
+                onChange={(e) => setReEvalComment(e.target.value)}
+              />
               <button className="btn-primary" type="button" disabled={saving} onClick={handleSendReEvaluation}>
                 {saving ? 'Sending...' : 'Send'}
               </button>
@@ -174,6 +198,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
                 onClick={() => {
                   setReEvaluating(false);
                   setPicks({});
+                  setReEvalComment('');
                 }}
               >
                 Cancel
@@ -184,15 +209,44 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
         </div>
       )}
 
-      <div className="slots-grid">
-        {done.map((o) => (
-          <div className="card objective-form" key={o.id}>
-            <h2>{o.title}</h2>
-            {o.description && <p className="eval-desc">{o.description}</p>}
-            <ObjectiveEvaluation objective={o} mode="manager" />
+      {awaitingEmployee.length > 0 && (
+        <>
+          <h3>Waiting on the employee's response</h3>
+          {batchManagerComment && (
+            <p className="eval-note eval-batch-comment">
+              <strong>Manager's comment:</strong> {batchManagerComment}
+            </p>
+          )}
+          <div className="slots-grid">
+            {awaitingEmployee.map((o) => (
+              <div className="card objective-form" key={o.id}>
+                <h2>{o.title}</h2>
+                {o.description && <p className="eval-desc">{o.description}</p>}
+                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
+
+      {resolved.length > 0 && (
+        <>
+          {batchResolvedComment && (
+            <p className="eval-note eval-batch-comment">
+              <strong>Manager's comment:</strong> {batchResolvedComment}
+            </p>
+          )}
+          <div className="slots-grid">
+            {resolved.map((o) => (
+              <div className="card objective-form" key={o.id}>
+                <h2>{o.title}</h2>
+                {o.description && <p className="eval-desc">{o.description}</p>}
+                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -204,6 +258,12 @@ function TeamEvaluationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
+
+  // freeze the page behind the popup so it can't be scrolled while it's open
+  useEffect(() => {
+    document.body.style.overflow = openId != null ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [openId]);
 
   async function loadAll() {
     try {
@@ -241,7 +301,7 @@ function TeamEvaluationsPage() {
     return {
       member: m,
       own,
-      waiting: own.filter((o) => o.selfRating != null && o.managerRating == null).length,
+      waiting: own.filter((o) => o.evaluationStatus === 'PendingManagerReview').length,
       evalStatus: evaluationStatus(own),
     };
   });

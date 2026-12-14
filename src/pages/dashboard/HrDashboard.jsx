@@ -18,21 +18,24 @@ function evaluationStatus(objectives) {
   const approved = objectives.filter((o) => o.status === 'Approved');
   if (approved.length < MIN_OBJECTIVES) return null;
 
-  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
-  const reviewed = approved.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
+  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
 
   if (pending.length > 0) return 'Pending review';
-  if (notYetRatedByEmployee === approved.length) return 'Waiting for employee';
-  if (reviewed.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
-  return 'Accepted';
+  if (allNotRated) return 'Waiting for employee';
+  if (awaitingEmployee.length > 0) return 'Awaiting sign-off';
+  if (resolved.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
+  return 'Approved';
 }
 
 const EVAL_STATUS_COLORS = {
   'Waiting for employee': '#94a3b8',
   'Pending review': '#3b82f6',
+  'Awaiting sign-off': '#a855f7',
   'Re-evaluated': '#f59e0b',
-  Accepted: '#22c55e',
+  Approved: '#22c55e',
 };
 
 function countEvalStatus(statuses) {

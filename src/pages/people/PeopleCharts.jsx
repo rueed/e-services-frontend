@@ -9,8 +9,9 @@ const OBJECTIVE_STATUSES = STATUSES.filter((s) => s.key !== 'Draft');
 const EVAL_STATUSES = [
   { key: 'Waiting for employee', name: 'Waiting for employee', color: '#94a3b8' },
   { key: 'Pending review', name: 'Pending review', color: '#3b82f6' },
+  { key: 'Awaiting sign-off', name: 'Awaiting sign-off', color: '#a855f7' },
   { key: 'Re-evaluated', name: 'Re-evaluated', color: '#f59e0b' },
-  { key: 'Accepted', name: 'Accepted', color: '#22c55e' },
+  { key: 'Approved', name: 'Approved', color: '#22c55e' },
 ];
 
 // One chart above the employees table (the numbers live on the Dashboard).

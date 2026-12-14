@@ -1,12 +1,16 @@
 import RatingPicker from '../../components/RatingPicker';
 import './evaluations.css';
 
-// Read-only display of an objective's rating status.
-// mode "employee": shows my own rating, and the manager's final rating if reviewed.
-// mode "manager": shows the employee's rating, and the final rating if already reviewed.
-// No status pill here anymore — the combined status is shown once, at the page/popup level.
-export default function ObjectiveEvaluation({ objective, mode = 'employee' }) {
+// Read-only display of an objective's rating status, driven by evaluationStatus
+// (NotRated / PendingManagerReview / AwaitingEmployeeResponse / Resolved).
+// mode "employee": shows my own rating, and the manager's rating once reviewed.
+// mode "manager": shows the employee's rating, and my own rating once I've reviewed it.
+// hideManagerComment: set true when the caller already shows the (shared, batch-level)
+// comment once above a list of cards, so it isn't repeated on every card.
+// No overall status pill here — the combined status is shown once, at the page/popup level.
+export default function ObjectiveEvaluation({ objective, mode = 'employee', hideManagerComment = false }) {
   const isManager = mode === 'manager';
+  const status = objective.evaluationStatus;
 
   return (
     <div className="eval-block">
@@ -21,13 +25,6 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee' }) {
         </div>
       )}
 
-      {isManager && objective.managerRating != null && (
-        <div className="rating-row rating-final">
-          <strong>Final rating ({objective.managerAccepted ? 'accepted as-is' : 're-evaluated'})</strong>
-          <RatingPicker value={objective.managerRating} readOnly />
-        </div>
-      )}
-
       {isManager && objective.selfRating == null && (
         <p className="muted-text">The employee has not rated this objective yet.</p>
       )}
@@ -39,11 +36,36 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee' }) {
         </div>
       )}
 
-      {!isManager && objective.managerRating != null && (
+      {objective.managerRating != null && (
         <div className="rating-row rating-final">
-          <strong>Manager's final rating</strong>
+          <strong>
+            {status === 'Resolved'
+              ? `Final rating (${objective.managerAccepted ? 'approved as-is' : 're-evaluated'})`
+              : isManager
+              ? 'Your rating'
+              : "Manager's rating"}
+          </strong>
           <RatingPicker value={objective.managerRating} readOnly />
         </div>
+      )}
+
+      {!hideManagerComment && objective.managerComment && (
+        <p className="eval-note">
+          <strong>Manager's comment:</strong> {objective.managerComment}
+        </p>
+      )}
+
+      {objective.employeeReviewMessage && (
+        <p className="eval-note">
+          <strong>Employee asked for review:</strong> {objective.employeeReviewMessage}
+        </p>
+      )}
+
+      {status === 'AwaitingEmployeeResponse' && (
+        <p className="muted-text">Waiting on the employee to sign off or ask for review.</p>
+      )}
+      {status === 'PendingManagerReview' && objective.managerRating != null && (
+        <p className="muted-text">Waiting on the manager to review again.</p>
       )}
     </div>
   );

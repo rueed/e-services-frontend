@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getMyObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
-import { BADGE, byStatus, statusName } from './dashboardData';
+import { byStatus } from './dashboardData';
 
 // Employee dashboard: "am I on track, and what should I do next?"
 export default function EmployeeDashboard() {
@@ -32,13 +32,22 @@ export default function EmployeeDashboard() {
   const approved = objectives.filter((o) => o.status === 'Approved');
   const rated = approved.filter((o) => o.selfRating != null).length;
   const reviewed = approved.filter((o) => o.managerRating != null).length;
+  const awaitingResponse = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse').length;
   const submitted = objectives.some((o) => o.status !== 'Draft');
 
-  // the final rating of the most recently reviewed objective, if any
-  const reviewedObjectives = approved.filter((o) => o.managerRating != null);
-  const latestRating = reviewedObjectives.length > 0
-    ? reviewedObjectives[reviewedObjectives.length - 1].managerRating
-    : '-';
+    // the whole batch moves together, so show one status word instead of a raw count
+  const objectivesStatus =
+    objectives.length === 0
+      ? '-'
+      : objectives.every((o) => o.status === 'Approved')
+        ? 'Approved'
+        : objectives.every((o) => o.status === 'Rejected')
+          ? 'Rejected'
+          : objectives.every((o) => o.status === 'PendingApproval')
+            ? 'Pending'
+            : objectives.every((o) => o.status === 'Draft')
+              ? 'Draft'
+              : 'Mixed';
 
   // "What should I do next?" : simple rules, one line each
   const todos = [];
@@ -73,6 +82,13 @@ export default function EmployeeDashboard() {
       action: 'Rate objectives',
     });
   }
+  if (awaitingResponse > 0) {
+    todos.push({
+      text: `Your manager re-evaluated ${awaitingResponse} objective(s) — sign off or ask for review.`,
+      to: '/performance/evaluations',
+      action: 'Respond',
+    });
+  }
   if (reviewed > 0) {
     todos.push({
       text: `Your manager reviewed ${reviewed} of your rating(s).`,
@@ -91,9 +107,8 @@ export default function EmployeeDashboard() {
     <>
       <div className="kpi-grid">
         <KpiCard label="My objectives" value={objectives.length} icon="≡" tone="primary" />
-        <KpiCard label="Approved" value={approved.length} icon="✓" tone="success" />
+        <KpiCard label="Objectives status" value={objectivesStatus} icon="✓" tone="success" />
         <KpiCard label="Objectives rated" value={`${rated} of ${approved.length}`} icon="✎" tone="warning" />
-        <KpiCard label="Latest rating" value={latestRating === '-' ? '-' : `${latestRating} / 5`} icon="★" tone="primary" />
       </div>
 
       <div className="dash-grid">
@@ -127,7 +142,6 @@ export default function EmployeeDashboard() {
                   {o.title}
                   <small>Ends {new Date(o.endDate).toLocaleDateString()}</small>
                 </div>
-                <span className={BADGE[o.status] || 'badge'}>{statusName(o.status)}</span>
               </li>
             ))}
           </ul>

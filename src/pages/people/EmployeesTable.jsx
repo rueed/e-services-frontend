@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
 import EmployeeDetails from './EmployeeDetails';
 import { PERSON_STATUSES, personStatus, personStatusName } from '../dashboard/dashboardData';
 import './people.css';
@@ -9,21 +9,22 @@ import PeopleCharts from './PeopleCharts';
 const TABS = [{ key: 'All', name: 'All' }, ...PERSON_STATUSES];
 
 const MIN_OBJECTIVES = 3;
-
 // Combined evaluation status for one employee's objectives, same logic as
 // the Team Evaluations page: only meaningful once they have 3+ approved objectives.
 function evaluationStatus(objectives) {
   const approved = objectives.filter((o) => o.status === 'Approved');
   if (approved.length < MIN_OBJECTIVES) return null;
 
-  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
-  const reviewed = approved.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
+  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
 
-  if (notYetRatedByEmployee === approved.length) return { text: 'Waiting for employee', cls: 'badge-info' };
   if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Accepted', cls: 'badge-success' };
+  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
+  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Approved', cls: 'badge-success' };
 }
 
 // Table of employees with a search box and status tabs.
@@ -39,6 +40,12 @@ function EmployeesTable({
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('All');
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
+
+    // freeze the page behind the popup so it can't be scrolled while it's open
+  useEffect(() => {
+    document.body.style.overflow = openId != null ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [openId]);
 
   // one row per employee, with their objectives and their single status
   const rows = employees.map((employee) => {

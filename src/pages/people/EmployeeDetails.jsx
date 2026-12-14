@@ -1,22 +1,27 @@
 import { useState } from 'react';
 import { personStatus, personStatusName } from '../dashboard/dashboardData';
-import RatingPicker from '../../components/RatingPicker';
+import ObjectiveEvaluation from '../evaluations/ObjectiveEvaluation';
+import '../evaluations/evaluations.css';
 import '../evaluations/evaluations.css';
 
 const MIN_OBJECTIVES = 3;
 
+// Combined evaluation status for one employee's objectives, same logic as
+// the Team Evaluations page: only meaningful once they have 3+ approved objectives.
 function evaluationStatus(objectives) {
   const approved = objectives.filter((o) => o.status === 'Approved');
   if (approved.length < MIN_OBJECTIVES) return null;
 
-  const pending = approved.filter((o) => o.selfRating != null && o.managerRating == null);
-  const reviewed = approved.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = approved.filter((o) => o.selfRating == null).length;
+  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
+  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
 
-  if (notYetRatedByEmployee === approved.length) return { text: 'Waiting for employee', cls: 'badge-info' };
   if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (reviewed.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Accepted', cls: 'badge-success' };
+  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
+  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
+  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
+  return { text: 'Approved', cls: 'badge-success' };
 }
 
 // The details of one employee, shown under their row when the row is clicked.
@@ -36,6 +41,14 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
     (o) => o.status === 'Rejected' && o.rejectionReason
   );
   const evalStatus = showEvaluation ? evaluationStatus(objectives) : null;
+
+  // one shared manager comment / employee message for the whole approved batch —
+  // a single re-evaluate / ask-for-review action applies to all of them together,
+  // so show it once instead of repeating it under every objective
+  const batchManagerComment = showEvaluation
+    ? objectives.find((o) => o.status === 'Approved' && o.managerComment)?.managerComment
+    : null;
+
 
   async function handleApprove() {
     setError('');
@@ -70,6 +83,11 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
           {evalStatus && <span className={`badge ${evalStatus.cls}`}>{evalStatus.text}</span>}
         </div>
       </div>
+      {batchManagerComment && (
+        <p className="eval-note eval-batch-comment">
+          <strong>Manager's comment:</strong> {batchManagerComment}
+        </p>
+      )}
 
       {rejectedWithReason && (
         <p className="error">Rejected: {rejectedWithReason.rejectionReason}</p>
@@ -78,24 +96,15 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
       {objectives.length === 0 && <p className="muted">No objectives yet.</p>}
 
       {objectives.map((o) => (
-        <div className="popup-objective" key={o.id}>
-          <strong>{o.title}</strong>
-          {o.description && <p className="muted">{o.description}</p>}
+        <div className="card objective-form" key={o.id}>
+          <h2>{o.title}</h2>
+          {o.description && <p className="eval-desc">{o.description}</p>}
           <p className="muted">
             {new Date(o.startDate).toLocaleDateString()} to {new Date(o.endDate).toLocaleDateString()}
           </p>
 
-          {showEvaluation && o.status === 'Approved' && o.selfRating != null && (
-            <div className="rating-row">
-              <strong>Employee rating</strong>
-              <RatingPicker value={o.selfRating} readOnly />
-            </div>
-          )}
-          {showEvaluation && o.status === 'Approved' && o.managerRating != null && (
-            <div className="rating-row rating-final">
-              <strong>Final rating ({o.managerAccepted ? 'accepted as-is' : 're-evaluated'})</strong>
-              <RatingPicker value={o.managerRating} readOnly />
-            </div>
+          {showEvaluation && o.status === 'Approved' && (
+            <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
           )}
         </div>
       ))}

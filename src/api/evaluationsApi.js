@@ -43,11 +43,30 @@ export function getPendingEvaluation() {
 }
 
 // PUT /api/evaluations/objectives/{id}/review  (Manager only)
-// Pass no rating (or null) to ACCEPT the employee's own rating.
-// Pass a rating (1 to 5) to RE-EVALUATE with a different number.
-export function reviewObjectiveRating(objectiveId, rating) {
+// Pass no rating (or null) to APPROVE the employee's own rating.
+// Pass a rating (1 to 5) AND a comment to RE-EVALUATE with a different number —
+// the comment is required by the backend whenever a rating is sent.
+export function reviewObjectiveRating(objectiveId, rating, comment) {
   return apiRequest(`/api/evaluations/objectives/${objectiveId}/review`, {
     method: 'PUT',
-    body: JSON.stringify({ rating: rating ?? null }),
+    body: JSON.stringify({ rating: rating ?? null, comment: comment ?? null }),
+  });
+}
+
+// PUT /api/evaluations/objectives/{id}/signoff
+// The employee accepts the manager's re-evaluated rating as final.
+export function signOffObjectiveRating(objectiveId) {
+  return apiRequest(`/api/evaluations/objectives/${objectiveId}/signoff`, {
+    method: 'PUT',
+  });
+}
+
+// PUT /api/evaluations/objectives/{id}/request-review
+// The employee asks the manager to look again, with a required message.
+// Does not change the rating itself — sends it back to the manager's pending list.
+export function requestReviewObjectiveRating(objectiveId, message) {
+  return apiRequest(`/api/evaluations/objectives/${objectiveId}/request-review`, {
+    method: 'PUT',
+    body: JSON.stringify({ message }),
   });
 }

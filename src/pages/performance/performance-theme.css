@@ -193,3 +193,18 @@
 .deadline { margin: 0; font-size: 13px; color: var(--text-muted); }
 .deadline-soon { color: #a77a1c; }
 .deadline-late { color: #b8434d; font-weight: 600; }
+
+.perf .perf-card {
+  border: 1.5px solid #d1cbf5;
+  box-shadow: 0 4px 14px rgba(209, 203, 245, 0.3), 0 1px 3px rgba(209, 203, 245, 0.18);
+}
+
+.dash-panel {
+  border: 1.5px solid #d1cbf5;
+  box-shadow: 0 4px 14px rgba(209, 203, 245, 0.3), 0 1px 3px rgba(209, 203, 245, 0.18);
+}
+
+.kpi {
+  border: 1.5px solid #d1cbf5;
+  box-shadow: 0 4px 14px rgba(209, 203, 245, 0.3), 0 1px 3px rgba(209, 203, 245, 0.18);
+}

@@ -9,30 +9,33 @@ import { countPeople, personStatus } from './dashboardData';
 const MIN_OBJECTIVES = 3;
 
 // Same combined-status logic as the Team Evaluations popup: one status per employee,
-// since accepting/re-evaluating happens for their whole batch of objectives at once,
+// since approving/re-evaluating happens for their whole batch of objectives at once,
 // not objective by objective. Returns null for someone not eligible yet (fewer than
 // 3 approved objectives), so they're simply left out of the chart.
 function evaluationStatus(objectives) {
   if (objectives.length < MIN_OBJECTIVES) return null;
 
-  const pending = objectives.filter((o) => o.selfRating != null && o.managerRating == null);
-  const reviewed = objectives.filter((o) => o.managerRating != null);
-  const notYetRatedByEmployee = objectives.filter((o) => o.selfRating == null).length;
+  const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
+  const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
+  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved');
+  const allNotRated = objectives.every((o) => o.evaluationStatus === 'NotRated');
 
   if (pending.length > 0) return 'Pending review';
-  if (notYetRatedByEmployee === objectives.length) return 'Waiting for employee';
-  if (reviewed.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
-  return 'Accepted';
+  if (allNotRated) return 'Waiting for employee';
+  if (awaitingEmployee.length > 0) return 'Awaiting sign-off';
+  if (resolved.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
+  return 'Approved';
 }
 
 const EVAL_STATUS_COLORS = {
   'Waiting for employee': '#94a3b8',
   'Pending review': '#3b82f6',
+  'Awaiting sign-off': '#a855f7',
   'Re-evaluated': '#f59e0b',
-  Accepted: '#22c55e',
+  Approved: '#22c55e',
 };
 
-// statuses = ['Accepted', 'Pending review', ...] -> StatusDonut's [{key, name, value, color}]
+// statuses = ['Approved', 'Pending review', ...] -> StatusDonut's [{key, name, value, color}]
 function countEvalStatus(statuses) {
   const counts = {};
   statuses.forEach((s) => {
@@ -89,17 +92,17 @@ export default function ManagerDashboard() {
       // how many of their objectives are waiting for my decision (objective approval)
       pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
       status: personStatus(own),
-      // approved objectives the employee has rated, that I haven't reviewed yet
-      pendingReview: approvedOwn.filter((o) => o.selfRating != null && o.managerRating == null).length,
+      // approved objectives waiting for my review right now (first round or re-request)
+      pendingReview: approvedOwn.filter((o) => o.evaluationStatus === 'PendingManagerReview').length,
       evalStatus: evaluationStatus(approvedOwn),
     };
   });
 
-  const pending = rows.filter((r) => r.status === 'PendingApproval');
-  // we count objectives, not people (3 objectives sent together = 3)
-  const pendingObjectives = rows.reduce((sum, r) => sum + r.pendingCount, 0);
+    const pending = rows.filter((r) => r.status === 'PendingApproval');
+  // the whole batch moves together — count people waiting, not raw objectives
+  const pendingApprovalPeople = rows.filter((r) => r.pendingCount > 0).length;
   const approvedCount = rows.filter((r) => r.status === 'Approved').length;
-  const pendingReviewCount = rows.reduce((sum, r) => sum + r.pendingReview, 0);
+  const pendingReviewPeople = rows.filter((r) => r.pendingReview > 0).length;
   const percent = rows.length === 0 ? 0 : Math.round((approvedCount / rows.length) * 100);
   const averageScore =
     evaluations.length === 0
@@ -128,8 +131,8 @@ export default function ManagerDashboard() {
     <>
       <div className="kpi-grid">
         <KpiCard label="Team members" value={rows.length} icon="☰" tone="primary" />
-        <KpiCard label="Waiting for my approval" value={pendingObjectives} icon="…" tone="warning" />
-        <KpiCard label="Ratings to review" value={pendingReviewCount} icon="✎" tone="primary" />
+        <KpiCard label="Waiting for my approval" value={pendingApprovalPeople} icon="…" tone="warning" />
+        <KpiCard label="Ratings to review" value={pendingReviewPeople} icon="✎" tone="primary" />
         <KpiCard label="Average team score" value={averageScore} icon="★" tone="success" />
       </div>
 
