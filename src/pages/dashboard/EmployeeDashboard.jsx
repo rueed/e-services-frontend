@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ClipboardList, CheckCircle2, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getMyObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
@@ -106,9 +107,9 @@ export default function EmployeeDashboard() {
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="My objectives" value={objectives.length} icon="≡" tone="primary" />
-        <KpiCard label="Objectives status" value={objectivesStatus} icon="✓" tone="success" />
-        <KpiCard label="Objectives rated" value={`${rated} of ${approved.length}`} icon="✎" tone="warning" />
+        <KpiCard label="My objectives" value={objectives.length} icon={<ClipboardList size={20} />} tone="primary" />
+        <KpiCard label="Objectives status" value={objectivesStatus} icon={<CheckCircle2 size={20} />} tone="success" />
+        <KpiCard label="Objectives rated" value={`${rated} of ${approved.length}`} icon={<PenLine size={20} />} tone="warning" />
       </div>
 
       <div className="dash-grid">

@@ -9,6 +9,8 @@ import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
 import './evaluations.css';
 import '../objectives/objectives.css';
+import { Link } from 'react-router-dom';
+import { History } from 'lucide-react';
 
 const MIN_OBJECTIVES = 3;
 
@@ -85,7 +87,7 @@ function MyEvaluationsPage() {
     selfRatedObjectives.length > 0
       ? (selfRatedObjectives.reduce((sum, o) => sum + o.selfRating, 0) / selfRatedObjectives.length).toFixed(1)
       : null;
-      
+
   // one shared manager comment for the whole "awaiting your response" batch
   // (a single Re-evaluate action applies the same comment to every objective in it)
   const batchManagerComment = awaitingMyResponse.find((o) => o.managerComment)?.managerComment;
@@ -177,6 +179,9 @@ function MyEvaluationsPage() {
         {averageRating != null && (
           <span className="badge badge-info">Manager avg: {averageRating}</span>
         )}
+        <Link to="/performance/history" className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+  <History size={16} /> View history
+</Link>
       </div>
       {notRated.length > 0 && (
         <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them all together.</p>

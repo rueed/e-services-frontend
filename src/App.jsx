@@ -5,6 +5,7 @@ import HomePage from './pages/home/HomePage';
 import AppLayout from './components/AppLayout';
 import UsersPage from './pages/admin/UsersPage';
 import DepartmentsPage from './pages/admin/DepartmentsPage';
+import HistoryPage from './pages/evaluations/HistoryPage';
 
 // Performance module (Ruaa)
 import PerformanceLayout from './pages/performance/PerformanceLayout';
@@ -37,6 +38,9 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="objectives" element={<ObjectivesPage />} />
             <Route path="evaluations" element={<MyEvaluationsPage />} />
+
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="history/:userId" element={<HistoryPage />} />
 
             {/* managers only */}
             <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>

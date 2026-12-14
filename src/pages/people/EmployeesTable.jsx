@@ -1,5 +1,6 @@
 import { useState,useEffect } from 'react';
-import EmployeeDetails from './EmployeeDetails';
+import { Link } from 'react-router-dom';
+import { History } from 'lucide-react';import EmployeeDetails from './EmployeeDetails';
 import { PERSON_STATUSES, personStatus, personStatusName } from '../dashboard/dashboardData';
 import './people.css';
 import '../evaluations/evaluations.css';
@@ -112,12 +113,13 @@ function EmployeesTable({
               <th>Status</th>
               <th>Pending</th>
               {showOrg && <th>Evaluation</th>}
+              {showOrg && <th>History</th>}
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={showOrg ? 7 : 4} className="muted">
+                <td colSpan={showOrg ? 8 : 4} className="muted">
                   No employees match.
                 </td>
               </tr>
@@ -143,6 +145,13 @@ function EmployeesTable({
                     {r.evalStatus
                       ? <span className={`badge ${r.evalStatus.cls}`}>{r.evalStatus.text}</span>
                       : <span className="muted">-</span>}
+                  </td>
+                )}
+                {showOrg && (
+                  <td onClick={(e) => e.stopPropagation()}>
+                    <Link to={`/performance/history/${r.employee.id}`} state={{ employeeName: r.employee.fullName }} className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <History size={16} /> View history
+                    </Link>
                   </td>
                 )}
               </tr>

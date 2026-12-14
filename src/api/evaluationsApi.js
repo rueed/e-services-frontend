@@ -70,3 +70,13 @@ export function requestReviewObjectiveRating(objectiveId, message) {
     body: JSON.stringify({ message }),
   });
 }
+// GET /api/history/mine  (your own full timeline — objectives + evaluation actions)
+export function getMyHistory() {
+  return apiRequest('/api/history/mine');
+}
+
+// GET /api/history/user/{userId}  (a manager viewing a team member's timeline,
+// or HR viewing anyone's)
+export function getUserHistory(userId) {
+  return apiRequest(`/api/history/user/${userId}`);
+}

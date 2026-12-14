@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Users, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
@@ -102,10 +103,10 @@ export default function HrDashboard() {
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="Employees" value={rows.length} icon="☰" tone="primary" />
-        <KpiCard label="Objectives submitted" value={objectives.length} icon="✓" tone="success" />
-        <KpiCard label="Waiting for approval" value={pendingObjectives} icon="…" tone="warning" />
-        <KpiCard label="Rejected" value={rejectedObjectives} icon="✕" tone="danger" />
+        <KpiCard label="Employees" value={rows.length} icon={<Users size={20} />} tone="primary" />
+        <KpiCard label="Objectives submitted" value={objectives.length} icon={<CheckCircle2 size={20} />} tone="success" />
+        <KpiCard label="Waiting for approval" value={pendingObjectives} icon={<Clock size={20} />} tone="warning" />
+        <KpiCard label="Rejected" value={rejectedObjectives} icon={<XCircle size={20} />} tone="danger" />
       </div>
 
       <div className="dash-grid">

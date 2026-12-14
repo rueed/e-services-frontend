@@ -1,8 +1,11 @@
+import { History } from 'lucide-react';
 import { useState } from 'react';
 import { personStatus, personStatusName } from '../dashboard/dashboardData';
 import ObjectiveEvaluation from '../evaluations/ObjectiveEvaluation';
 import '../evaluations/evaluations.css';
 import '../evaluations/evaluations.css';
+import { Link } from 'react-router-dom';
+
 
 const MIN_OBJECTIVES = 3;
 
@@ -81,6 +84,10 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
           <h3>{employee.fullName}</h3>
           <span className={`status-chip status-${status}`}>{personStatusName(status)}</span>
           {evalStatus && <span className={`badge ${evalStatus.cls}`}>{evalStatus.text}</span>}
+          <Link to={`/performance/history/${employee.id}`} state={{ employeeName: employee.fullName }} className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <History size={16} />
+          View history
+          </Link>
         </div>
       </div>
       {batchManagerComment && (

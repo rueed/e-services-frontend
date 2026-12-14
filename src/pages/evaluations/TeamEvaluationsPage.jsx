@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { History } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getTeamMembers, reviewObjectiveRating } from '../../api/evaluationsApi';
@@ -7,6 +9,7 @@ import ObjectiveEvaluation from './ObjectiveEvaluation';
 import './evaluations.css';
 import '../people/people.css';
 import '../objectives/objectives.css';
+
 
 const MIN_OBJECTIVES = 3;
 
@@ -134,6 +137,9 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
         <div className="title-row">
           <h3>{employee.fullName}</h3>
           <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
+          <Link to={`/performance/history/${employee.id}`} state={{ employeeName: employee.fullName }} className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <History size={16} /> View history
+          </Link>
         </div>
       </div>
 
@@ -352,12 +358,13 @@ function TeamEvaluationsPage() {
               <th>Employee</th>
               <th>Approved objectives</th>
               <th>Waiting for review</th>
+              <th>History</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={3} className="muted">No team members.</td>
+                <td colSpan={4} className="muted">No team members.</td>
               </tr>
             )}
             {rows.map((r) => (
@@ -368,6 +375,11 @@ function TeamEvaluationsPage() {
                   {r.waiting > 0
                     ? <span className="status-chip status-PendingApproval">{r.waiting}</span>
                     : '0'}
+                </td>
+                <td onClick={(e) => e.stopPropagation()}>
+                  <Link to={`/performance/history/${r.member.id}`} state={{ employeeName: r.member.fullName }} className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <History size={16} /> View history
+                  </Link>
                 </td>
               </tr>
             ))}

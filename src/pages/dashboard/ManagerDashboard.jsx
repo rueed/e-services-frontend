@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Users, Clock, PenLine, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getTeamMembers, getTeamEvaluations } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
@@ -130,10 +131,10 @@ export default function ManagerDashboard() {
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="Team members" value={rows.length} icon="☰" tone="primary" />
-        <KpiCard label="Waiting for my approval" value={pendingApprovalPeople} icon="…" tone="warning" />
-        <KpiCard label="Ratings to review" value={pendingReviewPeople} icon="✎" tone="primary" />
-        <KpiCard label="Average team score" value={averageScore} icon="★" tone="success" />
+        <KpiCard label="Team members" value={rows.length} icon={<Users size={20} />} tone="primary" />
+        <KpiCard label="Waiting for my approval" value={pendingApprovalPeople} icon={<Clock size={20} />} tone="warning" />
+        <KpiCard label="Ratings to review" value={pendingReviewPeople} icon={<PenLine size={20} />} tone="primary" />
+        <KpiCard label="Average team score" value={averageScore} icon={<Star size={20} />} tone="success" />
       </div>
 
       <div className="dash-grid">

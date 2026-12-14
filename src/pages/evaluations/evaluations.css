@@ -151,3 +151,115 @@
   border: 1.5px solid #d1cbf5;
   box-shadow: 0 4px 14px rgba(209, 203, 245, 0.3), 0 1px 3px rgba(209, 203, 245, 0.18);
 }
+
+/* ---- History page: two dropdowns (Objectives / Evaluation), each a vertical timeline ---- */
+.history-section {
+  border: 1.5px solid rgba(209, 203, 245, 0.5);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.history-section-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: rgba(209, 203, 245, 0.18) !important;
+  color: #3d3570 !important;
+  border: none;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.history-section-head:hover {
+  background: rgba(209, 203, 245, 0.28) !important;
+}
+
+.history-section-count {
+  margin-left: 6px;
+  background: rgba(209, 203, 245, 0.4);
+  color: #4c3f99;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.history-section-arrow {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.history-section-arrow.open {
+  transform: rotate(180deg);
+}
+
+.history-section-body {
+  padding: 18px 20px 20px;
+}
+
+.history-timeline {
+  position: relative;
+  padding-left: 22px;
+}
+
+.history-timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: rgba(209, 203, 245, 0.6);
+}
+
+.history-node {
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.history-node:last-child {
+  padding-bottom: 0;
+}
+
+.history-dot {
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #8b7fd6;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px rgba(209, 203, 245, 0.7);
+}
+
+.history-entry-time {
+  font-size: 0.8rem;
+  color: #7a7a8c;
+}
+
+.history-entry-title {
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.history-objective {
+  font-size: 0.9rem;
+  color: #4c4c5c;
+  margin-top: 2px;
+}
+
+.history-note {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: #333;
+  background: rgba(209, 203, 245, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
