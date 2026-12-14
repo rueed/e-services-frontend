@@ -2,6 +2,15 @@ import { adminRequest, requireList } from './adminRequest';
 
 const path = employeeCode => `admin/service-permissions/${encodeURIComponent(employeeCode)}`;
 
+export async function listMyConfiguredServices(token, signal) {
+  const data = await adminRequest('services/configured', token, { signal });
+  const services = requireList(data?.services);
+  if (!services.every(service => typeof service?.name === 'string' && service.status === 'Configured')) {
+    throw new Error('The server returned unexpected configured service details.');
+  }
+  return services;
+}
+
 export async function listServiceManagement(token, signal) {
   const data = await adminRequest('admin/service-permissions', token, { signal });
   return {

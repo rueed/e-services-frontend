@@ -6,8 +6,8 @@ export async function listAdministrators(token, signal) {
   return requireList(await adminRequest(endpoint, token, { signal }));
 }
 
-export function createAdministrator(token, body) {
-  return adminRequest(endpoint, token, { method: 'POST', body });
+export function assignAdministratorRole(token, userId, role) {
+  return adminRequest(endpoint, token, { method: 'POST', body: { userId, role } });
 }
 
 export function changeAdministratorRole(token, id, role) {
