@@ -21,7 +21,8 @@ import AddTask from "./pages/timesheet/AddTask";
 //============================================
 import OvertimeLayout from "./pages/overtime/OvertimeLayout";
 import DailyOvertimeEntry from "./pages/overtime/DailyOvertimeEntry";
-
+import ManagerOvertime from "./pages/overtime/ManagerOvertime";
+//============================================
 export default function App() {
   return (
     <Routes>
@@ -39,10 +40,17 @@ export default function App() {
               <Route path="add-task" element={<AddTask />} />
             </Route>
           </Route>
-          {/*Overtime Routes */}
+          {/* Overtime Routes */}
           <Route path="/overtime" element={<OvertimeLayout />}>
             <Route index element={<DailyOvertimeEntry />} />
-          </Route>{/*The index route tells React Router to render DailyOvertimeEntry inside the parent's 
+
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isManager} />}
+            >
+              <Route path="manager" element={<ManagerOvertime />} />
+            </Route>
+          </Route>
+          {/*The index route tells React Router to render DailyOvertimeEntry inside the parent's 
           <Outlet /> when the URL is exactly /overtime. */}
           {/*=============================== */}
 
