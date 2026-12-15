@@ -1,5 +1,6 @@
 import axios from "axios";
 
+//using create  we define commeon configuration 
 const overtimeApi = axios.create({
   baseURL: "http://localhost:5126/api/overtime",
 });
@@ -12,9 +13,9 @@ export async function api(path, method = "GET", body, signal) {
       url: path,
       method: method,
       data: body,
-      signal: signal,
+      signal: signal,//to cancel request if state changed 
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,// sent to the backend to determine the user's permissions
       },
     });
 

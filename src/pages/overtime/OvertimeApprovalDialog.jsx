@@ -1,74 +1,84 @@
+import { useEffect, useRef } from "react";
 import { styles } from "./OvertimeStyles";
 
 export default function OvertimeApprovalDialog({
+  decisions,
+  busy,
+  error,
   onClose,
   onConfirm,
-  selectedCount,
-  totalMinutes,
-  compensationType,
 }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const modal = dialog.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  let paid = 0;
+  let timeOff = 0;
+  let returned = 0;
+  for (const decision of decisions) {
+    if (decision.action === "Paid") paid++;
+    if (decision.action === "TimeOff") timeOff++;
+    if (decision.action === "Reject") returned++;
+  }
+
   return (
-    <div className={styles.dialogOverlay}>
-      <div className="w-full max-w-[480px] rounded-(--radius) bg-(--surface) p-6 [box-shadow:var(--shadow)]">
-        {/* Dialog Heading */}
-        <div className={styles.dialogHeader}>
-          <h2 className={styles.dialogHeading}>Confirm Approval</h2>
+    <dialog
+      ref={dialog}
+      aria-labelledby="overtime-confirm-title"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[480px] rounded-(--radius) border border-(--border) bg-(--surface) p-6 text-(color:--text) backdrop:bg-black/40 [box-shadow:var(--shadow)]"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <div className={styles.dialogHeader}>
+        <h2 id="overtime-confirm-title" className={styles.dialogHeading}>
+          Confirm Overtime Decisions
+        </h2>
+      </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className={styles.dialogCloseButton}
-          >
-            ×
-          </button>
+      <div className={styles.rejectionSummary}>
+        <div className={styles.dialogSummaryFirstRow}>
+          <span className={styles.mutedText}>Approved as Paid</span>
+          <strong>{paid}</strong>
         </div>
-
-        <p className={styles.dialogDescription}>
-          Are you sure you want to approve the selected overtime requests?
-        </p>
-
-        {/* Approval Summary */}
-        <div className="rounded-(--radius-sm) border border-(--border) bg-(--bg) p-4 mb-4">
-          <div className={styles.dialogSummaryFirstRow}>
-            <span className={styles.mutedText}>Selected requests</span>
-            <strong>{selectedCount} requests</strong>{" "}
-          </div>
-
-          <div className="flex items-center justify-between border-b border-(--border) py-3">
-            <span className={styles.mutedText}>Total overtime hours</span>
-            <strong>{(totalMinutes / 60).toFixed(2)} hours</strong>{" "}
-          </div>
-
-          <div className={styles.dialogSummaryLastRow}>
-            <span className={styles.mutedText}>Compensation type</span>
-            <strong>
-              {compensationType === "TimeOff" ? "Time Off" : compensationType}
-            </strong>{" "}
-          </div>
+        <div className={styles.dialogSummaryFirstRow + " pt-3"}>
+          <span className={styles.mutedText}>Approved as Time Off</span>
+          <strong>{timeOff}</strong>
         </div>
-
-        <p className="mb-5 text-[13px] text-(color:--text-muted)">
-          The selected compensation type will apply to all selected requests.
-        </p>
-        {/* Action Buttons */}
-        <div className={styles.dialogActions}>
-          <button
-            type="button"
-            onClick={onClose}
-            className={styles.dialogCancelButton}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            className="cursor-pointer rounded-(--radius-sm) bg-(--success) px-5 py-2.5 text-[14px] font-medium text-white"
-            onClick={onConfirm}
-          >
-            Confirm Approval
-          </button>
+        <div className={styles.dialogSummaryFirstRow + " pt-3"}>
+          <span className={styles.mutedText}>Returned for Correction</span>
+          <strong>{returned}</strong>
+        </div>
+        <div className={styles.dialogSummaryLastRow}>
+          <span className={styles.mutedText}>Total requests</span>
+          <strong>{decisions.length}</strong>
         </div>
       </div>
-    </div>
+
+      {error && <p role="alert" className={styles.fieldError}>{error}</p>}
+
+      <div className={styles.dialogActions}>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className={styles.dialogCancelButton}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy}
+          className="cursor-pointer rounded-(--radius-sm) bg-(--success) px-5 py-2.5 text-[14px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? "Submitting…" : "Confirm & Submit"}
+        </button>
+      </div>
+    </dialog>
   );
 }

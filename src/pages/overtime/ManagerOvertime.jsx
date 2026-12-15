@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
+import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import { styles } from "./OvertimeStyles";
 
@@ -13,7 +14,7 @@ export default function ManagerOvertime() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [refresh, setRefresh] = useState(0);
+  const [refresh, setRefresh] = useState(false);
   const reviewInProgress = useRef(false);
 
   const [requestDecisions, setRequestDecisions] = useState({});
@@ -47,8 +48,8 @@ export default function ManagerOvertime() {
     }
   }
   const projects = [...projectsById.values()];
-
   const [selectedProject, setSelectedProject] = useState("");
+
   const [selectedStatus, setSelectedStatus] = useState("");
   const [bulkAction, setBulkAction] = useState("");
 
@@ -81,17 +82,22 @@ export default function ManagerOvertime() {
     selectedIds.includes(request.id),
   );
 
-  const decisions = Object.values(requestDecisions);
+  const selectedDecisions = [];
+  for (const request of selectedRequests) {
+    const decision = requestDecisions[request.id];
+    if (decision) selectedDecisions.push(decision);
+  }
   let rejectionMinutes = 0;
   for (const request of rejectionTargets) {
     rejectionMinutes += request.totalMinutes;
   }
 
   // Keep decisions local until the manager submits the whole selected list.
-  //i mean by action : TimeOff , paid , reject or ""
+  // action : TimeOff , paid , reject or ""
   function saveDecision(targets, action, rejectionReason) {
     setRequestDecisions((previous) => {
-      const next = { ...previous };
+      const next = { ...previous };//cant edit directtly on the state
+
       for (const request of targets) {
         if (action === "") {
           delete next[request.id];
@@ -128,7 +134,7 @@ export default function ManagerOvertime() {
   // Change project filter
   function handleProjectChange(e) {
     setSelectedProject(e.target.value);
-    setSelectedIds([]);
+    setSelectedIds([]);//clear the selection of previous selected project
   }
 
   // Change status filter
@@ -143,6 +149,8 @@ export default function ManagerOvertime() {
     setSelectedStatus("");
     setBulkAction("");
     setSelectedIds([]);
+    setRequestDecisions({});
+
   }
 
   // Select all visible submitted requests
@@ -209,8 +217,14 @@ export default function ManagerOvertime() {
 
     return true;
   }
+  function openConfirmation() {
+    if (reviewInProgress.current || loading || selectedDecisions.length === 0) return;
+    setError("");
+    setActiveDialog("confirm");
+  }
+
   async function submitDecisions() {
-    if (reviewInProgress.current || loading || decisions.length === 0) {
+    if (activeDialog !== "confirm" || reviewInProgress.current || loading || selectedDecisions.length === 0) {
       return;
     }
 
@@ -221,15 +235,22 @@ export default function ManagerOvertime() {
 
     try {
       const result = await api("/manager/review", "POST", {
-        decisions,
+        decisions: selectedDecisions,
       });
 
       setMessage(result.message);
-      setRequestDecisions({});
+      setActiveDialog(null);
+      setRequestDecisions((previous) => {
+        const remaining = { ...previous };
+        for (const decision of selectedDecisions) {
+          delete remaining[decision.requestId];
+        }
+        return remaining;
+      });
       setSelectedIds([]);
       setBulkAction("");
       setLoading(true);
-      setRefresh((value) => value + 1);
+      setRefresh((value) => !value);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -261,7 +282,7 @@ export default function ManagerOvertime() {
               id="project"
               className={styles.filterControl}
               value={selectedProject}
-              onChange={handleProjectChange}
+              onChange={handleProjectChange}//change the value of the selectedProject and add it's id to the selectedProjectsIDs
             >
               <option value="">All projects</option>
 
@@ -327,7 +348,7 @@ export default function ManagerOvertime() {
           {/* Clear Filters Button */}
           <button
             type="button"
-            onClick={handleClearFilters}
+            onClick={handleClearFilters}//clears selected project , status , bulk action , and selectedIds
             className={`${styles.managerActionButton} border border-(--border) bg-(--surface) text-(color:--text)`}
           >
             Clear filters
@@ -335,11 +356,11 @@ export default function ManagerOvertime() {
 
           <button
             type="button"
-            onClick={submitDecisions}
-            disabled={loading || busy || decisions.length === 0}
+            onClick={openConfirmation}
+            disabled={loading || busy || selectedDecisions.length === 0}
             className={`${styles.managerActionButton} bg-(--success) text-white`}
           >
-            Submit Decisions ({decisions.length})
+            Submit Decisions ({selectedDecisions.length})
           </button>
         </div>
 
@@ -475,7 +496,7 @@ export default function ManagerOvertime() {
           </table>
         </div>
 
-        {error && <p role="alert">{error}</p>}
+        {error && activeDialog !== "confirm" && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
 
         {/* Request Preview */}
@@ -483,6 +504,16 @@ export default function ManagerOvertime() {
           <OvertimeRequestPreview
             request={viewedRequest}
             onClose={handleCloseDialog}
+          />
+        )}
+
+        {activeDialog === "confirm" && (
+          <OvertimeApprovalDialog
+            decisions={selectedDecisions}
+            busy={busy}
+            error={error}
+            onClose={handleCloseDialog}
+            onConfirm={submitDecisions}
           />
         )}
 
