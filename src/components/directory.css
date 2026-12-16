@@ -19,17 +19,20 @@
 
 /* ---------- shared page heading (components/PageHeader.jsx) ---------- */
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 0 4px 18px 1px; }
-.hub-app .hub-main .page-eyebrow { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; color: var(--text); }
-.hub-app .hub-main .page-title { font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -.035em; margin: 4px 0 2px; color: var(--text); }
+.hub-app .hub-main .page-eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; color: var(--text); }
+.hub-app .hub-main .page-title { font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; margin: 4px 0 2px; color: var(--text); }
 .hub-app .hub-main .page-desc { margin: 0; font-size: 15px; color: var(--text-muted); }
-.page-head-aside { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.page-head-text { flex: 1 1 auto; min-width: 0; }
+/* Title with its status badges directly to the right of it (left-aligned). */
+.page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.page-title-row .page-title { margin-right: 4px; }
 
 /* ---------- shared panels and tables (Admin Management look) ---------- */
 .hub-app.has-sidebar .hub-main .card { background: #fff; border: 1px solid #e8eef6; border-radius: 14px; box-shadow: var(--panel-shadow); }
 .hub-app.has-sidebar .hub-main :is(.people-table, .ts .grid) th {
   background: #dfebff; color: var(--text); font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: -.01em;
 }
-@media(max-width:760px) { .hub-app .hub-main .page-title { font-size: 26px; } }
+@media(max-width:760px) { .hub-app .hub-main .page-title { font-size: 22px; } }
 .has-sidebar .hub-footer { max-width: none; padding-inline: 21px; }
 
 /* Sidebar is pinned to the viewport: it never scrolls with the page. */
@@ -49,8 +52,8 @@
 .has-sidebar .hub-header-inner { justify-content: flex-end; }
 
 .directory .admin-heading { margin: 0 5px 20px 8px; flex-wrap: wrap; gap: 12px; }
-.directory .hub-eyebrow { font-size: 13px; letter-spacing: .02em; margin: 0; font-weight: 800; }
-.directory .hub-main:has(> .users-panel) > .admin-heading h1 { font-size: 33px; font-weight: 800; margin: 0; }
+.directory .hub-eyebrow { font-size: 13px; letter-spacing: .02em; margin: 0; font-weight: 700; }
+.directory .hub-main:has(> .users-panel) > .admin-heading h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
 .directory .admin-heading .muted-text { margin: 0; font-size: 16px; }
 .directory .admin-heading-actions { margin-top: 14px; }
 .directory .admin-heading-actions .btn { border: 1px solid var(--navy); min-width: 208px; font-weight: 700; font-size: 16px; border-radius: 10px; }

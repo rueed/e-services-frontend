@@ -2,8 +2,8 @@
 .log-heading,.log-records footer,.log-records nav,.log-input,.activity-log .btn,.log-person,.log-kind,.log-result,.log-time { display: flex; align-items: center; }
 .log-heading,.log-records footer { justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .log-heading { margin: 0 4px 18px 1px; }
-.log-heading p { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .035em; color: var(--ink); }
-.log-heading h1 { font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -.035em; margin: 4px 0 2px; }
+.log-heading p { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .035em; color: var(--ink); }
+.log-heading h1 { font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; margin: 4px 0 2px; }
 .activity-log .btn { gap: 8px; justify-content: center; min-height: 42px; font-size: 14px; border-radius: 8px; font-weight: 650; white-space: nowrap; }
 .log-heading .btn { margin-top: 18px; color: var(--deep); border-color: #6886b2; background: #ffffffa8; padding-inline: 18px; }
 .log-heading .btn:hover { background: #e1edff; }
@@ -87,5 +87,5 @@
 }
 @media(max-width:510px) {
   .log-filters { grid-template-columns: 1fr; }
-  .log-heading h1 { font-size: 28px; }
+  .log-heading h1 { font-size: 22px; }
 }

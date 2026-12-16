@@ -65,7 +65,7 @@
 .perf-hero h1 { color: var(--text); margin: 0 0 6px; font-size: clamp(26px, 2.6vw, 33px); font-weight: 800; letter-spacing: -0.03em; }
 .perf-hero p { margin: 0; color: var(--text-muted); font-size: 16px; }
 
-.perf-section-title { font-size: 20px; font-weight: 800; margin: 8px 0 14px; }
+.perf-section-title { font-size: 18px; font-weight: 700; margin: 8px 0 14px; }
 
 /* ---------- quick action cards ---------- */
 .perf .perf-cards {
@@ -202,5 +202,5 @@
   box-shadow: var(--panel-shadow);
 }
 .perf .perf-card:hover { border-color: var(--primary); }
-.dash-panel h3 { font-weight: 800; }
-.kpi-value { font-weight: 800; color: var(--text); }
+.dash-panel h3 { font-weight: 700; }
+.kpi-value { font-weight: 700; color: var(--text); }

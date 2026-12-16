@@ -1,6 +1,6 @@
 .hub-eyebrow { color: var(--primary); letter-spacing: 0.12em; font-size: 11px; font-weight: 700; margin: 0 0 var(--space-3); }
 .admin-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); margin-bottom: var(--space-6); }
-.admin-heading h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.03em; }
+.admin-heading h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
 .admin-heading p:last-child { margin-bottom: 0; }
 .admin-heading > .btn { flex-shrink: 0; }
 .admin-heading-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -34,7 +34,7 @@
 
 /* Larger user management workspace, scoped to this page */
 /* Width comes from the shared full-width page layout (components/directory.css). */
-.hub-main:has(> .users-panel) > .admin-heading h1 { font-size: clamp(30px, 3vw, 38px); }
+.hub-main:has(> .users-panel) > .admin-heading h1 { font-size: 26px; }
 .hub-main:has(> .users-panel) > .admin-heading .btn { min-height: 50px; padding: 12px 20px; }
 .users-panel { min-width: 0; padding: 32px; }
 .users-panel .admin-panel-heading h2 { font-size: 23px; }
