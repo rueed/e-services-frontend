@@ -16,6 +16,12 @@
   vertical-align: middle;
 }
 
+/* Centre every column under its heading; the first (Employee / name) column stays left-aligned. */
+.people-table th:not(:first-child),
+.people-table td:not(:first-child) {
+  text-align: center;
+}
+
 .people-table th {
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -208,8 +214,8 @@
   background: #fff;
   border-radius: 14px;
   padding: 24px;
-  max-width: 640px;
-  width: 100%;
+  max-width: 900px; /* same width as the Team Evaluations popup */
+  width: 90%;
   max-height: 85vh;
   overflow-y: auto;
 }

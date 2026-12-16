@@ -82,8 +82,8 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
       <div className="popup-head">
         <div className="title-row">
           <h3>{employee.fullName}</h3>
-          <span className={`status-chip status-${status}`}>{personStatusName(status)}</span>
-          {evalStatus && <span className={`badge ${evalStatus.cls}`}>{evalStatus.text}</span>}
+          <span className={`status-chip status-${status}`} title="Objectives status">Objectives: {personStatusName(status)}</span>
+          {evalStatus && <span className={`badge ${evalStatus.cls}`} title="Evaluation status">Evaluation: {evalStatus.text}</span>}
           <Link to={`/performance/history/${employee.id}`} state={{ employeeName: employee.fullName }} className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <History size={16} />
           View history
