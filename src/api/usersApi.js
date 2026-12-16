@@ -1,4 +1,4 @@
-import { adminRequest, requireList } from './adminRequest';
+import { adminRequest, requireList } from './adminRequest.js';
 
 
 // 1. Get All Users
@@ -8,32 +8,24 @@ export async function listUsers(token, signal) {
   );
 }
 
-export function getUser(token, id, signal) {
-  return adminRequest(`users/${id}`, token, { signal });
-}
-
-
 // 2. Prepare Employee Data
 function employeePayload(values, creating) {
   const payload = {
     fullName: values.fullName.trim(),
+    displayName: values.displayName?.trim() || values.fullName.trim(),
     email: values.email.trim(),
-    role: 'Employee',
+    position: values.position.trim(),
     departmentId: Number(values.departmentId),
-    managerId: values.managerId
-      ? Number(values.managerId)
-      : null
+    managerCode: values.managerCode || null,
+    role: values.role || null
   };
 
   return creating
     ? {
         ...payload,
-        password: values.password
+        employeeCode: values.employeeCode.trim()
       }
-    : {
-        ...payload,
-        isActive: values.isActive
-      };
+    : payload;
 }
 
 
@@ -55,9 +47,13 @@ export function updateEmployee(token, id, values) {
 }
 
 
-// 5. Deactivate Employee
-export function deactivateEmployee(token, id) {
-  return adminRequest(`users/${id}`, token, {
-    method: 'DELETE'
+export function setEmployeeStatus(token, id, isActive) {
+  return adminRequest(`users/${id}/status`, token, {
+    method: 'PUT',
+    body: { isActive }
   });
+}
+
+export function deleteEmployee(token, id) {
+  return adminRequest(`users/${id}`, token, { method: 'DELETE' });
 }

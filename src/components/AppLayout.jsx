@@ -1,25 +1,25 @@
+import BrandMark from './BrandMark';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, Outlet, useMatch } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { accountRoleLabel, isAdmin } from '../auth/access';
 import Icon from './Icon';
 import Modal from './Modal';
 import './app-layout.css';
+import DirectoryNav from './DirectoryNav';
 
 export default function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, loggingOut, logoutError } = useAuth();
 
   const [account, setAccount] = useState(false);
 
   const details = useRef(null);
   const trigger = useRef(null);
 
-  // Display role based on backend user information
-  const displayRole =
-    user.role === 'Admin'
-      ? 'Admin'
-      : user.isManager
-        ? 'Manager'
-        : 'Employee';
+  const page = useMatch('/admin/:page')?.params.page;
+  const directory = Boolean(page) && isAdmin(user);
+  const home = useMatch('/');
+  const displayRole = home && isAdmin(user) && !user.isManager ? ' Admin' : accountRoleLabel(user);
 
   useEffect(() => {
     function outside(event) {
@@ -40,138 +40,73 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="hub-app">
+    <div className={home ? 'hub-app workspace' : directory ? 'hub-app directory activity-shell' : 'hub-app'}>
+      {directory && <DirectoryNav />}
       <header className="hub-header">
         <div className="hub-header-inner">
 
-          {/* Logo */}
-          <Link className="hub-brand" to="/">
-            <span className="hub-brand-mark">P</span>
+          {!directory && <Link className="hub-brand" to="/">
+            {home ? <BrandMark /> : <span className="hub-brand-mark">E</span>}
             <span>E-Services<span className="hub-brand-light"></span></span>
-          </Link>
+          </Link>}
 
           {/* Header Actions */}
           <div className="hub-header-actions">
 
-            {/* Current User */}
-            <div className="hub-user">
-              <span
-                className="hub-avatar"
-                aria-hidden="true"
-              >
-                {user.fullName
-                  .split(/\s+/)
-                  .map((word) => word[0])
-                  .slice(0, 2)
-                  .join('')}
-              </span>
-
-              <span>
-                <strong>
-                  {user.displayName || user.fullName}
-                </strong>
-
-                <small>
-                  {displayRole}
-                </small>
-              </span>
-            </div>
-
-            {/* Settings */}
             <details
-              className="hub-settings"
+              className="hub-profile"
               ref={details}
-              onKeyDown={(event) => {
+              onKeyDown={event => {
                 if (event.key === 'Escape') {
                   close();
-                  trigger.current?.focus();
+                  trigger.current.focus();
                 }
               }}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) close();
+              }}
             >
-              <summary
-                ref={trigger}
-                aria-label="Settings"
-              >
-                <Icon name="settings" />
-
-                <span className="hub-settings-label">
-                  Settings
+              <summary className="hub-user" ref={trigger}>
+                <span className="hub-avatar" aria-hidden="true">
+                  {user.fullName.trim().split(/\s+/).slice(0, home || directory ? 1 : 2).map(word => word[0]).join('')}
                 </span>
+                <span>
+                  <strong>{user.displayName || user.fullName}</strong>
+                  <small>{displayRole}</small>
+                </span>
+                <Icon name="down" size={18} />
               </summary>
-
-              <nav
-                className="hub-dropdown"
-                aria-label="Settings"
-              >
-                <p className="hub-menu-label">
-                  YOUR WORKSPACE
-                </p>
-
-                <button
-                  onClick={() => {
-                    close();
-                    setAccount(true);
-                  }}
-                >
-                  My Account
-                </button>
-
-                {/* Admin-only navigation */}
-                {user.role === 'Admin' && (
-                  <>
-                    <p className="hub-menu-label">
-                      ADMINISTRATION
-                    </p>
-
-                    <NavLink
-                      to="/admin/users"
-                      onClick={close}
-                    >
-                      User Management
-                    </NavLink>
-
-                    <NavLink
-                      to="/admin/departments"
-                      onClick={close}
-                    >
-                      Department Management
-                    </NavLink>
-                  </>
-                )}
-
+              <div className="hub-dropdown">
+                <button type="button" onClick={() => {
+                  close();
+                  trigger.current.focus();
+                  setAccount(true);
+                }}>My Account</button>
                 <div className="hub-menu-divider" />
-
-                <button onClick={logout}>
-                  Logout
-                </button>
-              </nav>
+                <button type="button" disabled={loggingOut} onClick={() => {
+                  close();
+                  logout();
+                }}>Logout</button>
+              </div>
             </details>
-
-            {/* Logout Button */}
-            <button
-              className="btn btn-secondary hub-logout"
-              onClick={logout}
-            >
-              Logout
-            </button>
-
           </div>
         </div>
       </header>
 
       {/* Main Page Content */}
       <main className="hub-main">
-        <Outlet />
+        {logoutError && <p className="error-text" role="alert">{logoutError}</p>}
+        <Outlet context={{ displayRole }} />
       </main>
 
       {/* Footer */}
-      <footer className="hub-footer">
+      {!home && !directory && <footer className="hub-footer">
         E-Services
 
         <span>
           People. Progress. Possibility.
         </span>
-      </footer>
+      </footer>}
 
       {/* My Account Modal */}
       {account && (

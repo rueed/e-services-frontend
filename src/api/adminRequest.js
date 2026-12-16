@@ -1,12 +1,16 @@
+import { reportUnauthorized } from '../auth/session.js';
+import { assertActiveTab } from '../auth/activeTab.js';
+
 // Send API requests to the Backend
 export async function adminRequest(
   path,
   token,
-  { method = 'GET', body, signal } = {}
+  { method = 'GET', body, signal, csv = false } = {}
 ) {
+  assertActiveTab();
 
   // 1. Get Backend URL
-  const base = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+  const base = (import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL)?.replace(/\/+$/, '');
 
   if (!base) {
     throw new Error('The API address is not configured.');
@@ -22,7 +26,7 @@ export async function adminRequest(
       signal: signal ?? AbortSignal.timeout(15000),
 
       headers: {
-        Accept: 'application/json',
+        Accept: csv ? 'text/csv' : 'application/json',
         Authorization: `Bearer ${token}`,
 
         ...(body
@@ -53,6 +57,7 @@ export async function adminRequest(
     let message = 'The request could not be completed.';
 
     if (response.status === 401) {
+      reportUnauthorized(token);
       message = 'Your session has expired. Please log in again.';
 
     } else if (response.status === 403) {
@@ -99,13 +104,22 @@ export async function adminRequest(
     throw error;
   }
 
+  if (csv) {
+    if (!response.headers.get('content-type')?.toLowerCase().startsWith('text/csv')) {
+      throw new Error('Expected a CSV download.');
+    }
+    return response.blob();
+  }
+
   // 4. Handle Successful Response
   if (response.status === 204) {
     return null;
   }
 
   try {
-    return await response.json();
+    const responseText = await response.text();
+    if (!responseText.trim() && method !== 'GET') return null;
+    return JSON.parse(responseText);
 
   } catch {
     throw new Error(

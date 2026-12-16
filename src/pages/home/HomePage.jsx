@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { adminRequest, requireList } from '../../api/adminRequest';
-import { Link } from 'react-router-dom';
+import { listMyConfiguredServices } from '../../api/servicePermissionsApi';
+import { Link, NavLink, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isAdmin } from '../../auth/access';
 import Icon from '../../components/Icon';
+import Modal from '../../components/Modal';
 import './home.css';
 
-// destination: where "Open ..." goes. null = not integrated yet.
 const serviceCards = [
   {
     name: 'Performance',
@@ -23,14 +25,16 @@ const serviceCards = [
   },
 ];
 
+const loadingServices = { loading: true, services: [], error: '' };
+
 export default function HomePage() {
 
 
-  const { user, token, logout } = useAuth();
+  const { user, token } = useAuth();
 
-  const [result, setResult] = useState({ loading: true,
-     services: [],
-     error: '' });
+  const [result, setResult] = useState(loadingServices);
+  const [configured, setConfigured] = useState(loadingServices);
+  const [selectedService, setSelectedService] = useState(null);
 
 
   const [attempt, setAttempt] = useState(0);
@@ -42,7 +46,6 @@ export default function HomePage() {
     
     
     async function loadServices() {
-      setResult({ loading: true, services: [], error: '' });
       try {
         const data = requireList(await adminRequest('services', token,
           { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }));
@@ -51,26 +54,49 @@ export default function HomePage() {
         if (!controller.signal.aborted) setResult({ loading: false, services: data, error: '' });
       } catch (failure) {
         if (controller.signal.aborted) return;
-        if (failure.status === 401) logout();
-        else setResult({ loading: false, services: [], error: failure.message });
+        if (failure.status !== 401) setResult({ loading: false, services: [], error: failure.message });
       }
     }
     loadServices();
+    listMyConfiguredServices(token, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
+      .then(services => {
+        if (!controller.signal.aborted) setConfigured({ loading: false, services, error: '' });
+      })
+      .catch(failure => {
+        if (controller.signal.aborted) return;
+        if (failure.status !== 401) setConfigured({ loading: false, services: [], error: failure.message });
+      });
     return () => controller.abort();
-  }, [token, logout, attempt]);
-  const services = serviceCards.filter(card => result.services.some(service => service.name === card.name));
+  }, [token, attempt]);
+  const services = [
+    ...serviceCards.filter(card => result.services.some(service => service.name === card.name)),
+    ...configured.services.map(service => ({ name: service.name, icon: 'building', description: 'Configured service' })),
+  ];
 
-  // Display Manager for employees with active direct reports.
-  const displayRole =
-    user.role === 'Admin'
-      ? 'Admin'
-      : user.isManager
-        ? 'Manager'
-        : 'Employee';
+  function retryServices() {
+    if (result.error) setResult(loadingServices);
+    if (configured.error) setConfigured(loadingServices);
+    setAttempt(value => value + 1);
+  }
+
+  const { displayRole } = useOutletContext();
 
   return (
     <>
-      {/* Welcome Section */}
+      <nav className="workspace-nav" aria-label="Main navigation">
+        <NavLink to="/"><Icon name="home" />Home</NavLink>
+        {services.filter(item => item.destination).map(item =>
+          <NavLink key={item.destination} to={item.destination}><Icon name={item.icon} />{item.name}</NavLink>
+        )}
+        {isAdmin(user) && <details>
+          <summary><Icon name="layers" />Administration<Icon name="down" size={18} /></summary>
+          <NavLink to="/admin/users"><Icon name="users" />User Management</NavLink>
+          <NavLink to="/admin/departments"><Icon name="building" />Department Management</NavLink>
+          <NavLink to="/admin/activity-logs"><Icon name="time" />Activity Log</NavLink>
+          <NavLink to="/admin/services"><Icon name="layers" />Admin Services</NavLink>
+          <NavLink to="/admin/administrators"><Icon name="employee" />Admin Management</NavLink>
+        </details>}
+      </nav>
       <section className="home-welcome">
         <div>
           <p className="home-eyebrow">
@@ -78,7 +104,7 @@ export default function HomePage() {
           </p>
 
           <h1>
-            Welcome back, {user.fullName}
+            Welcome back, {user.displayName || user.fullName.trim().split(/\s+/)[0]}
           </h1>
 
           <p className="muted-text">
@@ -91,16 +117,7 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div
-          className="home-art"
-          aria-hidden="true"
-        >
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
+
       </section>
 
       {/* Services Section */}
@@ -116,14 +133,16 @@ export default function HomePage() {
             </p>
           </div>
 
-          <span className="home-section-meta">
-            ONE WORKSPACE. MORE POSSIBILITY.
-          </span>
+
         </div>
 
         {result.loading && <p role="status">Loading services...</p>}
-        {result.error && <div className="admin-error" role="alert">{result.error} <button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>}
-        {!result.loading && !result.error && result.services.length === 0 && <p>No services available.</p>}
+        {configured.loading && !result.loading && <p role="status">Loading configured services...</p>}
+        {result.error && <div className="admin-error" role="alert">{result.error} <button className="btn btn-secondary" onClick={retryServices}>Try again</button></div>}
+        {configured.error && <div className="admin-error" role="alert">
+          Could not load configured services. {configured.error} <button className="btn btn-secondary" onClick={retryServices}>Try again</button>
+        </div>}
+        {!result.loading && !configured.loading && !result.error && !configured.error && services.length === 0 && <p>No services available.</p>}
         <div className="home-services">
           {services.map((service) => (
             <article
@@ -166,49 +185,21 @@ export default function HomePage() {
                   />
                 </Link>
               ) : (
-                <>
-                  <button
-                    className="btn btn-secondary home-service-action"
-                    disabled
-                    aria-describedby={`service-${service.icon}-status`}
-                  >
-                    Open {service.name}
-
-                    <Icon
-                      name="arrow"
-                      size={18}
-                    />
-                  </button>
-
-                  <small
-                    id={`service-${service.icon}-status`}
-                    className="muted-text"
-                  >
-                    This service will be available once integrated.
-                  </small>
-                </>
+                <button type="button" className="btn btn-secondary home-service-action"
+                  onClick={() => setSelectedService(service.name)}>
+                  View details
+                  <span className="home-service-sr"> for {service.name}</span>
+                  <Icon name="arrow" size={18} />
+                </button>
               )}
             </article>
           ))}
         </div>
       </section>
+      {selectedService && <Modal title={selectedService} onClose={() => setSelectedService(null)}>
+        <p>This service has been configured but is not available yet.</p>
+      </Modal>}
 
-      {/* Bottom Note */}
-      <aside className="home-note">
-        <span
-          className="home-note-dot"
-          aria-hidden="true"
-        />
-
-        <p>
-          Your workspace, connected.
-
-          <span className="muted-text">
-            {' '}
-            A shared starting point for every team member.
-          </span>
-        </p>
-      </aside>
     </>
   );
 }

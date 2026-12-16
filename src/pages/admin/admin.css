@@ -3,6 +3,8 @@
 .admin-heading h1 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.03em; }
 .admin-heading p:last-child { margin-bottom: 0; }
 .admin-heading > .btn { flex-shrink: 0; }
+.admin-heading-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.hub-modal:has(> .add-department-form) { max-width: 420px; }
 .admin-panel { padding: var(--space-5); }
 .admin-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-5); }
 .admin-panel-heading h2 { margin: 0; font-size: 17px; }
@@ -16,11 +18,8 @@
 .admin-panel tbody tr:hover { background: var(--bg); }
 .admin-row-actions { display: flex; gap: var(--space-3); align-items: center; }
 .admin-row-actions .btn { padding: 5px 10px; font-size: 12px; }
-.admin-deactivate { background: transparent; border: none; color: var(--danger); font: inherit; font-size: 12px; cursor: pointer; }
-.admin-deactivate:disabled { color: var(--text-muted); cursor: default; opacity: 0.55; }
 .admin-status { display: inline-block; padding: 4px 10px; border-radius: 20px; color: var(--text-muted); background: var(--bg); font-size: 11px; }
 .admin-status.is-active { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); }
-.admin-note { font-size: 12px; margin: var(--space-5) 0 0; }
 .admin-empty { text-align: center; padding: 48px var(--space-4); }
 .admin-success, .admin-error { padding: var(--space-4); border-radius: var(--radius-sm); margin-bottom: var(--space-5); }
 .admin-success { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--surface)); }
@@ -41,11 +40,19 @@
 .users-panel .admin-panel-heading h2 { font-size: 23px; }
 .users-panel .admin-search { width: min(100%, 340px); }
 .users-panel .admin-search .input { min-height: 50px; font-size: 16px; }
-.users-panel table { min-width: 1400px; font-size: 15px; }
-.users-panel th { font-size: 12px; white-space: nowrap; }
-.users-panel th, .users-panel td { padding: 20px 16px; vertical-align: middle; }
+.users-panel table { min-width: 680px; font-size: 14px; }
+.users-panel th { font-size: 12px; }
+.users-panel th, .users-panel td { padding: 14px 10px; vertical-align: middle; }
 .users-panel td { overflow-wrap: anywhere; }
-.users-panel .admin-row-actions { gap: 8px; white-space: nowrap; }
-.users-panel .admin-row-actions .btn, .users-panel .admin-deactivate { min-height: 44px; padding: 10px 12px; font-size: 14px; }
+.users-panel .admin-row-actions { flex-wrap: wrap; gap: 8px; }
+.users-panel .admin-row-actions .btn { min-height: 40px; padding: 8px 10px; font-size: 13px; }
+.users-panel .admin-row-actions .btn-danger {
+  background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--surface));
+  color: #a72d2d;
+}
+.users-panel .admin-row-actions .btn-danger:hover {
+  background: color-mix(in srgb, var(--danger) 15%, var(--surface));
+}
 .users-panel .admin-status { font-size: 13px; white-space: nowrap; }
 @media (max-width: 760px) { .users-panel { padding: 16px; } }
