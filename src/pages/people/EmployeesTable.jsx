@@ -82,12 +82,6 @@ function EmployeesTable({
     <div>
       <PeopleCharts rows={rows} showOrg={showOrg} />
       <div className="people-toolbar">
-        <input
-          className="people-search"
-          placeholder="Search by name or email"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
         <div className="people-tabs">
           {TABS.map((t) => (
             <button
@@ -100,6 +94,12 @@ function EmployeesTable({
             </button>
           ))}
         </div>
+        <input
+          className="people-search"
+          placeholder="Search by name or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       <div className="card people-card">

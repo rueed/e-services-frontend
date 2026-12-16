@@ -265,6 +265,7 @@ function TeamEvaluationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
+  const [search, setSearch] = useState(''); // filters the table by name or email
 
   // freeze the page behind the popup so it can't be scrolled while it's open
   useEffect(() => {
@@ -313,6 +314,10 @@ function TeamEvaluationsPage() {
     };
   });
 
+  const query = search.trim().toLowerCase();
+  const visibleRows = query
+    ? rows.filter((r) => `${r.member.fullName || ''} ${r.member.email || ''}`.toLowerCase().includes(query))
+    : rows;
   const opened = rows.find((r) => r.member.id === openId);
 
   // chart data: one bar per team member who has 3+ approved objectives
@@ -351,6 +356,29 @@ function TeamEvaluationsPage() {
         )}
       </div>
 
+      <div className="people-toolbar">
+
+        <span />
+
+        <input
+
+          className="people-search"
+
+          type="search"
+
+          placeholder="Search by name or email"
+
+          aria-label="Search team members"
+
+          value={search}
+
+          onChange={(e) => setSearch(e.target.value)}
+
+        />
+
+      </div>
+
+
       <div className="card people-card">
         <table className="people-table">
           <thead>
@@ -362,12 +390,12 @@ function TeamEvaluationsPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && (
+            {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={4} className="muted">No team members.</td>
+                <td colSpan={4} className="muted">{rows.length === 0 ? 'No team members.' : 'No matching employees.'}</td>
               </tr>
             )}
-            {rows.map((r) => (
+            {visibleRows.map((r) => (
               <tr key={r.member.id} onClick={() => setOpenId(r.member.id)}>
                 <td><strong>{r.member.fullName}</strong></td>
                 <td>{r.own.length}</td>
