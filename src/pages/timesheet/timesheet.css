@@ -1,8 +1,4 @@
-/* The original Timesheet workspace spans the available viewport width. */
-.hub-main:has(> .ts) {
-  max-width: none;
-  padding: 0;
-}
+/* Timesheet uses the same full-width page gutter as every other page (see components/directory.css). */
 
 /* Match the shared theme's secondary button inside Timesheet. */
 .ts .btn-secondary {
@@ -19,8 +15,8 @@
 
 /* ---------- layout helpers ---------- */
 .ts .page-wide {
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-6);
+  margin: 0;
+  padding: 0;
 }
 .ts .row {
   display: flex;
@@ -46,12 +42,12 @@
 .ts .ts-nav {
   display: flex;
   align-items: center;
-  min-height: 56px;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-6);
-  background: var(--surface);
-  border-bottom: 2px solid var(--border);
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 .ts .nav-brand {
   font-size: 20px;
@@ -59,19 +55,24 @@
   margin-right: var(--space-5);
 }
 .ts .nav-tab {
-  padding: 6px 14px;
-  border: 0;
+  padding: 8px 16px;
+  border: 1px solid transparent;
   background: none;
   font: inherit;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   color: var(--text-muted);
 }
-.ts .nav-tab.active {
+.ts .nav-tab:hover {
   background: var(--primary-soft);
-  color: var(--primary-hover);
-  font-weight: 600;
+  color: var(--primary);
+}
+.ts .nav-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
 }
 
 /* ---------- timesheet table ---------- */
@@ -416,7 +417,7 @@
 @media (max-width: 600px) {
   .ts .page-wide,
   .ts .ts-nav {
-    padding: var(--space-3);
+    padding: 0;
   }
   .ts .ts-history-filter {
     grid-template-columns: 1fr;

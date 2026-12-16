@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from "react";
 import DateFields, { dateRangeError } from "./DateFields";
 import { api } from "./timesheetApi";
@@ -276,12 +277,7 @@ export default function AddTask() {
 
   return (
     <section>
-      <h1>Add Task</h1>
-
-      <p className="muted-text">
-        Create a task under a project, pick it from the list, then assign it to
-        employees.
-      </p>
+      <PageHeader section="Timesheet" title="Add Task" description="Create a task under a project, pick it from the list, then assign it to employees." />
 
       {/* Error message */}
 

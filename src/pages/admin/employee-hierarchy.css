@@ -212,9 +212,11 @@
   margin-top: 12px;
   border: 1px solid #e1eaf6;
   border-radius: 16px;
-  background: radial-gradient(circle,#ccdbed 1px,transparent 1.2px) 0 0/22px 22px,
-    linear-gradient(125deg,#f1f6ff,#fcfdff 48%,#eefaf9);
+  background: radial-gradient(circle,#ccdbed 1px,transparent 1.2px) 0 0/22px 22px, #fff;
 }
+/* Keep the chart light even when the OS is in dark mode
+   (React Flow otherwise follows prefers-color-scheme and paints #141414). */
+.hierarchy-canvas .react-flow { color-scheme: light; }
 .hierarchy-canvas .react-flow__controls {
   opacity: 1; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 18px #15396b24;
 }

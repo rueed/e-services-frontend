@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import {
   getMyObjectives,
@@ -232,14 +233,13 @@ function ObjectivesPage() {
 
   return (
     <div className="objectives-page">
-      <div className="title-row">
-        <h1>{title}</h1>
+      <PageHeader section="Performance" title={title}>
         {!loading && editSlots === null && status && (
           <span className={`badge badge-${status}`}>
             {STATUS_LABELS[status] || status}
           </span>
         )}
-      </div>
+      </PageHeader>
 
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}

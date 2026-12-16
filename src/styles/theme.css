@@ -30,6 +30,7 @@
   --radius: 10px;
   --radius-sm: 6px;
   --shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+  --panel-shadow: 0 3px 9px #132c5018; /* soft panel shadow (Administration look) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -52,6 +53,12 @@ body {
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.5;
+}
+
+/* Browsers do not pass the page font down to form controls by default
+   (they fall back to Arial/system UI). Make every control use --font. */
+button, input, select, textarea, optgroup {
+  font-family: inherit;
 }
 
 h1, h2, h3 {

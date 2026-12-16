@@ -173,7 +173,7 @@ export default function EmployeeHierarchy({ employees, departments, switcher, on
         maxZoom={2}
         fitView
         fitViewOptions={fitOptions}
-        colorMode="light"
+        forceColorMode="light"
         ariaLabelConfig={{ 'controls.fitView.ariaLabel': 'Fit to View' }}
       >
         <Controls position="bottom-right" showInteractive={false} fitViewOptions={fitOptions} />

@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { Link } from 'react-router-dom';
 import { History } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -295,7 +296,7 @@ function TeamEvaluationsPage() {
   if (loading) {
     return (
       <div className="page team-eval-page">
-        <h1>Team Evaluations</h1>
+        <PageHeader section="Performance" title="Team Evaluations" />
         <p className="muted-text">Loading...</p>
       </div>
     );
@@ -326,8 +327,7 @@ function TeamEvaluationsPage() {
 
   return (
     <div className="page team-eval-page">
-      <h1>Team Evaluations</h1>
-      <p className="muted-text">Open an employee to review their objective ratings.</p>
+      <PageHeader section="Performance" title="Team Evaluations" description="Open an employee to review their objective ratings." />
 
       {error && <p className="error-text">{error}</p>}
 

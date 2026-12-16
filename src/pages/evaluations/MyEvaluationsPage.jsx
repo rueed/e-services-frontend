@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { getMyObjectives } from '../../api/objectivesApi';
 import {
@@ -51,7 +52,7 @@ function MyEvaluationsPage() {
   if (loading) {
     return (
       <div className="objectives-page">
-        <h1>Rate your objectives</h1>
+        <PageHeader section="Performance" title="Rate your objectives" />
         <p className="muted-text">Loading...</p>
       </div>
     );
@@ -60,7 +61,7 @@ function MyEvaluationsPage() {
   if (objectives.length < MIN_OBJECTIVES) {
     return (
       <div className="objectives-page">
-        <h1>Rate your objectives</h1>
+        <PageHeader section="Performance" title="Rate your objectives" />
         <p className="muted-text">
           You need at least {MIN_OBJECTIVES} approved objectives before you can rate them.
         </p>
@@ -170,8 +171,7 @@ function MyEvaluationsPage() {
 
   return (
     <div className="objectives-page">
-       <div className="title-row">
-        <h1>Rate your objectives</h1>
+       <PageHeader section="Performance" title="Rate your objectives">
         <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
         {selfAverage != null && (
           <span className="badge badge-info">Your avg: {selfAverage}</span>
@@ -182,7 +182,7 @@ function MyEvaluationsPage() {
         <Link to="/performance/history" className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
   <History size={16} /> View history
 </Link>
-      </div>
+      </PageHeader>
       {notRated.length > 0 && (
         <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them all together.</p>
       )}

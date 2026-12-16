@@ -75,7 +75,7 @@ export default function EmployeeWeek({ submission, employeeName, onBack }) {
   return (
     <section>
       <div className="row ts-wrap ts-heading">
-        <h1>
+        <h1 className="page-title">
           {employeeName} · Week of {weekLabel(weekStartDate)}
         </h1>
         {/* conditional runderring */}

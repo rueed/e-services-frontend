@@ -10,17 +10,17 @@
   font-size: 18px;
 }
 .workspace .hub-header { box-shadow: var(--lift); }
-.workspace .hub-header-inner { height: 80px; max-width: none; justify-content: flex-end; padding: 0 34px; }
-.workspace .hub-brand { position: fixed; top: 19px; left: 32px; z-index: 3; font-size: 25px; gap: 15px; color: white; }
+.workspace .hub-header-inner { justify-content: flex-end; }
+/* Brand sits over the fixed rail, vertically centred in the shared 72px header. */
+.workspace .hub-brand { position: fixed; top: 11px; left: 32px; z-index: 3; font-size: 25px; gap: 15px; color: white; }
 .workspace .brand-mark { width: 50px; flex: none; }
 .workspace .hub-header-actions { gap: 30px; }
-.workspace .hub-user { font-size: 18px; gap: 14px; }
 .workspace .hub-user small { color: var(--copy); }
-.workspace .hub-avatar { width: 50px; height: 50px; color: var(--blue); font-size: 21px; }
 .home-service-action.btn { color: var(--blue); border-color: #3161ff; font-weight: 650; border-radius: 10px; }
+/* Sidebar is pinned to the viewport: it never scrolls with the page. */
 .workspace-nav {
   position: fixed; inset: 0 auto 0 0; width: var(--rail); padding: 119px 14px 24px;
-  overflow: auto; z-index: 2; color: white; font-weight: 500;
+  overflow: auto; overscroll-behavior: contain; z-index: 2; color: white; font-weight: 500;
   background: url('./waves.svg') left bottom / 100% auto no-repeat, radial-gradient(ellipse at bottom left,#163369,transparent 48%), #112040;
 }
 .workspace-nav :is(a,summary) {
@@ -72,24 +72,28 @@
   .workspace .muted-text,.home-service-action { font-size: 17px; }
 }
 @media(max-width:1050px) {
+  .workspace { --rail: 232px; }
+  .workspace .hub-brand { font-size: 22px; gap: 12px; }
+  .workspace .hub-main { padding: 28px 22px 40px; }
+}
+@media(max-width:900px) {
+  .home-services { grid-template-columns: 1fr; }
+}
+/* Phones: no room for a side rail, so the nav becomes a top bar that
+   sticks to the top of the viewport instead of scrolling away. */
+@media(max-width:760px) {
   .workspace { padding-left: 0; }
-  .workspace .hub-brand { position: static; color: var(--ink); font-size: 20px; }
-  .workspace .hub-header-inner { justify-content: space-between; padding: 0 18px; }
+  .workspace .hub-brand { position: static; color: var(--ink); }
+  .workspace .hub-header-inner { justify-content: space-between; }
   .workspace .hub-main { padding: 0 18px 30px; }
-  .workspace-nav { position: static; display: flex; flex-wrap: wrap; width: auto; margin: 0 -18px 20px; padding: 8px; background: #112040; font-size: 15px; }
+  .workspace-nav { position: sticky; top: 0; display: flex; flex-wrap: wrap; width: auto; max-height: 45dvh; margin: 0 -18px 20px; padding: 8px; background: #112040; font-size: 15px; }
   .workspace-nav :is(a,summary),.workspace-nav details { padding: 0 9px; margin: 0; border: none; gap: 8px; height: 42px; width: auto; }
   .workspace-nav details { height: auto; }
   .workspace-nav details[open] { display: flex; flex-wrap: wrap; }
   .workspace-nav details a { display: inline-flex; }
-}
-@media(max-width:760px) {
   .workspace .hub-header-actions { gap: 8px; }
   .workspace .hub-brand { gap: 7px; font-size: 16px; }
   .workspace .brand-mark { width: 34px; }
-  .workspace .hub-user { font-size: 14px; gap: 6px; }
-  .workspace .hub-avatar { width: 32px; height: 32px; font-size: 16px; }
-  .workspace .hub-header-inner { gap: 4px; min-height: 66px; height: auto; padding-block: 10px; }
-  .home-services { grid-template-columns: 1fr; }
   .home-welcome { padding: 22px 20px 85px; background-size: auto 112px,cover; }
   .home-welcome > div { max-width: none; }
   .home-welcome h1 { font-size: 31px; }

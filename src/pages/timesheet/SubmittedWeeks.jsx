@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from "react";
 import { api } from "./timesheetApi";
 import {
@@ -156,11 +157,7 @@ export default function SubmittedWeeks() {
   // Display submitted weeks
   return (
     <section>
-      <h1>Employees Submitted Tasks</h1>
-
-      <p className="muted-text">
-        Submitted weeks are sent to the manager for review.
-      </p>
+      <PageHeader section="Timesheet" title="Employees Submitted Tasks" description="Submitted weeks are sent to the manager for review." />
 
       {/* Filters */}
 

@@ -33,7 +33,7 @@
 @media (max-width: 760px) { .admin-heading, .admin-panel-heading { align-items: flex-start; flex-direction: column; } .admin-panel { padding: var(--space-4); } .admin-search { width: 100%; } }
 
 /* Larger user management workspace, scoped to this page */
-.hub-main:has(> .users-panel) { max-width: 1320px; }
+/* Width comes from the shared full-width page layout (components/directory.css). */
 .hub-main:has(> .users-panel) > .admin-heading h1 { font-size: clamp(30px, 3vw, 38px); }
 .hub-main:has(> .users-panel) > .admin-heading .btn { min-height: 50px; padding: 12px 20px; }
 .users-panel { min-width: 0; padding: 32px; }

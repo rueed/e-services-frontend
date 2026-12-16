@@ -258,11 +258,11 @@
 /* Stronger border + shadow for the employees table card and the popup,
    scoped to this page only. */
 .people-card {
-  border: 1.5px solid #d1cbf5;
-  box-shadow: 0 4px 14px rgba(209, 203, 245, 0.3), 0 1px 3px rgba(209, 203, 245, 0.18);
+  border: 1px solid var(--border);
+  box-shadow: var(--panel-shadow);
 }
 
 .people-popup {
-  border: 1.5px solid #d1cbf5;
-  box-shadow: 0 8px 28px rgba(209, 203, 245, 0.35);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 28px #132b5024;
 }

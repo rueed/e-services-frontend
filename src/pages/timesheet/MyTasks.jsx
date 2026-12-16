@@ -498,7 +498,8 @@ useEffect(() => {
       <section className="ts-main">
         <div className="ts-heading ts-week-heading">
           <div>
-            <h1>My Tasks</h1>
+            <p className="page-eyebrow">Timesheet</p>
+            <h1 className="page-title">My Tasks</h1>
             <div className="muted-text">
               Week &nbsp;&nbsp;&nbsp;: {weekLabel(start)} <br></br>Today &nbsp;
               : {shortDate(today)}

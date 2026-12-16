@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { isAdmin } from '../../auth/access';
@@ -59,10 +60,7 @@ function DashboardPage() {
 
   return (
     <div className="page">
-      <div className="perf-hero">
-        <h1>Welcome back{name ? `, ${name}` : ''}</h1>
-        <p>{subtitle}</p>
-      </div>
+      <PageHeader section="Performance" title={`Welcome back${name ? `, ${name}` : ''}`} description={subtitle} />
 
       {canViewHr && <HrDashboard />}
 

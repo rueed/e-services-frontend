@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import EmployeesTable from '../people/EmployeesTable';
@@ -26,7 +27,7 @@ function EmployeesPage() {
 
   return (
     <div>
-      <h1>All employees</h1>
+      <PageHeader section="Performance" title="All employees" description="Objective status for every employee in the company." />
       {loading && <p className="muted">Loading...</p>}
       {error && <p className="error">{error}</p>}
       {!loading && (

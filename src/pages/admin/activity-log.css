@@ -1,17 +1,3 @@
-.activity-shell { background: linear-gradient(120deg,#f1f5fb,#f6f8fc); color: #0b1b39; }
-.activity-shell .hub-main { max-width: none; min-width: 0; padding: 13px 20px 22px 22px; }
-.activity-shell .hub-header-inner { height: 60px; }
-.activity-shell .hub-header { box-shadow: 0 2px 7px #0d26581a; }
-.activity-shell .directory-nav { background: linear-gradient(110deg,#062245,#061e40); }
-.activity-shell .directory-nav .active { background: linear-gradient(110deg,#21569a,#2b63a8); }
-.activity-shell .directory-nav .directory-brand { height: 66px; margin-bottom: 22px; font-size: 22px; }
-.activity-shell .directory-nav :is(a,summary):not(.directory-brand) { min-height: 40px; font-size: 15px; }
-.activity-shell .directory-nav details a:not(.directory-brand) { margin-left: 13px; font-size: 13px; padding-right: 3px; height: 37px; min-height: 37px; padding-left: 14px; gap: 11px; }
-@media(min-width:1001px) {
-  .activity-shell { padding-left: 218px; }
-  .activity-shell .directory-nav { width: 218px; }
-  .activity-shell .directory-nav .directory-brand { padding-left: 25px; }
-}
 .activity-log { --line: #dae2ee; --ink: #0b2046; --deep: #052e6f; font-size: 15px; }
 .log-heading,.log-records footer,.log-records nav,.log-input,.activity-log .btn,.log-person,.log-kind,.log-result,.log-time { display: flex; align-items: center; }
 .log-heading,.log-records footer { justify-content: space-between; gap: 14px; flex-wrap: wrap; }
@@ -90,7 +76,7 @@
   .log-scroll { max-height: max(340px,calc(100dvh - 480px)); }
 }
 @media(max-width:760px) {
-  .activity-shell .hub-main { padding: 15px 10px; }
+  .has-sidebar .hub-main { padding: 15px 10px; }
   .log-filters { grid-template-columns: 1fr 1fr; }
   .log-heading .btn { margin-top: 0; }
   .log-calendar { right: auto; left: 0; }

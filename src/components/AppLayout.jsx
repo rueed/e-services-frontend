@@ -19,6 +19,8 @@ export default function AppLayout() {
   const page = useMatch('/admin/:page')?.params.page;
   const directory = Boolean(page) && isAdmin(user);
   const home = useMatch('/');
+  // Home has its own sidebar (inside HomePage); every other page gets DirectoryNav.
+  const sidebar = !home;
   const displayRole = home && isAdmin(user) && !user.isManager ? ' Admin' : accountRoleLabel(user);
 
   useEffect(() => {
@@ -40,12 +42,12 @@ export default function AppLayout() {
   }
 
   return (
-    <div className={home ? 'hub-app workspace' : directory ? 'hub-app directory activity-shell' : 'hub-app'}>
-      {directory && <DirectoryNav />}
+    <div className={home ? 'hub-app workspace' : directory ? 'hub-app has-sidebar directory' : 'hub-app has-sidebar'}>
+      {sidebar && <DirectoryNav />}
       <header className="hub-header">
         <div className="hub-header-inner">
 
-          {!directory && <Link className="hub-brand" to="/">
+          {!sidebar && <Link className="hub-brand" to="/">
             {home ? <BrandMark /> : <span className="hub-brand-mark">E</span>}
             <span>E-Services<span className="hub-brand-light"></span></span>
           </Link>}
@@ -68,7 +70,7 @@ export default function AppLayout() {
             >
               <summary className="hub-user" ref={trigger}>
                 <span className="hub-avatar" aria-hidden="true">
-                  {user.fullName.trim().split(/\s+/).slice(0, home || directory ? 1 : 2).map(word => word[0]).join('')}
+                  {user.fullName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
                 </span>
                 <span>
                   <strong>{user.displayName || user.fullName}</strong>

@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { getTeamMembers } from '../../api/evaluationsApi'; // <- see the note below
 import {
@@ -47,7 +48,7 @@ function TeamPage() {
   }
   return (
     <div>
-      <h1>My team</h1>
+      <PageHeader section="Performance" title="My team" description="Review and approve the objectives your direct reports submitted." />
       {loading && <p className="muted">Loading...</p>}
       {error && <p className="error">{error}</p>}
       {!loading && (

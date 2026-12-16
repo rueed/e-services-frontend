@@ -1,3 +1,4 @@
+import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
 import { getMyHistory, getUserHistory } from '../../api/evaluationsApi';
@@ -112,7 +113,7 @@ function HistoryPage() {
 
   return (
     <div className="objectives-page">
-      <h1>{userId ? `${employeeName || 'Employee'}'s history` : 'Your history'}</h1>
+      <PageHeader section="Performance" title={userId ? `${employeeName || 'Employee'}'s history` : 'Your history'} description="Every change to objectives and evaluations, in order." />
 
       {loading && <p className="muted-text">Loading...</p>}
       {error && <p className="error-text">{error}</p>}

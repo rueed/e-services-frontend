@@ -40,7 +40,6 @@ function TimesheetWorkspace({ user }) {
   return (
     <div className="ts">
       <nav className="nav ts-nav">
-        <span className="nav-brand">Timesheet</span>
         {pages.map(({ name, path }) => (
           <button
             key={name}
@@ -50,14 +49,11 @@ function TimesheetWorkspace({ user }) {
             {name}
           </button>
         ))}
-      </nav>
-
-      <div className="row_History">
         <span className="spacer" />
         <button className="nav-tab" onClick={() => setShowHistory(true)}>
           <strong>History</strong>
         </button>
-      </div>
+      </nav>
 
       <div className="page-wide">
         <Outlet context={{ onUnsavedChange: setUnsaved }} />
