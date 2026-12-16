@@ -12,13 +12,15 @@ export default function DirectoryNav() {
   const { user, token } = useAuth();
   const { pathname } = useLocation();
   const [services, setServices] = useState([]);
+  const denied = pathname.startsWith('/admin/') && !isAdmin(user);
   useEffect(() => {
+    if (denied) return;
     const controller = new AbortController();
     adminRequest('services', token, { signal: controller.signal })
       .then(data => setServices(requireList(data).map(item => item.name)))
       .catch(() => setServices([]));
     return () => controller.abort();
-  }, [token]);
+  }, [token, denied]);
 
   return <nav className="directory-nav" aria-label="Main navigation">
     <Link className="directory-brand" to="/">

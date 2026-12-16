@@ -13,19 +13,28 @@ export function listenForUnauthorized(clearSession) {
   return () => unauthorized.removeEventListener('unauthorized', receive);
 }
 
-export function tokenExpiration(token) {
+function claims(token) {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const { exp } = JSON.parse(atob(payload));
-    const expiresAt = exp * 1000;
-    return typeof exp === 'number' && Number.isFinite(expiresAt) ? expiresAt : null;
+    return JSON.parse(atob(payload));
   } catch {
     return null;
   }
 }
 
+export function tokenSessionId(token) {
+  const id = claims(token)?.jti;
+  return typeof id === 'string' && id ? id : null;
+}
+
+export function tokenExpiration(token) {
+  const exp = claims(token)?.exp;
+  const expiresAt = exp * 1000;
+  return typeof exp === 'number' && Number.isFinite(expiresAt) ? expiresAt : null;
+}
+
 export function logoutApplies(session, message) {
-  return session.accountId === message.accountId && session.establishedAt <= message.completedAt;
+  return Boolean(session?.sessionId) && session.sessionId === message?.sessionId;
 }
 
 export function connectLogout(receive) {
@@ -38,13 +47,10 @@ export function connectLogout(receive) {
   }
 
   function handleMessage(message) {
-    if (typeof message?.accountId === 'string' && Number.isFinite(message.startedAt) &&
-        Number.isFinite(message.completedAt) && message.completedAt >= message.startedAt) {
-      if (lastMessage?.accountId === message.accountId && lastMessage.startedAt === message.startedAt &&
-          lastMessage.completedAt === message.completedAt) return;
-      lastMessage = message;
-      receive(message);
-    }
+    if (typeof message?.sessionId !== 'string' || !message.sessionId ||
+        lastMessage === message.sessionId) return;
+    lastMessage = message.sessionId;
+    receive(message);
   }
   function handleStorage(event) {
     if (event.key !== LOGOUT_KEY || !event.newValue) return;

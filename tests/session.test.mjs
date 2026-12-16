@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { adminRequest } from '../src/api/adminRequest.js';
 import { loginRequest, logoutRequest } from '../src/api/authApi.js';
-import { connectLogout, listenForUnauthorized, logoutApplies, tokenExpiration } from '../src/auth/session.js';
+import { connectLogout, listenForUnauthorized, logoutApplies, tokenExpiration, tokenSessionId } from '../src/auth/session.js';
 
 process.env.VITE_API_URL = 'https://example.test';
 const { apiRequest } = await import('../src/api/client.js');
@@ -56,17 +56,20 @@ test('expiration uses the server-issued JWT exp claim', () => {
   assert.equal(tokenExpiration('malformed-token'), null);
 });
 
-test('logout messages only apply to the same account and eligible sessions', () => {
-  const message = { accountId: '7', startedAt: 100, completedAt: 120 };
-  assert.equal(logoutApplies({ accountId: '7', establishedAt: 90 }, message), true);
-  assert.equal(logoutApplies({ accountId: '7', establishedAt: 110 }, message), true);
-  assert.equal(logoutApplies({ accountId: '7', establishedAt: 121 }, message), false);
-  assert.equal(logoutApplies({ accountId: '8', establishedAt: 90 }, message), false);
+test('logout targets the exact jti, including when one user has two sessions', () => {
+  const payload = Buffer.from(JSON.stringify({ jti: 'device-A' })).toString('base64url');
+  const sessionId = tokenSessionId(`header.${payload}.signature`);
+  assert.equal(sessionId, 'device-A');
+  const session = { accountId: '7', sessionId };
+  assert.ok(logoutApplies(session, { sessionId }));
+  assert.ok(!logoutApplies(session, { accountId: '7', sessionId: 'device-B' }));
+  assert.ok(!logoutApplies(session, { accountId: '7', completedAt: Date.now() }));
+  assert.ok(!logoutApplies({}, {}));
 });
 
 test('storage events deliver logout when BroadcastChannel is unavailable', t => {
   const windowTarget = new EventTarget();
-  const message = { accountId: '7', startedAt: 100, completedAt: 120 };
+  const message = { sessionId: 'device-A' };
   mockGlobal(t, 'window', windowTarget);
   mockGlobal(t, 'BroadcastChannel', undefined);
   mockGlobal(t, 'localStorage', {
@@ -90,7 +93,7 @@ test('storage events deliver logout when BroadcastChannel is unavailable', t => 
 test('BroadcastChannel delivers logout without local storage', { timeout: 2000 }, async t => {
   mockGlobal(t, 'window', new EventTarget());
   mockGlobal(t, 'localStorage', undefined);
-  const message = { accountId: '7', startedAt: 100, completedAt: 120 };
+  const message = { sessionId: 'device-A' };
   const sender = connectLogout(() => {});
   const { promise, resolve } = Promise.withResolvers();
   const receiver = connectLogout(resolve);

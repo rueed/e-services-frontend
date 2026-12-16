@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { INACTIVE_TAB_MESSAGE } from '../../auth/activeTab';
 import { useAuth } from '../../context/AuthContext';
 import SessionStatus from '../../components/SessionStatus';
 import BrandMark from '../../components/BrandMark';
@@ -53,9 +52,9 @@ function LoginSlide({ onOpen }) {
 }
 
 export default function LoginPage() {
-  const { user, loading, sessionError, login, tabInactive } = useAuth();
+  const { user, loading, sessionError, login } = useAuth();
   const { state } = useLocation();
-  const [open, setOpen] = useState(Boolean(tabInactive || state?.passwordCreated || state?.adminRoleRemoved));
+  const [open, setOpen] = useState(Boolean(state?.passwordCreated || state?.adminRoleRemoved));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -104,7 +103,6 @@ export default function LoginPage() {
         }}><Icon name="arrow" size={19} /> Back</button>
         <h2 id="login-title">Welcome back</h2>
         <p className="muted-text">Log in with your work account to continue.</p>
-        {tabInactive && <p role="status">{INACTIVE_TAB_MESSAGE}</p>}
         {state?.adminRoleRemoved === true && <p className="login-success" role="status">Your Admin role was removed. Log in again to continue.</p>}
         {state?.passwordCreated === true && <p className="login-success" role="status">Your password has been created. Log in with your email and new password.</p>}
         <form onSubmit={handleSubmit} aria-busy={submitting}>

@@ -146,3 +146,42 @@ test('all protected clients block requests as soon as another tab claims ownersh
   }
   assert.equal(fetchMock.mock.callCount(), 0);
 });
+
+test('displaced tabs cannot reclaim on focus, visibility, pageshow or another automatic claim', t => {
+  const browser = fakeBrowser(t);
+  let count = 0;
+  const displaced = openTab(t, { onDeactivate: () => count++ });
+  displaced.claim();
+  const winner = openTab(t);
+  winner.claim();
+  const action = new Event('submit', { cancelable: true });
+  document.dispatchEvent(action);
+  assert.equal(action.defaultPrevented, true);
+  browser.flush();
+  for (const type of ['focus', 'pageshow']) window.dispatchEvent(new Event(type));
+  document.dispatchEvent(new Event('visibilitychange'));
+  displaced.claim();
+  assert.equal(count, 1);
+  assert.ok(winner.isOwner());
+  winner.close();
+  assert.ok(!displaced.isOwner());
+  displaced.claim({ manual: true });
+  assert.ok(displaced.isOwner());
+});
+
+test('blocked refresh and restored documents respect a different saved owner', t => {
+  const browser = fakeBrowser(t);
+  const first = openTab(t);
+  first.claim();
+  window.sessionStorage = { getItem: () => 'displaced', setItem: () => assert.fail('unexpected claim') };
+  for (const type of ['reload', 'back_forward']) {
+    window.performance = { getEntriesByType: () => [{ type }] };
+    let blocked = false;
+    const tab = openTab(t, { onDeactivate: () => { blocked = true; } });
+    tab.claim();
+    browser.flush();
+    assert.ok(blocked);
+    assert.ok(first.isOwner());
+    tab.close();
+  }
+});

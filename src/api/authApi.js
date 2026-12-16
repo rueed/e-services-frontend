@@ -39,7 +39,7 @@ async function passwordSetupError(path, response) {
 }
 
 async function request(path, { token, body, signal, method = body ? 'POST' : 'GET' } = {}) {
-  if (token) assertActiveTab();
+  assertActiveTab();
   const baseUrl = (import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL)?.replace(/\/+$/, '');
   if (!baseUrl) throw new AuthApiError('The API address is not configured. Contact your administrator.');
   let response;
