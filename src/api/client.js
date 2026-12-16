@@ -3,11 +3,12 @@
 // so the token and the error handling are written once.
 //
 // The token is the one saved by AuthProvider after login (same key, same storage).
+import { reportUnauthorized, TOKEN_KEY } from '../auth/session.js';
+import { assertActiveTab } from '../auth/activeTab.js';
 
 const BASE_URL = (
   import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL
 )?.replace(/\/+$/, '');
-const TOKEN_KEY = 'performance-hub.access-token';
 
 function getToken() {
   try {
@@ -19,6 +20,7 @@ function getToken() {
 }
 
 export async function apiRequest(path, options = {}) {
+  assertActiveTab();
   if (!BASE_URL) {
     throw new Error('The API address is not configured. Check VITE_API_URL.');
   }
@@ -45,6 +47,7 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
+      reportUnauthorized(token);
       throw new Error('Your session has expired. Please log in again.');
     }
     if (response.status === 403) {

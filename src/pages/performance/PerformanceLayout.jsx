@@ -1,11 +1,12 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isAdmin } from '../../auth/access';
 import './performance.css';
 import './performance-theme.css';
 
 // Wraps every Performance page with a small menu.
 // Manager links show for users with direct reports (user.isManager).
-// HR links show for the Admin role.
+// Admins also see the company-wide employee view.
 //
 // NOTE: the Evaluation feature (My Evaluations / Team Evaluations) is paused
 // for this phase. The pages and components still exist — just not linked here.
@@ -27,7 +28,7 @@ export default function PerformanceLayout() {
           </>
         )}
 
-        {['Admin', 'SuperAdmin'].includes(user.role) && (
+        {isAdmin(user) && (
           <>
             <span className="perf-nav-divider" aria-hidden="true" />
             <NavLink to="/performance/employees">All employees</NavLink>

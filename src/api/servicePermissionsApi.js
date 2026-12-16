@@ -32,3 +32,18 @@ export function getServicePermissions(token, employeeCode, signal) {
 export function updateServicePermission(token, employeeCode, service, isAllowed) {
   return adminRequest(path(employeeCode), token, { method: 'PUT', body: { service, isAllowed } });
 }
+
+export async function listServiceAvailability(token, signal) {
+  const data = await adminRequest('admin/services', token, { signal });
+  const services = requireList(data?.services);
+  if (!services.every(item => typeof item?.name === 'string' && item.name.trim() && typeof item.isEnabled === 'boolean')) {
+    throw new Error('The server returned invalid service statuses.');
+  }
+  return services;
+}
+
+export function updateServiceAvailability(token, serviceName, isEnabled) {
+  return adminRequest('admin/services/availability', token, {
+    method: 'PUT', body: { serviceName, isEnabled },
+  });
+}

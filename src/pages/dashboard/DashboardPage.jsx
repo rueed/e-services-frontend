@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isAdmin } from '../../auth/access';
 import EmployeeDashboard from './EmployeeDashboard';
 import ManagerDashboard from './ManagerDashboard';
 import HrDashboard from './HrDashboard';
@@ -8,10 +9,10 @@ import HrDashboard from './HrDashboard';
 // Employee: my objectives. Manager: my team + my objectives. HR (Admin): the whole company.
 function DashboardPage() {
   const { user } = useAuth();
-  const isAdmin = ['Admin', 'SuperAdmin'].includes(user.role);
+  const canViewHr = isAdmin(user);
   const name = user.fullName || user.name || user.email || '';
 
-  const subtitle = isAdmin
+  const subtitle = canViewHr
     ? 'Company overview: who set objectives and what is waiting for approval.'
     : user.isManager
       ? 'Your team and your own objectives.'
@@ -23,7 +24,7 @@ function DashboardPage() {
       text: 'Create, send and follow your objectives.',
       to: '/performance/objectives',
       icon: '✎',
-      show: !isAdmin,
+      show: !canViewHr || user.isManager,
     },
     // Evaluation is paused for this phase:
     // {
@@ -31,7 +32,7 @@ function DashboardPage() {
     //   text: 'Write about your work and read your manager feedback.',
     //   to: '/performance/evaluations',
     //   icon: '★',
-    //   show: !isAdmin,
+    //   show: !canViewHr,
     // },
     {
       title: 'My team',
@@ -52,7 +53,7 @@ function DashboardPage() {
       text: 'See every employee and the status of their objectives (read only).',
       to: '/performance/employees',
       icon: '▦',
-      show: isAdmin,
+      show: canViewHr,
     },
   ].filter((card) => card.show);
 
@@ -63,9 +64,9 @@ function DashboardPage() {
         <p>{subtitle}</p>
       </div>
 
-      {isAdmin && <HrDashboard />}
+      {canViewHr && <HrDashboard />}
 
-      {!isAdmin && user.isManager && (
+      {user.isManager && (
         <>
           <h2 className="dash-subtitle">My team</h2>
           <ManagerDashboard />
@@ -73,7 +74,7 @@ function DashboardPage() {
         </>
       )}
 
-      {!isAdmin && <EmployeeDashboard />}
+      {(!canViewHr || user.isManager) && <EmployeeDashboard />}
 
       <h2 className="perf-section-title">Quick actions</h2>
       <section className="perf-cards">

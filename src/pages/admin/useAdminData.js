@@ -4,15 +4,14 @@ import { listDepartments } from '../../api/departmentsApi';
 import { listUsers } from '../../api/usersApi';
 
 export default function useAdminData(withUsers = false) {
-  const { token, logout } = useAuth();
+  const { token } = useAuth();
   const [data, setData] = useState({ users: [], departments: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const handleError = useCallback(failure => {
-    if (failure.status === 401) logout();
-    else setError(failure.message);
-  }, [logout]);
+    if (failure.status !== 401) setError(failure.message);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {

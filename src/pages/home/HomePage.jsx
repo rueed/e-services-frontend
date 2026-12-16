@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { adminRequest, requireList } from '../../api/adminRequest';
 import { listMyConfiguredServices } from '../../api/servicePermissionsApi';
-import { Link } from 'react-router-dom';
+import { Link, NavLink, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isAdmin } from '../../auth/access';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import './home.css';
@@ -29,7 +30,7 @@ const loadingServices = { loading: true, services: [], error: '' };
 export default function HomePage() {
 
 
-  const { user, token, logout } = useAuth();
+  const { user, token } = useAuth();
 
   const [result, setResult] = useState(loadingServices);
   const [configured, setConfigured] = useState(loadingServices);
@@ -53,8 +54,7 @@ export default function HomePage() {
         if (!controller.signal.aborted) setResult({ loading: false, services: data, error: '' });
       } catch (failure) {
         if (controller.signal.aborted) return;
-        if (failure.status === 401) logout();
-        else setResult({ loading: false, services: [], error: failure.message });
+        if (failure.status !== 401) setResult({ loading: false, services: [], error: failure.message });
       }
     }
     loadServices();
@@ -64,11 +64,10 @@ export default function HomePage() {
       })
       .catch(failure => {
         if (controller.signal.aborted) return;
-        if (failure.status === 401) logout();
-        else setConfigured({ loading: false, services: [], error: failure.message });
+        if (failure.status !== 401) setConfigured({ loading: false, services: [], error: failure.message });
       });
     return () => controller.abort();
-  }, [token, logout, attempt]);
+  }, [token, attempt]);
   const services = [
     ...serviceCards.filter(card => result.services.some(service => service.name === card.name)),
     ...configured.services.map(service => ({ name: service.name, icon: 'building', description: 'Configured service' })),
@@ -80,17 +79,24 @@ export default function HomePage() {
     setAttempt(value => value + 1);
   }
 
-  // Display Manager for employees with active direct reports.
-  const displayRole =
-    user.role === 'SuperAdmin' ? 'Super Admin' : user.role === 'ServicesAdmin' ? 'Services Admin' : user.role === 'Admin'
-      ? 'Admin'
-      : user.isManager
-        ? 'Manager'
-        : 'Employee';
+  const { displayRole } = useOutletContext();
 
   return (
     <>
-      {/* Welcome Section */}
+      <nav className="workspace-nav" aria-label="Main navigation">
+        <NavLink to="/"><Icon name="home" />Home</NavLink>
+        {services.filter(item => item.destination).map(item =>
+          <NavLink key={item.destination} to={item.destination}><Icon name={item.icon} />{item.name}</NavLink>
+        )}
+        {isAdmin(user) && <details>
+          <summary><Icon name="layers" />Administration<Icon name="down" size={18} /></summary>
+          <NavLink to="/admin/users"><Icon name="users" />User Management</NavLink>
+          <NavLink to="/admin/departments"><Icon name="building" />Department Management</NavLink>
+          <NavLink to="/admin/activity-logs"><Icon name="time" />Activity Log</NavLink>
+          <NavLink to="/admin/services"><Icon name="layers" />Admin Services</NavLink>
+          <NavLink to="/admin/administrators"><Icon name="employee" />Admin Management</NavLink>
+        </details>}
+      </nav>
       <section className="home-welcome">
         <div>
           <p className="home-eyebrow">
@@ -98,7 +104,7 @@ export default function HomePage() {
           </p>
 
           <h1>
-            Welcome back, {user.fullName}
+            Welcome back, {user.displayName || user.fullName.trim().split(/\s+/)[0]}
           </h1>
 
           <p className="muted-text">
@@ -111,16 +117,7 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div
-          className="home-art"
-          aria-hidden="true"
-        >
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
+
       </section>
 
       {/* Services Section */}
@@ -136,9 +133,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <span className="home-section-meta">
-            ONE WORKSPACE. MORE POSSIBILITY.
-          </span>
+
         </div>
 
         {result.loading && <p role="status">Loading services...</p>}
@@ -205,22 +200,6 @@ export default function HomePage() {
         <p>This service has been configured but is not available yet.</p>
       </Modal>}
 
-      {/* Bottom Note */}
-      <aside className="home-note">
-        <span
-          className="home-note-dot"
-          aria-hidden="true"
-        />
-
-        <p>
-          Your workspace, connected.
-
-          <span className="muted-text">
-            {' '}
-            A shared starting point for every team member.
-          </span>
-        </p>
-      </aside>
     </>
   );
 }
