@@ -47,7 +47,8 @@ export default function ManagerDashboard() {
         ]);
         setMembers(membersData);
         setObjectives(objectivesData.filter((o) => o.status !== 'Draft'));
-        setEvaluations(evaluationsData);
+        // only my current team: I may have evaluated people who left it
+        setEvaluations(evaluationsData.filter((e) => membersData.some((m) => m.id === e.userId)));
       } catch (err) {
         setError(err.message);
       } finally {
