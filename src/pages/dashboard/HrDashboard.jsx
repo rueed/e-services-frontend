@@ -82,7 +82,7 @@ export default function HrDashboard() {
 
   const approvedObjectives = objectives.filter((o) => o.status === 'Approved').length;
   const evaluable = rows.filter((r) => r.evalStatus);
-  const evaluationsDone = evaluable.filter((r) => r.evalStatus === 'Approved').length;
+  const evaluationsDone = evaluable.filter((r) => ['Approved', 'Re-evaluated'].includes(r.evalStatus)).length;
   const evalStatusData = countEvalStatus(evaluable.map((r) => r.evalStatus));
 
   // submission rate per department, lowest first so the ones behind stand out

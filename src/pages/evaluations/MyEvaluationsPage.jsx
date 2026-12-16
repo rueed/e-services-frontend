@@ -145,6 +145,8 @@ function MyEvaluationsPage() {
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
+      // some ratings may have been saved: reload so a retry only sends the rest
+      await load();
     } finally {
       setSending(false);
     }

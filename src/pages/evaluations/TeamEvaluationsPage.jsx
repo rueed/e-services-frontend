@@ -116,10 +116,16 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     }
   }
 
+  // start from the current ratings, so every objective has one and the whole batch is sent
+  function startReEvaluation() {
+    setPicks(Object.fromEntries(pending.map((o) => [o.id, o.managerRating ?? o.selfRating])));
+    setNote(null);
+    setReEvaluating(true);
+  }
+
   async function handleSendReEvaluation() {
-    const toSend = pending.filter((o) => picks[o.id] != null);
-    if (toSend.length === 0) {
-      setNote({ text: 'Pick a rating for at least one objective.', isError: true });
+    if (changedCount === 0) {
+      setNote({ text: 'Change at least one rating, or cancel and approve them as they are.', isError: true });
       return;
     }
     const comment = reEvalComment.trim();
@@ -130,7 +136,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     setSaving(true);
     setNote(null);
     try {
-      await Promise.all(toSend.map((o) => reviewObjectiveRating(o.id, picks[o.id], comment)));
+      await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, picks[o.id], comment)));
       setPicks({});
       setReEvalComment('');
       setReEvaluating(false);
@@ -218,7 +224,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
             <strong>Your decision</strong>
             <span className="muted">
               {reEvaluating
-                ? `Pick a new rating for the objectives you disagree with (${changedCount} changed so far), then explain why.`
+                ? `Change the ratings you disagree with (${changedCount} different from the employee's), then explain why. All of them are sent together.`
                 : 'Approve the employee\'s ratings as they are, or re-evaluate them. It applies to all of them together.'}
             </span>
           </p>
@@ -232,7 +238,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
                 className="btn-secondary"
                 type="button"
                 disabled={saving}
-                onClick={() => setReEvaluating(true)}
+                onClick={startReEvaluation}
               >
                 <RefreshCw size={15} /> Re-evaluate
               </button>

@@ -49,7 +49,7 @@ export function submitDrafts(ids) {
   export function rejectTeamMember(userId, reason) {
   return apiRequest(`/api/objectives/team/${userId}/reject`, {
     method: 'POST',
-    reason: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason }),
   });
 }
 export function resubmitRejected() {

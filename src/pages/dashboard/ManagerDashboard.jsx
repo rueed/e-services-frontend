@@ -88,7 +88,7 @@ export default function ManagerDashboard() {
       : (evaluations.reduce((sum, e) => sum + e.score, 0) / evaluations.length).toFixed(1);
 
   const evaluable = rows.filter((r) => r.evalStatus);
-  const evaluationsDone = evaluable.filter((r) => r.evalStatus === 'Approved').length;
+  const evaluationsDone = evaluable.filter((r) => ['Approved', 'Re-evaluated'].includes(r.evalStatus)).length;
   const evalStatusData = countEvalStatus(evaluable.map((r) => r.evalStatus));
   const notSubmittedPeople = rows.filter((r) => r.status === 'NotSubmitted').length;
 
@@ -120,7 +120,7 @@ export default function ManagerDashboard() {
         <KpiCard label="Ratings to review" value={pendingReviewPeople} icon={<PenLine size={20} />} tone="primary"
           hint="employees waiting for your review" />
         <KpiCard label="Average team score" value={averageScore} icon={<Star size={20} />} tone="success"
-          hint={evaluations.length > 0 ? `out of 5 · ${evaluations.length} evaluation(s)` : 'no evaluations yet'} />
+          hint={evaluations.length > 0 ? `out of 100 · ${evaluations.length} evaluation(s)` : 'no evaluations yet'} />
       </div>
 
       <div className="dash-grid">
