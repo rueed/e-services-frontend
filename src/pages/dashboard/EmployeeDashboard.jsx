@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getMyObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
+import PageSkeleton from '../../components/feedback/Skeleton';
 import { PanelHead, ProgressRow } from './DashParts';
 import { byStatus } from './dashboardData';
 
@@ -43,7 +44,7 @@ export default function EmployeeDashboard() {
     load();
   }, []);
 
-  if (loading) return <p className="muted-text">Loading...</p>;
+  if (loading) return <PageSkeleton cards={4} panels={2} />;
   if (error) return <p className="error-text">{error}</p>;
 
   const approved = objectives.filter((o) => o.status === 'Approved');

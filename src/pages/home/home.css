@@ -72,8 +72,6 @@
   .workspace .muted-text,.home-service-action { font-size: 17px; }
 }
 @media(max-width:1050px) {
-  .workspace { --rail: 232px; }
-  .workspace .hub-brand { font-size: 22px; gap: 12px; }
   .workspace .hub-main { padding: 28px 22px 40px; }
 }
 @media(max-width:900px) {
@@ -98,4 +96,36 @@
   .home-welcome > div { max-width: none; }
   .home-welcome h1 { font-size: 31px; }
   .home-section-heading h2,.home-service h3 { font-size: 26px; }
+}
+
+/* ---- Compact Home (desktop): everything about 25% smaller ---- */
+@media (min-width: 761px) {
+  /* The rail is identical to the sidebar on every other page (directory.css):
+     same 218px width, same logo spot, same divider, same item size. */
+  .workspace { --rail: 218px; font-size: 15px; }
+  .workspace .hub-brand { top: 16px; left: 25px; font-size: 22px; font-weight: 700; gap: 11px; }
+  .workspace .brand-mark { width: 40px; }
+  .workspace-nav { padding: 87px 10px 30px 12px; }
+  .workspace-nav::before { content: ''; position: absolute; top: 72px; left: 0; right: 0; border-top: 1px solid #ffffff59; }
+  .workspace-nav :is(a,summary) { height: 40px; gap: 14px; padding: 0 13px; margin: 7px 0; font-size: 15px; font-weight: 550; border-radius: 9px; }
+  .workspace-nav svg { width: 22px; height: 22px; }
+  .workspace-nav details a { min-height: 37px; font-size: 13px; }
+
+  .workspace .hub-main { padding: 26px 28px 36px; }
+  .home-welcome { padding: 24px 30px; min-height: 190px; border-radius: 16px; margin-bottom: 26px; }
+  .home-eyebrow, .home-role { font-size: 13px; }
+  .home-welcome h1 { margin: 10px 0 8px; font-size: clamp(26px, 2.2vw, 34px); }
+  .workspace .muted-text { font-size: 15px; }
+  .home-role { padding: 4px 12px; margin-top: 14px; }
+
+  .home-section-heading { margin-bottom: 18px; }
+  .home-section-heading h2 { font-size: 24px; margin-bottom: 2px; }
+  .home-services { gap: 22px; }
+  .home-service { min-height: 220px; padding: 18px 26px 24px; border-radius: 16px; }
+  .home-service-icon { width: 56px; height: 56px; border-radius: 12px; }
+  .home-service-icon svg { width: 32px; height: 32px; }
+  .home-service h3 { font-size: 22px; margin: 10px 0 4px; }
+  .home-service .muted-text { font-size: 15px; margin-bottom: 16px; }
+  .home-service-action { min-height: 42px; padding-inline: 18px; font-size: 15px; }
+  .home-service-action svg { width: 20px; height: 20px; }
 }

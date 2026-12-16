@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import EmployeesTable from '../people/EmployeesTable';
 import KpiCard from '../performance/KpiCard';
+import PageSkeleton from '../../components/feedback/Skeleton';
 import { personStatus } from '../dashboard/dashboardData';
 import { Users, Building2, Send, Clock, CheckCircle2 } from 'lucide-react';
 
@@ -45,7 +46,7 @@ function EmployeesPage() {
   return (
     <div>
       <PageHeader section="Performance" title="All employees" description="Objective status for every employee in the company." />
-      {loading && <p className="muted">Loading...</p>}
+      {loading && <PageSkeleton cards={5} panels={1} />}
       {error && <p className="error">{error}</p>}
       {!loading && employees.length > 0 && (
         <div className="kpi-grid">

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { getMyHistory, getUserHistory } from '../../api/evaluationsApi';
 import './evaluations.css';
+import { LineSkeleton } from '../../components/feedback/Skeleton';
 
 const OBJECTIVE_ACTIONS = ['Created', 'Submitted', 'Approved', 'Rejected'];
 const EVAL_ACTIONS = ['SelfRated', 'ManagerApproved', 'ManagerReEvaluated', 'EmployeeSignedOff', 'EmployeeRequestedReview'];
@@ -129,9 +130,10 @@ export function HistoryDrawer({ userId, employeeName, onClose }) {
   }, [userId]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    // capture + stop: Esc closes only the drawer, not the popup that opened it
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
   // freeze the page behind the drawer while it's open
@@ -190,7 +192,7 @@ export function HistoryDrawer({ userId, employeeName, onClose }) {
           </button>
         </div>
 
-        {loading && <p className="muted-text">Loading...</p>}
+        {loading && <LineSkeleton lines={5} />}
         {error && <p className="error-text">{error}</p>}
 
         {!loading && !error && (

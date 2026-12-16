@@ -1,3 +1,4 @@
+import { evaluationStatus } from '../evaluations/evaluationStatus';
 import HistoryButton from '../evaluations/HistoryDrawer';
 import { useState } from 'react';
 import { personStatus, personStatusName } from '../dashboard/dashboardData';
@@ -8,25 +9,7 @@ import { durationText, formatDate, toDateInput } from '../objectives/objectiveRu
 import { CalendarDays, Clock, Check, X, AlertCircle } from 'lucide-react';
 
 
-const MIN_OBJECTIVES = 3;
 
-// Combined evaluation status for one employee's objectives, same logic as
-// the Team Evaluations page: only meaningful once they have 3+ approved objectives.
-function evaluationStatus(objectives) {
-  const approved = objectives.filter((o) => o.status === 'Approved');
-  if (approved.length < MIN_OBJECTIVES) return null;
-
-  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
-  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
-  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
-
-  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
-  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
-  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Approved', cls: 'badge-success' };
-}
 
 // The details of one employee, shown under their row when the row is clicked.
 // The status is shown once, next to the name.

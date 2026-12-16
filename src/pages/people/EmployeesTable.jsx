@@ -1,3 +1,4 @@
+import { evaluationStatus } from '../evaluations/evaluationStatus';
 import HistoryButton from '../evaluations/HistoryDrawer';
 import { useState,useEffect } from 'react';
 import EmployeeDetails from './EmployeeDetails';
@@ -12,7 +13,6 @@ import { downloadCsv } from '../../utils/exportCsv';
 // the tabs above the table: All + one tab per status
 const TABS = [{ key: 'All', name: 'All' }, ...PERSON_STATUSES];
 
-const MIN_OBJECTIVES = 3;
 
 // downloads the rows that are shown in the table as a .csv file (opens in Excel)
 // HR gets the department and manager columns too
@@ -33,23 +33,6 @@ const SORTS = {
   pending: (a, b) => b.pending - a.pending,
   objectives: (a, b) => b.list.length - a.list.length,
 };
-// Combined evaluation status for one employee's objectives, same logic as
-// the Team Evaluations page: only meaningful once they have 3+ approved objectives.
-function evaluationStatus(objectives) {
-  const approved = objectives.filter((o) => o.status === 'Approved');
-  if (approved.length < MIN_OBJECTIVES) return null;
-
-  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
-  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
-  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
-
-  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
-  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
-  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Approved', cls: 'badge-success' };
-}
 
 // Table of employees with a search box and status tabs.
 // Clicking a row opens their objectives in a popup.
@@ -76,6 +59,14 @@ function EmployeesTable({
   useEffect(() => {
     document.body.style.overflow = openId != null ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
+  }, [openId]);
+
+  // Esc closes the popup
+  useEffect(() => {
+    if (openId == null) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpenId(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [openId]);
 
   // one row per employee, with their objectives and their single status

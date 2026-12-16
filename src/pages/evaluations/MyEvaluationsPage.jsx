@@ -12,6 +12,8 @@ import ObjectiveEvaluation from './ObjectiveEvaluation';
 import { EvaluationSteps, RatingDifference, RatingGuide } from './EvaluationParts';
 import { ratingLabel } from '../../components/ratingScale';
 import { Send } from 'lucide-react';
+import PageSkeleton from '../../components/feedback/Skeleton';
+import { useToast } from '../../components/feedback/toastContext';
 import './evaluations.css';
 import '../objectives/objectives.css';
 
@@ -33,6 +35,7 @@ function MyEvaluationsPage() {
   const [asking, setAsking] = useState(false); // "Ask for review" message box open
   const [reviewMessage, setReviewMessage] = useState('');
   const [responding, setResponding] = useState(false); // sign-off/ask-for-review in flight
+  const toast = useToast();
 
   async function load() {
     try {
@@ -55,7 +58,7 @@ function MyEvaluationsPage() {
     return (
       <div className="objectives-page">
         <PageHeader section="Performance" title="Rate your objectives" />
-        <p className="muted-text">Loading...</p>
+        <PageSkeleton cards={0} panels={1} />
       </div>
     );
   }
@@ -138,7 +141,7 @@ function MyEvaluationsPage() {
     try {
       await Promise.all(notRated.map((o) => saveSelfEvaluation(o.id, picks[o.id])));
       setPicks({});
-      setNote({ text: 'Saved.', isError: false });
+      toast('Your ratings were sent to your manager.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -153,7 +156,7 @@ function MyEvaluationsPage() {
     setNote(null);
     try {
       await Promise.all(awaitingMyResponse.map((o) => signOffObjectiveRating(o.id)));
-      setNote({ text: 'Signed off.', isError: false });
+      toast('Signed off. Your evaluation is complete.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -175,7 +178,7 @@ function MyEvaluationsPage() {
       await Promise.all(awaitingMyResponse.map((o) => requestReviewObjectiveRating(o.id, message)));
       setReviewMessage('');
       setAsking(false);
-      setNote({ text: 'Sent back to your manager.', isError: false });
+      toast('Sent back to your manager for another look.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });

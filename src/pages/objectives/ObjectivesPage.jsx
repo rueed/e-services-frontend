@@ -12,6 +12,8 @@ import ObjectivesList from './ObjectivesList';
 import { ApprovalTracker, ConfirmDialog, WritingGuide } from './ObjectivesParts';
 import { AlertCircle, Plus, Save, Send, FileDown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PageSkeleton from '../../components/feedback/Skeleton';
+import { useToast } from '../../components/feedback/toastContext';
 import { exportObjectivesPdf } from '../../utils/exportPdf';
 import { ratingLabel } from '../../components/ratingScale';
 import {
@@ -52,6 +54,23 @@ function buildSlots(objectives) {
   return slots;
 }
 
+// ---- unsaved typing is kept in this browser (per user) until it is submitted ----
+function readUnsaved(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || null;
+  } catch {
+    return null;
+  }
+}
+function writeUnsaved(key, value) {
+  try {
+    if (value) localStorage.setItem(key, JSON.stringify(value));
+    else localStorage.removeItem(key);
+  } catch {
+    // storage can be blocked (private window) — then we simply don't keep it
+  }
+}
+
 // One status for the whole set (the objectives are decided together)
 function overallStatus(objectives) {
   const submitted = objectives.filter((o) => o.status !== 'Draft');
@@ -64,6 +83,8 @@ function overallStatus(objectives) {
 
 function ObjectivesPage() {
   const { user } = useAuth();
+  const toast = useToast();
+  const unsavedKey = `objectives-unsaved:${user?.id ?? user?.email ?? 'me'}`;
   const [objectives, setObjectives] = useState([]);
   const [slots, setSlots] = useState([]);
   const [editSlots, setEditSlots] = useState(null); // not null = editing the rejected objectives
@@ -83,7 +104,24 @@ function ObjectivesPage() {
     try {
       const list = await getMyObjectives();
       setObjectives(list);
-      setSlots(buildSlots(list));
+      const saved = readUnsaved(unsavedKey);
+      const draftIds = list.filter((o) => o.status === 'Draft').map((o) => o.id);
+      const rejectedIds = list.filter((o) => o.status === 'Rejected').map((o) => o.id);
+      const submitted = list.some((o) => o.status !== 'Draft');
+
+      // not submitted yet: bring back what was typed last time
+      // (a card whose saved draft no longer exists becomes a new card)
+      if (!submitted && saved?.slots?.length) {
+        setSlots(saved.slots.map((slot) => (slot.id && !draftIds.includes(slot.id) ? { ...slot, id: null } : slot)));
+      } else {
+        setSlots(buildSlots(list));
+      }
+
+      // was in the middle of editing the rejected objectives: open the editor again
+      const savedEdit = saved?.editSlots;
+      if (savedEdit?.length && rejectedIds.length > 0 && savedEdit.every((slot) => rejectedIds.includes(slot.id))) {
+        setEditSlots(savedEdit);
+      }
       setError('');
     } catch (err) {
       setError(err.message || 'Could not load your objectives.');
@@ -92,9 +130,18 @@ function ObjectivesPage() {
     }
   }
 
+  // keep every change in this browser, so leaving the page doesn't lose it
+  useEffect(() => {
+    if (loading) return;
+    const typedSomething = slots.some((slot) => !isBlank(slot));
+    writeUnsaved(unsavedKey, typedSomething || editSlots ? { slots: typedSomething ? slots : [], editSlots } : null);
+  }, [slots, editSlots, loading, unsavedKey]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    // load once when the page opens (the user doesn't change while it is open)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function changeSlot(index, value) {
@@ -157,7 +204,7 @@ function ObjectivesPage() {
           next[i] = { ...slot, id: created.id };
         }
       }
-      setNotice('Draft saved. You can come back and finish it later.');
+      toast('Draft saved. You can come back and finish it later.');
     } catch (err) {
       setError(err.message || 'Could not save the draft.');
     } finally {
@@ -198,6 +245,8 @@ function ObjectivesPage() {
         }
       }
       await submitDrafts(ids);
+      writeUnsaved(unsavedKey, null);
+      toast('Objectives sent to your manager.');
       await load();
     } catch (err) {
       setSlots(next);
@@ -239,7 +288,9 @@ function ObjectivesPage() {
         await updateObjective(slot.id, toPayload(slot));
       }
       await resubmitRejected();
+      writeUnsaved(unsavedKey, null);
       setEditSlots(null);
+      toast('Objectives sent to your manager again.');
       await load();
     } catch (err) {
       setError(err.message || 'Could not resubmit your objectives.');
@@ -294,7 +345,7 @@ function ObjectivesPage() {
 
       {error && <p className="error">{error}</p>}
       {notice && <p className="notice">{notice}</p>}
-      {loading && <p className="muted">Loading...</p>}
+      {loading && <PageSkeleton cards={0} panels={1} />}
 
       {/* 1) submitted: the list (and a banner when the manager rejected them) */}
       {!loading && hasSubmitted && editSlots === null && (

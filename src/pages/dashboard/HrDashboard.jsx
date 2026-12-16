@@ -1,3 +1,4 @@
+import { evaluationStatus as evalStatusOf } from '../evaluations/evaluationStatus';
 import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -5,10 +6,10 @@ import { Users, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
+import PageSkeleton from '../../components/feedback/Skeleton';
 import { Avatar, PanelHead, ProgressRow } from './DashParts';
 import { countPeople, personStatus } from './dashboardData';
 
-const MIN_OBJECTIVES = 3;
 
 // The department can come as text or as an object, so we read it in one place.
 function departmentOf(employee) {
@@ -16,23 +17,6 @@ function departmentOf(employee) {
   return (typeof d === 'object' ? d?.name : d) || 'No department';
 }
 
-// Combined evaluation status for one employee's approved objectives.
-// Only meaningful once they have 3+ of them (same rule used everywhere else).
-function evaluationStatus(objectives) {
-  const approved = objectives.filter((o) => o.status === 'Approved');
-  if (approved.length < MIN_OBJECTIVES) return null;
-
-  const pending = approved.filter((o) => o.evaluationStatus === 'PendingManagerReview');
-  const awaitingEmployee = approved.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = approved.filter((o) => o.evaluationStatus === 'Resolved');
-  const allNotRated = approved.every((o) => o.evaluationStatus === 'NotRated');
-
-  if (pending.length > 0) return 'Pending review';
-  if (allNotRated) return 'Waiting for employee';
-  if (awaitingEmployee.length > 0) return 'Awaiting sign-off';
-  if (resolved.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
-  return 'Approved';
-}
 
 
 function countEvalStatus(statuses) {
@@ -70,7 +54,7 @@ export default function HrDashboard() {
     load();
   }, []);
 
-  if (loading) return <p className="muted-text">Loading...</p>;
+  if (loading) return <PageSkeleton cards={4} panels={3} />;
   if (error) return <p className="error-text">{error}</p>;
 
   // one row per employee
@@ -83,7 +67,7 @@ export default function HrDashboard() {
       manager: e.managerName,
       pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
       status: personStatus(own),
-      evalStatus: evaluationStatus(own),
+      evalStatus: evalStatusOf(own)?.text ?? null,
     };
   });
 

@@ -1,3 +1,4 @@
+import { evaluationStatus as evalStatusOf } from '../evaluations/evaluationStatus';
 import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
 import { Users, Clock, PenLine, Star } from 'lucide-react';
@@ -6,29 +7,11 @@ import { getTeamMembers, getTeamEvaluations } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
+import PageSkeleton from '../../components/feedback/Skeleton';
 import { Avatar, PanelHead, ProgressRow } from './DashParts';
 import { countPeople, personStatus, personStatusName } from './dashboardData';
 
-const MIN_OBJECTIVES = 3;
 
-// Same combined-status logic as the Team Evaluations popup: one status per employee,
-// since approving/re-evaluating happens for their whole batch of objectives at once,
-// not objective by objective. Returns null for someone not eligible yet (fewer than
-// 3 approved objectives), so they're simply left out of the chart.
-function evaluationStatus(objectives) {
-  if (objectives.length < MIN_OBJECTIVES) return null;
-
-  const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
-  const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved');
-  const allNotRated = objectives.every((o) => o.evaluationStatus === 'NotRated');
-
-  if (pending.length > 0) return 'Pending review';
-  if (allNotRated) return 'Waiting for employee';
-  if (awaitingEmployee.length > 0) return 'Awaiting sign-off';
-  if (resolved.some((o) => o.managerAccepted === false)) return 'Re-evaluated';
-  return 'Approved';
-}
 
 
 // statuses = ['Approved', 'Pending review', ...] -> StatusDonut's [{key, name, value, color}]
@@ -74,7 +57,7 @@ export default function ManagerDashboard() {
     load();
   }, []);
 
-  if (loading) return <p className="muted-text">Loading...</p>;
+  if (loading) return <PageSkeleton cards={4} panels={3} />;
   if (error) return <p className="error-text">{error}</p>;
 
   // one row per team member
@@ -90,7 +73,7 @@ export default function ManagerDashboard() {
       status: personStatus(own),
       // approved objectives waiting for my review right now (first round or re-request)
       pendingReview: approvedOwn.filter((o) => o.evaluationStatus === 'PendingManagerReview').length,
-      evalStatus: evaluationStatus(approvedOwn),
+      evalStatus: evalStatusOf(approvedOwn)?.text ?? null,
     };
   });
 

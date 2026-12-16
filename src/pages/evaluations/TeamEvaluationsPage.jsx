@@ -1,3 +1,4 @@
+import { evaluationStatus, MIN_OBJECTIVES } from './evaluationStatus';
 import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
@@ -15,9 +16,10 @@ import { Avatar } from '../dashboard/DashParts';
 import { ratingLabel } from '../../components/ratingScale';
 import { Users, PenLine, Hourglass, CheckCircle2, Star, BellRing, ChevronRight, Check, RefreshCw, Download } from 'lucide-react';
 import { downloadCsv } from '../../utils/exportCsv';
+import PageSkeleton from '../../components/feedback/Skeleton';
+import { useToast } from '../../components/feedback/toastContext';
 
 
-const MIN_OBJECTIVES = 3;
 
 // average of a list of ratings, or null when there are none
 function average(values) {
@@ -39,24 +41,6 @@ function tabOf(row) {
   return row.evalStatus.text;
 }
 
-// Combined evaluation status for one team member's approved objectives.
-// Only meaningful once they have 3+ of them (same rule as the rest of the app).
-// Driven by each objective's evaluationStatus (NotRated / PendingManagerReview /
-// AwaitingEmployeeResponse / Resolved) rather than inferring it from rating nulls.
-function evaluationStatus(objectives) {
-  if (objectives.length < MIN_OBJECTIVES) return null;
-
-  const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
-  const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved');
-  const allNotRated = objectives.every((o) => o.evaluationStatus === 'NotRated');
-
-  if (pending.length > 0) return { text: 'Pending review', cls: 'badge-info' };
-  if (allNotRated) return { text: 'Waiting for employee', cls: 'badge-info' };
-  if (awaitingEmployee.length > 0) return { text: 'Awaiting sign-off', cls: 'badge-info' };
-  if (resolved.some((o) => o.managerAccepted === false)) return { text: 'Re-evaluated', cls: 'badge-warning' };
-  return { text: 'Approved', cls: 'badge-success' };
-}
 
 // Popup content: one employee's objectives.
 // - "pending": self-rated, waiting on the manager's review (first round, or after the
@@ -73,6 +57,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
   const [reEvalComment, setReEvalComment] = useState(''); // one shared comment for the whole batch
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
+  const toast = useToast();
 
   if (objectives.length < MIN_OBJECTIVES) {
     return (
@@ -122,7 +107,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     setNote(null);
     try {
       await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, null)));
-      setNote({ text: 'Approved.', isError: false });
+      toast(`${employee.fullName}'s ratings approved.`);
       await onChanged();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -149,7 +134,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
       setPicks({});
       setReEvalComment('');
       setReEvaluating(false);
-      setNote({ text: 'Re-evaluated.', isError: false });
+      toast(`Re-evaluation sent to ${employee.fullName}.`);
       await onChanged();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -346,6 +331,14 @@ function TeamEvaluationsPage() {
     return () => { document.body.style.overflow = ''; };
   }, [openId]);
 
+  // Esc closes the popup
+  useEffect(() => {
+    if (openId == null) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpenId(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [openId]);
+
   async function loadAll() {
     try {
       const [membersData, objectivesData] = await Promise.all([
@@ -371,7 +364,7 @@ function TeamEvaluationsPage() {
     return (
       <div className="page team-eval-page">
         <PageHeader section="Performance" title="Team Evaluations" />
-        <p className="muted-text">Loading...</p>
+        <PageSkeleton cards={5} panels={1} />
       </div>
     );
   }

@@ -8,6 +8,8 @@ import {
 } from '../../api/objectivesApi';
 import EmployeesTable from '../people/EmployeesTable';
 import KpiCard from '../performance/KpiCard';
+import PageSkeleton from '../../components/feedback/Skeleton';
+import { useToast } from '../../components/feedback/toastContext';
 import { personStatus } from '../dashboard/dashboardData';
 import { Users, Clock, CheckCircle2, FileX, BellRing } from 'lucide-react';
 
@@ -17,7 +19,8 @@ function TeamPage() {
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('All'); // the status tab of the table (the banner can switch it)
+  const [tab, setTab] = useState('All');
+  const toast = useToast(); // the status tab of the table (the banner can switch it)
 
   async function load() {
     try {
@@ -43,11 +46,13 @@ function TeamPage() {
 
   async function handleApprove(userId) {
     await approveTeamMember(userId);
+    toast('Objectives approved.');
     await load();
   }
 
   async function handleReject(userId, reason) {
     await rejectTeamMember(userId, reason);
+    toast('Objectives sent back to the employee.');
     await load();
   }
   // one status per member, for the cards at the top
@@ -59,7 +64,7 @@ function TeamPage() {
   return (
     <div>
       <PageHeader section="Performance" title="My team" description="Review and approve the objectives your direct reports submitted." />
-      {loading && <p className="muted">Loading...</p>}
+      {loading && <PageSkeleton cards={4} panels={1} />}
       {error && <p className="error">{error}</p>}
       {!loading && members.length > 0 && (
         <>
