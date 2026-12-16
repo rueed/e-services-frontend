@@ -1,37 +1,45 @@
-import ObjectiveSlot from './ObjectiveSlot';
-import { toDateInput } from './objectiveRules';
+import { CalendarDays, Clock } from 'lucide-react';
+import { durationText, formatDate, timeProgress, toDateInput } from './objectiveRules';
 // Evaluation is paused for this phase — keeping the import commented,
 // not deleted, so it's a one-line change to bring back.
 // import ObjectiveEvaluation from '../evaluations/ObjectiveEvaluation';
 
-// "Ends in 5 days" / "Overdue by 2 days" under the card
-function deadlineInfo(endDate) {
-  const days = Math.ceil((new Date(endDate) - new Date()) / (1000 * 60 * 60 * 24));
-  if (days < 0) return { text: `Overdue by ${-days} day(s)`, className: 'deadline deadline-late' };
-  if (days === 0) return { text: 'Ends today', className: 'deadline deadline-soon' };
-  if (days <= 7) return { text: `Ends in ${days} day(s)`, className: 'deadline deadline-soon' };
-  return { text: `Ends in ${days} days`, className: 'deadline' };
-}
-
-// One submitted objective: the same card as the "Submit objectives" page, but read only.
+// One submitted objective, read only (no greyed-out inputs).
 // The status is shown once, next to the page title.
-function ObjectiveCard({ objective }) {
-  const value = {
-    id: objective.id,
-    title: objective.title,
-    description: objective.description || '',
-    startDate: toDateInput(objective.startDate),
-    endDate: toDateInput(objective.endDate),
-  };
-  const deadline = objective.endDate ? deadlineInfo(objective.endDate) : null;
+function ObjectiveCard({ objective, number }) {
+  const start = toDateInput(objective.startDate);
+  const end = toDateInput(objective.endDate);
+  const progress = start && end ? timeProgress(start, end) : null;
 
   return (
-    <ObjectiveSlot heading="Objective" value={value} disabled onChange={() => {}}>
-      {deadline && <p className={deadline.className}>{deadline.text}</p>}
+    <article className="card obj-card">
+      <div className="obj-card-head">
+        <span className="slot-number">{number}</span>
+        <h3>{objective.title}</h3>
+      </div>
+
+      {objective.description
+        ? <p className="obj-card-desc">{objective.description}</p>
+        : <p className="obj-card-desc muted-text">No description.</p>}
+
+      <div className="obj-card-meta">
+        <span><CalendarDays size={15} /> {formatDate(start)} → {formatDate(end)}</span>
+        {durationText(start, end) && <span><Clock size={15} /> {durationText(start, end)}</span>}
+      </div>
+
+      {progress && (
+        <div className={`obj-time ${progress.tone}`}>
+          <div className="obj-time-top">
+            <span>Time elapsed</span>
+            <span>{progress.text}</span>
+          </div>
+          <div className="obj-time-bar"><span style={{ width: `${progress.percent}%` }} /></div>
+        </div>
+      )}
       {/* Evaluation is paused for this phase:
       {objective.status === 'Approved' && <ObjectiveEvaluation objective={objective} />}
       */}
-    </ObjectiveSlot>
+    </article>
   );
 }
 
@@ -40,9 +48,9 @@ function ObjectivesList({ objectives }) {
   const sorted = [...objectives].sort((a, b) => new Date(a.endDate) - new Date(b.endDate));
 
   return (
-    <div className="slots-grid">
-      {sorted.map((objective) => (
-        <ObjectiveCard key={objective.id} objective={objective} />
+    <div className="obj-cards">
+      {sorted.map((objective, index) => (
+        <ObjectiveCard key={objective.id} objective={objective} number={index + 1} />
       ))}
     </div>
   );

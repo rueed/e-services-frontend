@@ -1,5 +1,6 @@
 import PageHeader from '../../components/PageHeader';
 import { Link } from 'react-router-dom';
+import { Target, Star, Users, ClipboardCheck, Building2, ArrowRight, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isAdmin } from '../../auth/access';
 import EmployeeDashboard from './EmployeeDashboard';
@@ -20,47 +21,59 @@ function DashboardPage() {
       ? 'Your team and your own objectives.'
       : 'Your objectives, approvals and evaluations in one place.';
 
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const firstName = name.split(' ')[0];
+
   const cards = [
     {
       title: 'Objectives',
       text: 'Create, send and follow your objectives.',
       to: '/performance/objectives',
-      icon: '✎',
+      icon: <Target size={20} />,
       show: !canViewHr || user.isManager,
     },
     {
       title: 'My Evaluations',
       text: 'Rate your objectives and see your manager\'s final rating.',
       to: '/performance/evaluations',
-      icon: '★',
+      icon: <Star size={20} />,
       show: !canViewHr,
     },
     {
       title: 'My team',
       text: 'Approve or reject the objectives of your team.',
       to: '/performance/my-team',
-      icon: '☰',
+      icon: <Users size={20} />,
       show: user.isManager,
     },
     {
       title: 'Team Evaluations',
       text: 'Review and rate your team\'s objectives.',
       to: '/performance/team-evaluations',
-      icon: '✓',
+      icon: <ClipboardCheck size={20} />,
       show: user.isManager,
     },
     {
       title: 'All employees',
       text: 'See every employee and the status of their objectives (read only).',
       to: '/performance/employees',
-      icon: '▦',
+      icon: <Building2 size={20} />,
       show: canViewHr,
     },
   ].filter((card) => card.show);
 
   return (
     <div className="page">
-      <PageHeader section="Performance" title={`Welcome back${name ? `, ${name}` : ''}`} description={subtitle} />
+      <PageHeader section="Performance" title={`${greeting}${firstName ? `, ${firstName}` : ''}`} description={subtitle}>
+        <span className="page-date"><CalendarDays size={15} /> {today}</span>
+      </PageHeader>
 
       {canViewHr && <HrDashboard />}
 
@@ -81,7 +94,7 @@ function DashboardPage() {
             <span className="perf-card-icon" aria-hidden="true">{card.icon}</span>
             <h3>{card.title}</h3>
             <p>{card.text}</p>
-            <span className="perf-card-go">Open →</span>
+            <span className="perf-card-go">Open <ArrowRight size={15} /></span>
           </Link>
         ))}
       </section>

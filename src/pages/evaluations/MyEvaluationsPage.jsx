@@ -1,3 +1,4 @@
+import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { getMyObjectives } from '../../api/objectivesApi';
@@ -8,10 +9,11 @@ import {
 } from '../../api/evaluationsApi';
 import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
+import { EvaluationSteps, RatingDifference, RatingGuide } from './EvaluationParts';
+import { ratingLabel } from '../../components/ratingScale';
+import { Send } from 'lucide-react';
 import './evaluations.css';
 import '../objectives/objectives.css';
-import { Link } from 'react-router-dom';
-import { History } from 'lucide-react';
 
 const MIN_OBJECTIVES = 3;
 
@@ -107,6 +109,19 @@ function MyEvaluationsPage() {
     }
   }
 
+  // which step of the evaluation we are on (4 = all done)
+  let currentStep = 4;
+  if (notRated.length > 0) currentStep = 0;
+  else if (pendingManager.length > 0) currentStep = 1;
+  else if (awaitingMyResponse.length > 0) currentStep = 2;
+
+  const stats = [
+    { label: 'Rated by you', value: `${objectives.length - notRated.length} of ${objectives.length}` },
+    { label: 'Your average', value: selfAverage != null ? `${selfAverage} · ${ratingLabel(Number(selfAverage))}` : '-' },
+    { label: "Manager's average", value: averageRating != null ? `${averageRating} · ${ratingLabel(Number(averageRating))}` : '-' },
+  ];
+  const pickedPercent = notRated.length === 0 ? 0 : Math.round((pickedCount / notRated.length) * 100);
+
   function pick(objectiveId, value) {
     setPicks((p) => ({ ...p, [objectiveId]: value }));
   }
@@ -173,16 +188,10 @@ function MyEvaluationsPage() {
     <div className="objectives-page">
        <PageHeader section="Performance" title="Rate your objectives">
         <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
-        {selfAverage != null && (
-          <span className="badge badge-info">Your avg: {selfAverage}</span>
-        )}
-        {averageRating != null && (
-          <span className="badge badge-info">Manager avg: {averageRating}</span>
-        )}
-        <Link to="/performance/history" className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-  <History size={16} /> View history
-</Link>
+        <HistoryButton style={{ marginLeft: 'auto' }} />
       </PageHeader>
+      <EvaluationSteps current={currentStep} stats={stats} />
+      <RatingGuide key={notRated.length > 0 ? 'open' : 'closed'} defaultOpen={notRated.length > 0} />
       {notRated.length > 0 && (
         <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them all together.</p>
       )}
@@ -194,9 +203,12 @@ function MyEvaluationsPage() {
         <>
           <h3>Needs your rating ({notRated.length})</h3>
           <div className="slots-grid">
-            {notRated.map((o) => (
-              <div key={o.id} className="card objective-form">
-                <h2>{o.title}</h2>
+            {notRated.map((o, i) => (
+              <div key={o.id} className={`card objective-form eval-card-rate ${picks[o.id] ? 'is-picked' : ''}`}>
+                <div className="eval-card-head">
+                  <span className="slot-number">{i + 1}</span>
+                  <h2>{o.title}</h2>
+                </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
                 <div className="rating-row">
                   <strong>Your rating</strong>
@@ -206,14 +218,19 @@ function MyEvaluationsPage() {
             ))}
           </div>
 
-          <div className="eval-page-actions">
+          <div className="card submit-bar eval-send-bar">
+            <div className="eval-send-progress">
+              <span><strong>{pickedCount}</strong> of {notRated.length} objectives rated</span>
+              <div className="obj-time-bar"><span style={{ width: `${pickedPercent}%` }} /></div>
+            </div>
             <button
               className="btn-primary"
               type="button"
-              disabled={sending}
+              disabled={sending || pickedCount < notRated.length}
               onClick={handleSend}
+              title={pickedCount < notRated.length ? 'Rate every objective first' : undefined}
             >
-              {sending ? 'Sending...' : `Send ratings${pickedCount > 0 ? ` (${pickedCount})` : ''}`}
+              <Send size={16} /> {sending ? 'Sending...' : 'Send ratings'}
             </button>
           </div>
         </>
@@ -228,9 +245,12 @@ function MyEvaluationsPage() {
             </p>
           )}
           <div className="slots-grid">
-            {awaitingMyResponse.map((o) => (
+            {awaitingMyResponse.map((o, i) => (
               <div key={o.id} className="card objective-form">
-                <h2>{o.title}</h2>
+                <div className="eval-card-head">
+                  <span className="slot-number">{i + 1}</span>
+                  <h2>{o.title}</h2>
+                </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
                 <div className="rating-row">
                   <strong>Your rating</strong>
@@ -240,6 +260,7 @@ function MyEvaluationsPage() {
                   <strong>Manager's rating</strong>
                   <RatingPicker value={o.managerRating} readOnly />
                 </div>
+                <RatingDifference self={o.selfRating} manager={o.managerRating} />
               </div>
             ))}
           </div>
@@ -300,9 +321,12 @@ function MyEvaluationsPage() {
         <>
           <h3>Already rated ({pendingManager.length + resolved.length})</h3>
           <div className="slots-grid">
-            {[...pendingManager, ...resolved].map((o) => (
+            {[...pendingManager, ...resolved].map((o, i) => (
               <div key={o.id} className="card objective-form">
-                <h2>{o.title}</h2>
+                <div className="eval-card-head">
+                  <span className="slot-number">{i + 1}</span>
+                  <h2>{o.title}</h2>
+                </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
                 <ObjectiveEvaluation objective={o} mode="employee" />
               </div>

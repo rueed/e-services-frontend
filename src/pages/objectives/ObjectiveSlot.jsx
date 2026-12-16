@@ -1,10 +1,12 @@
-// One objective card. It has the look of the old "Create objective" card
-// (the classes "card objective-form" come from objectives.css).
-// It has no buttons: Save Draft / Submit are in the bar under all the cards.
+import { CheckCircle2, Trash2 } from 'lucide-react';
+import { durationText, isBlank, validateSlot } from './objectiveRules';
+
+// One objective card the user writes in.
+// It has no Save / Submit buttons: those are in the bar under all the cards.
+// number = the position shown in the bubble (1, 2, 3...)
 function ObjectiveSlot({
   heading,
-  badge,
-  badgeClass,
+  number,
   value,
   error,
   disabled,
@@ -17,25 +19,34 @@ function ObjectiveSlot({
     onChange({ ...value, [name]: fieldValue });
   }
 
+  // small state tag in the corner, so you can see which cards are finished
+  const ready = !validateSlot(value);
+  const state = ready ? 'ready' : isBlank(value) ? 'empty' : 'progress';
+  const duration = durationText(value.startDate, value.endDate);
+
   return (
-    <div className="card objective-form">
+    <div className={`card objective-form slot-${state} ${error ? 'slot-has-error' : ''}`}>
       <div className="slot-head">
         <div className="card-title">
+          {number != null && <span className="slot-number">{number}</span>}
           <h2>{heading}</h2>
         </div>
 
         <div className="slot-head-right">
-          {badge && (
-            <span className={`badge ${badgeClass || 'badge-Draft'}`}>{badge}</span>
+          {state === 'ready' && (
+            <span className="slot-state ready"><CheckCircle2 size={14} /> Ready</span>
           )}
+          {state === 'progress' && <span className="slot-state">In progress</span>}
+          {state === 'empty' && <span className="slot-state empty">Not started</span>}
           {onRemove && (
             <button
               type="button"
               className="btn-link"
               disabled={disabled}
               onClick={onRemove}
+              title="Remove this objective"
             >
-              Remove
+              <Trash2 size={15} /> Remove
             </button>
           )}
         </div>
@@ -48,6 +59,7 @@ function ObjectiveSlot({
           value={value.title}
           onChange={handleChange}
           disabled={disabled}
+          placeholder="e.g. Reduce average ticket response time to under 4 hours"
         />
       </label>
 
@@ -59,6 +71,7 @@ function ObjectiveSlot({
           value={value.description}
           onChange={handleChange}
           disabled={disabled}
+          placeholder="How will you reach it, and how will you measure it?"
         />
       </label>
 
@@ -80,12 +93,14 @@ function ObjectiveSlot({
             type="date"
             name="endDate"
             value={value.endDate}
+            min={value.startDate || undefined}
             onChange={handleChange}
             disabled={disabled}
           />
         </label>
       </div>
 
+      {duration && <p className="slot-duration">Duration: {duration}</p>}
       {error && <p className="error">{error}</p>}
 
       {children}

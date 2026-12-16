@@ -1,10 +1,11 @@
-import { History } from 'lucide-react';
+import HistoryButton from '../evaluations/HistoryDrawer';
 import { useState } from 'react';
 import { personStatus, personStatusName } from '../dashboard/dashboardData';
 import ObjectiveEvaluation from '../evaluations/ObjectiveEvaluation';
 import '../evaluations/evaluations.css';
-import '../evaluations/evaluations.css';
-import { Link } from 'react-router-dom';
+import { Avatar } from '../dashboard/DashParts';
+import { durationText, formatDate, toDateInput } from '../objectives/objectiveRules';
+import { CalendarDays, Clock, Check, X, AlertCircle } from 'lucide-react';
 
 
 const MIN_OBJECTIVES = 3;
@@ -81,13 +82,18 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
     <div className="employee-details">
       <div className="popup-head">
         <div className="title-row">
-          <h3>{employee.fullName}</h3>
+          <div className="popup-person">
+            <Avatar name={employee.fullName} />
+            <div>
+              <h3>{employee.fullName}</h3>
+              <small className="muted">
+                {[employee.email, employee.department].filter(Boolean).join(' · ') || `${objectives.length} objective(s)`}
+              </small>
+            </div>
+          </div>
           <span className={`status-chip status-${status}`} title="Objectives status">Objectives: {personStatusName(status)}</span>
           {evalStatus && <span className={`badge ${evalStatus.cls}`} title="Evaluation status">Evaluation: {evalStatus.text}</span>}
-          <Link to={`/performance/history/${employee.id}`} state={{ employeeName: employee.fullName }} className="btn-secondary" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <History size={16} />
-          View history
-          </Link>
+          <HistoryButton userId={employee.id} employeeName={employee.fullName} style={{ marginLeft: 'auto' }} />
         </div>
       </div>
       {batchManagerComment && (
@@ -97,18 +103,30 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
       )}
 
       {rejectedWithReason && (
-        <p className="error">Rejected: {rejectedWithReason.rejectionReason}</p>
+        <div className="popup-rejected">
+          <AlertCircle size={18} />
+          <div>
+            <strong>Sent back for changes</strong>
+            <p>{rejectedWithReason.rejectionReason}</p>
+          </div>
+        </div>
       )}
 
       {objectives.length === 0 && <p className="muted">No objectives yet.</p>}
 
-      {objectives.map((o) => (
-        <div className="card objective-form" key={o.id}>
-          <h2>{o.title}</h2>
+      {objectives.map((o, i) => (
+        <div className="card objective-form popup-obj" key={o.id}>
+          <div className="eval-card-head">
+            <span className="slot-number">{i + 1}</span>
+            <h2>{o.title}</h2>
+          </div>
           {o.description && <p className="eval-desc">{o.description}</p>}
-          <p className="muted">
-            {new Date(o.startDate).toLocaleDateString()} to {new Date(o.endDate).toLocaleDateString()}
-          </p>
+          <div className="obj-card-meta">
+            <span><CalendarDays size={15} /> {formatDate(o.startDate)} → {formatDate(o.endDate)}</span>
+            {durationText(toDateInput(o.startDate), toDateInput(o.endDate)) && (
+              <span><Clock size={15} /> {durationText(toDateInput(o.startDate), toDateInput(o.endDate))}</span>
+            )}
+          </div>
 
           {showEvaluation && o.status === 'Approved' && (
             <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
@@ -118,16 +136,23 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
 
       {canReview && pendingCount > 0 && (
         <div className="popup-review">
+          <p className="popup-review-title">
+            <strong>Your decision</strong>
+            <span className="muted">All {pendingCount} objectives are approved or rejected together.</span>
+          </p>
           <div className="popup-actions">
             {rejecting ? (
               <>
-                <input
-                  placeholder="Reason for rejecting all"
+                <textarea
+                  className="popup-reason"
+                  rows={3}
+                  placeholder="Tell the employee what to change (required)"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
+                  autoFocus
                 />
                 <button type="button" className="btn-danger" onClick={handleReject}>
-                  Confirm reject
+                  <X size={16} /> Confirm reject
                 </button>
                 <button type="button" className="btn-link" onClick={() => setRejecting(false)}>
                   Cancel
@@ -136,7 +161,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
             ) : (
               <>
                 <button type="button" className="btn-approve" onClick={handleApprove}>
-                  Approve all ({pendingCount})
+                  <Check size={16} /> Approve all ({pendingCount})
                 </button>
                 <button
                   type="button"

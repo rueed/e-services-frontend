@@ -2,12 +2,12 @@
    sidebar theme in components/directory.css so Performance matches the
    rest of the app. Only the soft status colours are specific to here. */
 .perf {
-  --success: #3fa37a;
-  --warning: #d9a441;
-  --danger: #d9626b;
-  --info: #4f9bc9;
-  --purple: #8a7bc4;
-  --neutral: #9aa5b5;
+  --success: #062e66;
+  --warning: #6b93c9;
+  --danger: #b9545e;
+  --info: #2f5e9e;
+  --purple: #2f5e9e;
+  --neutral: #8a9ab3;
   --radius: 14px;
   --radius-sm: 8px;
   --shadow: var(--panel-shadow);
@@ -86,9 +86,9 @@
   text-decoration: none;
   color: var(--text);
   box-shadow: var(--shadow);
-  transition: transform 0.15s, border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.perf .perf-card:hover { transform: translateY(-2px); border-color: #c9d6f2; }
+.perf .perf-card:hover { border-color: #c9d6f2; }
 .perf-card-icon {
   width: 42px;
   height: 42px;
@@ -131,10 +131,10 @@
   background: var(--primary-soft);
   color: var(--primary);
 }
-.kpi-success .kpi-icon { background: #e4f5ed; color: #2f8a63; }
-.kpi-warning .kpi-icon { background: #fbf1dc; color: #a77a1c; }
-.kpi-danger .kpi-icon { background: #fbe7e9; color: #b8434d; }
-.kpi-neutral .kpi-icon { background: #eceff4; color: #5d6a80; }
+.kpi-success .kpi-icon { background: #062e66; color: #fff; }
+.kpi-warning .kpi-icon { background: #e3ecf8; color: #2f5e9e; }
+.kpi-danger .kpi-icon { background: #f7e9eb; color: #a3404a; }
+.kpi-neutral .kpi-icon { background: #eef2f7; color: #5b6b84; }
 .kpi-value { font-size: 28px; font-weight: 700; line-height: 1.1; }
 .kpi-label { font-size: 13px; color: var(--text-muted); }
 
@@ -176,7 +176,7 @@
 .dash-progress > span {
   display: block;
   height: 100%;
-  background: var(--success);
+  background: #062e66;
   border-radius: 999px;
 }
 .dash-todo a {
@@ -204,3 +204,176 @@
 .perf .perf-card:hover { border-color: var(--primary); }
 .dash-panel h3 { font-weight: 700; }
 .kpi-value { font-weight: 700; color: var(--text); }
+/* ---- Status badges & chips: one calm navy scale instead of traffic-light colors ----
+   solid navy = done · soft blue = in progress · outlined = waiting ·
+   gray = not started · muted rose = rejected                                   */
+.perf :is(.badge, .status-chip) {
+  font-weight: 600;
+  border: 1px solid transparent;
+  background: #eef2f7;
+  color: #5b6b84;
+}
+.perf :is(.badge-success, .badge-Approved, .badge-Completed, .status-Approved, .status-Completed) {
+  background: #062e66;
+  color: #fff;
+}
+.perf :is(.badge-info, .badge-purple) {
+  background: #dbe6f5;
+  color: #0b3a78;
+}
+.perf :is(.badge-warning, .badge-PendingApproval, .status-PendingApproval) {
+  background: #fff;
+  border-color: #8fb0da;
+  color: #1f4f8f;
+}
+.perf :is(.badge-danger, .badge-Rejected, .status-Rejected) {
+  background: #f7e9eb;
+  color: #a3404a;
+}
+.perf :is(.badge-Draft, .status-Draft, .status-NotSubmitted) {
+  background: #eef2f7;
+  color: #5b6b84;
+}
+
+/* ---------- dashboard extras ---------- */
+.page-date {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.kpi-hint { margin-top: 2px; font-size: 12px; color: #6b7a92; }
+
+.dash-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dash-panel .dash-panel-head h3 { margin: 0; }
+.dash-count {
+  min-width: 22px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.dash-panel-extra { margin-left: auto; font-size: 13px; }
+.dash-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dash-link:hover { text-decoration: underline; }
+.dash-more { margin: 8px 0 0; font-size: 13px; }
+
+.dash-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dash-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.dash-roster-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.dash-roster { max-height: 360px; overflow-y: auto; }
+
+.dash-bar-row { margin-top: 12px; }
+.dash-bar-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dash-bar-top .muted-text { font-weight: 500; }
+
+.donut-total { font-size: 26px; font-weight: 700; fill: #0c1c3a; }
+.donut-label { font-size: 12px; fill: #6b7a92; }
+
+/* progress stepper on the employee dashboard */
+.dash-journey { margin-bottom: 16px; }
+.journey {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.journey li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+/* the line between two steps */
+.journey li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(50% + 20px);
+  right: calc(-50% + 20px);
+  height: 2px;
+  background: #dbe4f0;
+}
+.journey li.done:not(:last-child)::after { background: #062e66; }
+.journey-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: #eef2f7;
+  color: #5b6b84;
+  border: 2px solid #dbe4f0;
+}
+.journey li.done .journey-dot { background: #062e66; border-color: #062e66; color: #fff; }
+.journey li.current .journey-dot { background: #fff; border-color: #2f5e9e; color: #062e66; box-shadow: 0 0 0 4px #e3ecf8; }
+.journey li.done,
+.journey li.current { color: var(--text); font-weight: 600; }
+
+.deadline-chip {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #5b6b84;
+  white-space: nowrap;
+}
+.deadline-chip.soon { background: #e3ecf8; color: #0b3a78; }
+.deadline-chip.late { background: #f7e9eb; color: #a3404a; }
+
+.perf-card-icon svg { display: block; }
+.perf .perf-card-go { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 640px) {
+  .journey { grid-template-columns: 1fr; gap: 10px; }
+  .journey li { flex-direction: row; text-align: left; }
+  .journey li:not(:last-child)::after { display: none; }
+  .page-date { margin-left: 0; }
+}

@@ -9,6 +9,11 @@ import {
 } from '../../api/objectivesApi';
 import ObjectiveSlot from './ObjectiveSlot';
 import ObjectivesList from './ObjectivesList';
+import { ApprovalTracker, ConfirmDialog, WritingGuide } from './ObjectivesParts';
+import { AlertCircle, Plus, Save, Send, FileDown } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { exportObjectivesPdf } from '../../utils/exportPdf';
+import { ratingLabel } from '../../components/ratingScale';
 import {
   MIN_OBJECTIVES,
   emptySlot,
@@ -16,6 +21,8 @@ import {
   toDateInput,
   validateSlot,
   toPayload,
+  durationText,
+  formatDate,
 } from './objectiveRules';
 import './objectives.css';
 
@@ -56,6 +63,7 @@ function overallStatus(objectives) {
 }
 
 function ObjectivesPage() {
+  const { user } = useAuth();
   const [objectives, setObjectives] = useState([]);
   const [slots, setSlots] = useState([]);
   const [editSlots, setEditSlots] = useState(null); // not null = editing the rejected objectives
@@ -64,6 +72,8 @@ function ObjectivesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { title, text, label, action } while the popup is open
 
   const hasSubmitted = objectives.some((o) => o.status !== 'Draft');
   const rejected = objectives.filter((o) => o.status === 'Rejected');
@@ -163,11 +173,15 @@ function ObjectivesPage() {
 
     if (!validateAll(slots)) return;
 
-    const ok = window.confirm(
-      `Send ${slots.length} objectives to your manager? You will not be able to add new objectives after this.`
-    );
-    if (!ok) return;
+    setConfirm({
+      title: 'Submit for approval?',
+      text: `Send ${slots.length} objectives to your manager? You will not be able to add new objectives after this.`,
+      label: 'Submit',
+      action: submitAll,
+    });
+  }
 
+  async function submitAll() {
     setBusy(true);
     const next = [...slots];
     try {
@@ -190,6 +204,7 @@ function ObjectivesPage() {
       setError(err.message || 'Could not submit your objectives.');
     } finally {
       setBusy(false);
+      setConfirm(null);
     }
   }
 
@@ -209,9 +224,15 @@ function ObjectivesPage() {
     setError('');
     if (!validateAll(editSlots)) return;
 
-    const ok = window.confirm('Send all your objectives to your manager again?');
-    if (!ok) return;
+    setConfirm({
+      title: 'Resubmit your objectives?',
+      text: 'Send all your objectives to your manager again?',
+      label: 'Resubmit',
+      action: resubmitAll,
+    });
+  }
 
+  async function resubmitAll() {
     setBusy(true);
     try {
       for (const slot of editSlots) {
@@ -224,6 +245,31 @@ function ObjectivesPage() {
       setError(err.message || 'Could not resubmit your objectives.');
     } finally {
       setBusy(false);
+      setConfirm(null);
+    }
+  }
+
+  // how many cards are complete (for the side panel)
+  const readyCount = slots.filter((slot) => !validateSlot(slot)).length;
+  const readyEditCount = (editSlots || []).filter((slot) => !validateSlot(slot)).length;
+
+  async function handleExportPdf() {
+    const submittedList = objectives
+      .filter((o) => o.status !== 'Draft')
+      .sort((a, b) => new Date(a.endDate) - new Date(b.endDate));
+    setExporting(true);
+    try {
+      await exportObjectivesPdf(submittedList, {
+      employeeName: user?.fullName || user?.name || user?.email || '',
+      status: STATUS_LABELS[status] || status,
+      formatDate,
+      durationText,
+      ratingLabel,
+      });
+    } catch (err) {
+      setError(err.message || 'Could not export the PDF.');
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -239,6 +285,11 @@ function ObjectivesPage() {
             {STATUS_LABELS[status] || status}
           </span>
         )}
+        {!loading && hasSubmitted && editSlots === null && (
+          <button type="button" className="btn-outline obj-export" onClick={handleExportPdf} disabled={exporting}>
+            <FileDown size={16} /> {exporting ? 'Exporting...' : 'Export PDF'}
+          </button>
+        )}
       </PageHeader>
 
       {error && <p className="error">{error}</p>}
@@ -248,13 +299,15 @@ function ObjectivesPage() {
       {/* 1) submitted: the list (and a banner when the manager rejected them) */}
       {!loading && hasSubmitted && editSlots === null && (
         <>
+          <ApprovalTracker status={status} objectives={objectives} />
           {rejected.length > 0 && (
             <div className="card reject-banner">
-              <div>
+              <span className="reject-icon"><AlertCircle size={22} /></span>
+              <div className="reject-text">
                 <strong>Your manager sent your objectives back.</strong>
-                <p className="muted">
-                  Reason: {rejected[0].rejectionReason || 'No reason was written.'}
-                </p>
+                <blockquote className="reject-reason">
+                  {rejected[0].rejectionReason || 'No reason was written.'}
+                </blockquote>
               </div>
               <button type="button" disabled={busy} onClick={startEdit}>
                 Edit and resubmit
@@ -271,17 +324,21 @@ function ObjectivesPage() {
           <p className="muted">
             Change what your manager asked for, then send all your objectives again together.
           </p>
+          <div className="obj-layout">
           <div className="slots-grid">
             {editSlots.map((slot, index) => (
               <ObjectiveSlot
                 key={slot.id}
                 heading="Objective"
+                number={index + 1}
                 value={slot}
                 error={slotErrors[index]}
                 disabled={busy}
                 onChange={(value) => changeEditSlot(index, value)}
               />
             ))}
+          </div>
+          <WritingGuide ready={readyEditCount} total={editSlots.length} min={MIN_OBJECTIVES} />
           </div>
           <div className="card submit-bar">
             <span className="muted">{editSlots.length} objectives</span>
@@ -295,7 +352,7 @@ function ObjectivesPage() {
                 Cancel
               </button>
               <button type="button" disabled={busy} onClick={handleResubmitAll}>
-                Resubmit for approval
+                <Send size={16} /> Resubmit for approval
               </button>
             </div>
           </div>
@@ -309,11 +366,13 @@ function ObjectivesPage() {
             Write at least {MIN_OBJECTIVES} objectives and send them all together for approval.
             You can save a draft and come back later.
           </p>
+          <div className="obj-layout">
           <div className="slots-grid">
             {slots.map((slot, index) => (
               <ObjectiveSlot
                 key={slot.id ?? `new-${index}`}
                 heading="Objective"
+                number={index + 1}
                 value={slot}
                 error={slotErrors[index]}
                 disabled={busy}
@@ -325,10 +384,15 @@ function ObjectivesPage() {
                 }
               />
             ))}
+            <button type="button" className="obj-add-card" disabled={busy} onClick={addSlot}>
+              <Plus size={18} /> Add another objective
+            </button>
+          </div>
+          <WritingGuide ready={readyCount} total={slots.length} min={MIN_OBJECTIVES} />
           </div>
           <div className="card submit-bar">
             <span className="muted">
-              {slots.length} objectives (at least {MIN_OBJECTIVES})
+              {readyCount} of {slots.length} ready · at least {MIN_OBJECTIVES} needed
             </span>
             <div className="bar-buttons">
               <button
@@ -337,7 +401,7 @@ function ObjectivesPage() {
                 disabled={busy}
                 onClick={addSlot}
               >
-                + New objective
+                <Plus size={16} /> New objective
               </button>
               <button
                 type="button"
@@ -345,14 +409,25 @@ function ObjectivesPage() {
                 disabled={busy}
                 onClick={handleSaveDraft}
               >
-                Save Draft
+                <Save size={16} /> Save Draft
               </button>
               <button type="button" disabled={busy} onClick={handleSubmitAll}>
-                Submit for approval
+                <Send size={16} /> Submit for approval
               </button>
             </div>
           </div>
         </>
+      )}
+
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          text={confirm.text}
+          confirmLabel={confirm.label}
+          busy={busy}
+          onConfirm={confirm.action}
+          onCancel={() => { if (!busy) setConfirm(null); }}
+        />
       )}
     </div>
   );

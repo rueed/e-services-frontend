@@ -1,3 +1,4 @@
+import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
 import { Users, Clock, PenLine, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -5,7 +6,8 @@ import { getTeamMembers, getTeamEvaluations } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
-import { countPeople, personStatus } from './dashboardData';
+import { Avatar, PanelHead, ProgressRow } from './DashParts';
+import { countPeople, personStatus, personStatusName } from './dashboardData';
 
 const MIN_OBJECTIVES = 3;
 
@@ -28,13 +30,6 @@ function evaluationStatus(objectives) {
   return 'Approved';
 }
 
-const EVAL_STATUS_COLORS = {
-  'Waiting for employee': '#94a3b8',
-  'Pending review': '#3b82f6',
-  'Awaiting sign-off': '#a855f7',
-  'Re-evaluated': '#f59e0b',
-  Approved: '#22c55e',
-};
 
 // statuses = ['Approved', 'Pending review', ...] -> StatusDonut's [{key, name, value, color}]
 function countEvalStatus(statuses) {
@@ -46,7 +41,7 @@ function countEvalStatus(statuses) {
     key: name,
     name,
     value,
-    color: EVAL_STATUS_COLORS[name] || '#cbd5e1',
+    color: evalStatusColor(name),
   }));
 }
 
@@ -99,22 +94,25 @@ export default function ManagerDashboard() {
     };
   });
 
-    const pending = rows.filter((r) => r.status === 'PendingApproval');
+  const pending = rows.filter((r) => r.status === 'PendingApproval');
   // the whole batch moves together — count people waiting, not raw objectives
   const pendingApprovalPeople = rows.filter((r) => r.pendingCount > 0).length;
   const approvedCount = rows.filter((r) => r.status === 'Approved').length;
   const pendingReviewPeople = rows.filter((r) => r.pendingReview > 0).length;
-  const percent = rows.length === 0 ? 0 : Math.round((approvedCount / rows.length) * 100);
   const averageScore =
     evaluations.length === 0
       ? '-'
       : (evaluations.reduce((sum, e) => sum + e.score, 0) / evaluations.length).toFixed(1);
 
-  const evalStatusData = countEvalStatus(rows.map((r) => r.evalStatus).filter(Boolean));
+  const evaluable = rows.filter((r) => r.evalStatus);
+  const evaluationsDone = evaluable.filter((r) => r.evalStatus === 'Approved').length;
+  const evalStatusData = countEvalStatus(evaluable.map((r) => r.evalStatus));
+  const notSubmittedPeople = rows.filter((r) => r.status === 'NotSubmitted').length;
 
   // "Needs your attention"
   const attention = [
     ...pending.map((r) => ({
+      name: r.name,
       text: `${r.name} sent ${r.pendingCount} objective(s) for approval.`,
       to: '/performance/my-team',
       action: 'Review',
@@ -122,6 +120,7 @@ export default function ManagerDashboard() {
     ...rows
       .filter((r) => r.pendingReview > 0)
       .map((r) => ({
+        name: r.name,
         text: `${r.name}: ${r.pendingReview} rating(s) waiting for your review.`,
         to: '/performance/team-evaluations',
         action: 'Review',
@@ -131,20 +130,27 @@ export default function ManagerDashboard() {
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="Team members" value={rows.length} icon={<Users size={20} />} tone="primary" />
-        <KpiCard label="Waiting for my approval" value={pendingApprovalPeople} icon={<Clock size={20} />} tone="warning" />
-        <KpiCard label="Ratings to review" value={pendingReviewPeople} icon={<PenLine size={20} />} tone="primary" />
-        <KpiCard label="Average team score" value={averageScore} icon={<Star size={20} />} tone="success" />
+        <KpiCard label="Team members" value={rows.length} icon={<Users size={20} />} tone="primary"
+          hint={notSubmittedPeople > 0 ? `${notSubmittedPeople} haven't submitted yet` : 'Everyone submitted'} />
+        <KpiCard label="Waiting for my approval" value={pendingApprovalPeople} icon={<Clock size={20} />} tone="warning"
+          hint="employees with objectives to approve" />
+        <KpiCard label="Ratings to review" value={pendingReviewPeople} icon={<PenLine size={20} />} tone="primary"
+          hint="employees waiting for your review" />
+        <KpiCard label="Average team score" value={averageScore} icon={<Star size={20} />} tone="success"
+          hint={evaluations.length > 0 ? `out of 5 · ${evaluations.length} evaluation(s)` : 'no evaluations yet'} />
       </div>
 
       <div className="dash-grid">
         <div className="dash-panel">
-          <h3>Needs your attention</h3>
+          <PanelHead title="Needs your attention" count={attention.length} />
           {attention.length === 0 && <p className="muted-text">Nothing is waiting for you.</p>}
           <ul className="dash-list dash-todo">
             {attention.map((a) => (
               <li key={a.text}>
-                <span>{a.text}</span>
+                <div className="dash-person">
+                  <Avatar name={a.name} />
+                  <span>{a.text}</span>
+                </div>
                 <Link to={a.to}>{a.action} →</Link>
               </li>
             ))}
@@ -152,22 +158,47 @@ export default function ManagerDashboard() {
         </div>
 
         <div className="dash-panel">
-          <h3>Team status</h3>
-          <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No team members yet." />
-          <p className="muted-text">
-            {approvedCount} of {rows.length} employees approved
-          </p>
-          <div className="dash-progress">
-            <span style={{ width: `${percent}%` }} />
-          </div>
+          <PanelHead title="Team status" />
+          <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No team members yet." centerLabel="Members" />
+          <ProgressRow label="Objectives approved" value={approvedCount} total={rows.length} />
         </div>
 
         <div className="dash-panel">
-          <h3>Evaluation status</h3>
+          <PanelHead title="Evaluation status" />
           <StatusDonut
             data={evalStatusData}
             emptyText="No one has 3+ approved objectives to evaluate yet."
+            centerLabel="In evaluation"
           />
+          {evaluable.length > 0 && (
+            <ProgressRow label="Evaluations completed" value={evaluationsDone} total={evaluable.length} />
+          )}
+        </div>
+      </div>
+
+      <div className="dash-grid">
+        <div className="dash-panel">
+          <PanelHead title="My team at a glance" count={rows.length}>
+            <Link to="/performance/my-team" className="dash-link">Open my team →</Link>
+          </PanelHead>
+          {rows.length === 0 && <p className="muted-text">No team members yet.</p>}
+          <ul className="dash-list dash-roster">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <div className="dash-person">
+                  <Avatar name={r.name} />
+                  <div>
+                    {r.name}
+                    <small>{r.count} objective(s)</small>
+                  </div>
+                </div>
+                <div className="dash-roster-tags">
+                  <span className={`status-chip status-${r.status}`}>{personStatusName(r.status)}</span>
+                  {r.evalStatus && <span className={`badge ${r.evalStatus === 'Approved' ? 'badge-success' : 'badge-info'}`}>{r.evalStatus}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </>

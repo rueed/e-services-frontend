@@ -9,7 +9,6 @@ import ActivityLogPage from './pages/admin/ActivityLogPage';
 import ServiceEntry, { ServicePage } from './components/ServiceEntry';
 import UsersPage from './pages/admin/UsersPage';
 import DepartmentsPage from './pages/admin/DepartmentsPage';
-import HistoryPage from './pages/evaluations/HistoryPage';
 import AdministratorsPage from './pages/admin/AdministratorsPage';
 import ServicesManagementPage from './pages/admin/ServicesManagementPage';
 // Performance module (Ruaa)
@@ -45,8 +44,8 @@ export default function App() {
             <Route path="objectives" element={<ServicePage><ObjectivesPage /></ServicePage>} />
             <Route path="evaluations" element={<ServicePage><MyEvaluationsPage /></ServicePage>} />
 
-            <Route path="history" element={<HistoryPage />} />
-            <Route path="history/:userId" element={<HistoryPage />} />
+            {/* history is now a drawer — keep old links working */}
+            <Route path="history/*" element={<Navigate to="/performance/evaluations" replace />} />
 
             {/* managers only */}
             <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>

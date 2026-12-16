@@ -1,8 +1,11 @@
+import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Users, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
+import { Avatar, PanelHead, ProgressRow } from './DashParts';
 import { countPeople, personStatus } from './dashboardData';
 
 const MIN_OBJECTIVES = 3;
@@ -31,19 +34,12 @@ function evaluationStatus(objectives) {
   return 'Approved';
 }
 
-const EVAL_STATUS_COLORS = {
-  'Waiting for employee': '#94a3b8',
-  'Pending review': '#3b82f6',
-  'Awaiting sign-off': '#a855f7',
-  'Re-evaluated': '#f59e0b',
-  Approved: '#22c55e',
-};
 
 function countEvalStatus(statuses) {
   const counts = {};
   statuses.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
   return Object.entries(counts).map(([name, value]) => ({
-    key: name, name, value, color: EVAL_STATUS_COLORS[name] || '#cbd5e1',
+    key: name, name, value, color: evalStatusColor(name),
   }));
 }
 
@@ -84,6 +80,8 @@ export default function HrDashboard() {
       id: e.id,
       name: e.fullName,
       department: departmentOf(e),
+      manager: e.managerName,
+      pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
       status: personStatus(own),
       evalStatus: evaluationStatus(own),
     };
@@ -98,46 +96,105 @@ export default function HrDashboard() {
   const pendingObjectives = objectives.filter((o) => o.status === 'PendingApproval').length;
   const rejectedObjectives = objectives.filter((o) => o.status === 'Rejected').length;
 
-  const evalStatusData = countEvalStatus(rows.map((r) => r.evalStatus).filter(Boolean));
+  const approvedObjectives = objectives.filter((o) => o.status === 'Approved').length;
+  const evaluable = rows.filter((r) => r.evalStatus);
+  const evaluationsDone = evaluable.filter((r) => r.evalStatus === 'Approved').length;
+  const evalStatusData = countEvalStatus(evaluable.map((r) => r.evalStatus));
+
+  // submission rate per department, lowest first so the ones behind stand out
+  const departments = [...new Set(rows.map((r) => r.department))]
+    .map((name) => {
+      const people = rows.filter((r) => r.department === name);
+      return {
+        name,
+        total: people.length,
+        submitted: people.filter((r) => r.status !== 'NotSubmitted').length,
+      };
+    })
+    .sort((a, b) => a.submitted / a.total - b.submitted / b.total);
+
+  // employees whose objectives are still waiting for their manager
+  const waitingOnManager = rows.filter((r) => r.pendingCount > 0);
 
   return (
     <>
       <div className="kpi-grid">
-        <KpiCard label="Employees" value={rows.length} icon={<Users size={20} />} tone="primary" />
-        <KpiCard label="Objectives submitted" value={objectives.length} icon={<CheckCircle2 size={20} />} tone="success" />
-        <KpiCard label="Waiting for approval" value={pendingObjectives} icon={<Clock size={20} />} tone="warning" />
-        <KpiCard label="Rejected" value={rejectedObjectives} icon={<XCircle size={20} />} tone="danger" />
+        <KpiCard label="Employees" value={rows.length} icon={<Users size={20} />} tone="primary"
+          hint={`${percent}% submitted their objectives`} />
+        <KpiCard label="Objectives submitted" value={objectives.length} icon={<CheckCircle2 size={20} />} tone="success"
+          hint={`${approvedObjectives} approved so far`} />
+        <KpiCard label="Waiting for approval" value={pendingObjectives} icon={<Clock size={20} />} tone="warning"
+          hint={`from ${waitingOnManager.length} employee(s)`} />
+        <KpiCard label="Rejected" value={rejectedObjectives} icon={<XCircle size={20} />} tone="danger"
+          hint="need to be edited and sent again" />
       </div>
 
       <div className="dash-grid">
         <div className="dash-panel">
-          <h3>Employees by status</h3>
-          <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No employees yet." />
-          <p className="muted-text">
-            {submitted} of {rows.length} employees submitted their objectives ({percent}%)
-          </p>
-          <div className="dash-progress">
-            <span style={{ width: `${percent}%` }} />
-          </div>
+          <PanelHead title="Employees by status" />
+          <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No employees yet." centerLabel="Employees" />
+          <ProgressRow label="Submitted their objectives" value={submitted} total={rows.length} />
         </div>
 
         <div className="dash-panel">
-          <h3>Employees by evaluation</h3>
-          <StatusDonut data={evalStatusData} emptyText="No one has 3+ approved objectives to evaluate yet." />
+          <PanelHead title="Employees by evaluation" />
+          <StatusDonut data={evalStatusData} emptyText="No one has 3+ approved objectives to evaluate yet." centerLabel="In evaluation" />
+          {evaluable.length > 0 && (
+            <ProgressRow label="Evaluations completed" value={evaluationsDone} total={evaluable.length} />
+          )}
         </div>
 
         <div className="dash-panel">
-          <h3>Not submitted yet</h3>
+          <PanelHead title="Not submitted yet" count={notSubmitted.length}>
+            <Link to="/performance/employees" className="dash-link">View all →</Link>
+          </PanelHead>
           {notSubmitted.length === 0 && (
             <p className="muted-text">Everyone submitted their objectives.</p>
           )}
           <ul className="dash-list">
-            {notSubmitted.slice(0, 8).map((r) => (
+            {notSubmitted.slice(0, 6).map((r) => (
               <li key={r.id}>
-                <div>
-                  {r.name}
-                  <small>{r.department}</small>
+                <div className="dash-person">
+                  <Avatar name={r.name} />
+                  <div>
+                    {r.name}
+                    <small>{r.department}</small>
+                  </div>
                 </div>
+              </li>
+            ))}
+          </ul>
+          {notSubmitted.length > 6 && (
+            <p className="muted-text dash-more">+ {notSubmitted.length - 6} more</p>
+          )}
+        </div>
+      </div>
+
+      <div className="dash-grid">
+        <div className="dash-panel">
+          <PanelHead title="Submission by department" count={departments.length} />
+          {departments.length === 0 && <p className="muted-text">No departments yet.</p>}
+          {departments.map((d) => (
+            <ProgressRow key={d.name} label={d.name} value={d.submitted} total={d.total} />
+          ))}
+        </div>
+
+        <div className="dash-panel">
+          <PanelHead title="Waiting on a manager" count={waitingOnManager.length} />
+          {waitingOnManager.length === 0 && (
+            <p className="muted-text">No objectives are waiting for approval.</p>
+          )}
+          <ul className="dash-list">
+            {waitingOnManager.slice(0, 6).map((r) => (
+              <li key={r.id}>
+                <div className="dash-person">
+                  <Avatar name={r.name} />
+                  <div>
+                    {r.name}
+                    <small>{r.manager ? `Manager: ${r.manager}` : r.department}</small>
+                  </div>
+                </div>
+                <span className="status-chip status-PendingApproval">{r.pendingCount} pending</span>
               </li>
             ))}
           </ul>

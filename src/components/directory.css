@@ -37,16 +37,17 @@
 
 /* Sidebar is pinned to the viewport: it never scrolls with the page. */
 .directory-nav { position: fixed; inset: 0 auto 0 0; z-index: 20; width: var(--rail, 218px); overflow: auto; overscroll-behavior: contain; background: linear-gradient(110deg,#062245,#061e40); color: white; padding: 0 10px 30px 12px; }
-.directory-nav :is(a,summary) { display: flex; align-items: center; gap: 14px; min-height: 40px; cursor: pointer; color: inherit; text-decoration: none; font-size: 15px; font-weight: 550; padding: 0 13px; border-radius: 9px; margin: 7px 0; }
+.directory-nav button { width: calc(100% - 13px); border: 0; background: none; text-align: left; font: inherit; }
+.directory-nav :is(a,summary,button) { display: flex; align-items: center; gap: 14px; min-height: 40px; cursor: pointer; color: inherit; text-decoration: none; font-size: 15px; font-weight: 550; padding: 0 13px; border-radius: 9px; margin: 7px 0; }
 .directory-nav svg { flex: none; width: 22px; }
 .directory-nav .directory-brand { height: 72px; border-bottom: 1px solid #ffffff59; margin: 0 -10px 22px -12px; border-radius: 0; font-size: 22px; font-weight: 700; padding-left: 25px; gap: 11px; }
 .directory-brand .brand-mark { width: 40px; }
 .directory-nav summary svg:last-child { margin-left: auto; width: 17px; }
 .directory-nav details[open] summary svg:last-child { transform: rotate(180deg); }
-.directory-nav details a { margin: 2px 0 2px 13px; height: 37px; min-height: 37px; padding: 0 3px 0 14px; gap: 11px; font-size: 13px; }
+.directory-nav details :is(a,button) { margin: 2px 0 2px 13px; height: 37px; min-height: 37px; padding: 0 3px 0 14px; gap: 11px; font-size: 13px; }
 /* Highlight the group that contains the current page. */
 .directory-nav details:has(.active) > summary,.directory-nav summary:hover { background: #073e7d; }
-.directory-nav .active,.directory-nav a:hover { background: #225994; }
+.directory-nav .active,.directory-nav :is(a,button):hover { background: #225994; }
 .directory-nav .active { background: linear-gradient(110deg,#21569a,#2b63a8); }
 .has-sidebar .hub-header { box-shadow: 0 2px 7px #0d26581a; }
 .has-sidebar .hub-header-inner { justify-content: flex-end; }
@@ -68,7 +69,7 @@
   .has-sidebar { padding-left: 0; }
   .directory-nav { position: sticky; top: 0; width: auto; max-height: 45dvh; display: flex; flex-wrap: wrap; align-items: start; padding: 6px; }
   .directory-nav .directory-brand { margin: 7px 0; height: 44px; padding: 0 10px; border: 0; font-size: 18px; }
-  .directory-nav details a { display: inline-flex; margin: 0; }
+  .directory-nav details :is(a,button) { display: inline-flex; margin: 0; }
   .directory-nav .directory-admin { width: 100%; }
 }
 @media(max-width:540px) {

@@ -1,18 +1,12 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { PERSON_STATUSES, STATUSES } from '../dashboard/dashboardData';
+import { EVAL_STATUSES, axisProps, barProps, gridProps, legendProps, tooltipProps } from '../dashboard/chartTheme';
 
 // the objective statuses we draw (drafts are never shown to a manager or HR)
 const OBJECTIVE_STATUSES = STATUSES.filter((s) => s.key !== 'Draft');
 
 // evaluation categories we draw — only employees with 3+ approved objectives
 // ever get one of these (see evaluationStatus() in EmployeesTable.jsx)
-const EVAL_STATUSES = [
-  { key: 'Waiting for employee', name: 'Waiting for employee', color: '#94a3b8' },
-  { key: 'Pending review', name: 'Pending review', color: '#3b82f6' },
-  { key: 'Awaiting sign-off', name: 'Awaiting sign-off', color: '#a855f7' },
-  { key: 'Re-evaluated', name: 'Re-evaluated', color: '#f59e0b' },
-  { key: 'Approved', name: 'Approved', color: '#22c55e' },
-];
 
 // One chart above the employees table (the numbers live on the Dashboard).
 // rows = [{ employee, list, status, pending, evalStatus }]  (built in EmployeesTable)
@@ -62,13 +56,13 @@ function PeopleCharts({ rows, showOrg }) {
         <h3>{showOrg ? 'Status by department' : 'Objectives per employee'}</h3>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={barData}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" />
-            <YAxis allowDecimals={false} />
-            <Tooltip />
-            <Legend />
+            <CartesianGrid {...gridProps} />
+            <XAxis dataKey="label" {...axisProps} />
+            <YAxis allowDecimals={false} {...axisProps} />
+            <Tooltip {...tooltipProps} />
+            <Legend {...legendProps} />
             {barStatuses.map((s) => (
-              <Bar key={s.key} dataKey={s.name} stackId="people" fill={s.color} />
+              <Bar key={s.key} dataKey={s.name} stackId="people" fill={s.color} {...barProps} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -82,13 +76,13 @@ function PeopleCharts({ rows, showOrg }) {
           ) : (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={departmentEvalData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Legend />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="label" {...axisProps} />
+                <YAxis allowDecimals={false} {...axisProps} />
+                <Tooltip {...tooltipProps} />
+                <Legend {...legendProps} />
                 {EVAL_STATUSES.map((s) => (
-                  <Bar key={s.key} dataKey={s.name} stackId="eval" fill={s.color} />
+                  <Bar key={s.key} dataKey={s.name} stackId="eval" fill={s.color} {...barProps} />
                 ))}
               </BarChart>
             </ResponsiveContainer>

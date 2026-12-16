@@ -46,6 +46,18 @@
   box-sizing: border-box;
 }
 
+/* Calm scrolling:
+   - no elastic "bounce" when scrolling past the top / bottom of the page
+   - always keep room for the scrollbar, so the page doesn't jump sideways
+     when a popup or drawer opens (they hide the page scrollbar) */
+html {
+  overscroll-behavior-y: none;
+  scrollbar-gutter: stable;
+}
+body {
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
   background: var(--bg);

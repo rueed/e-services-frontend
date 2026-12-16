@@ -59,12 +59,11 @@
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s;
+  transition: border-color 0.15s;
 }
 
 .perf-card:hover {
   border-color: var(--primary);
-  transform: translateY(-2px);
 }
 
 .perf-card h3 {

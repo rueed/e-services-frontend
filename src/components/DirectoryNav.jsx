@@ -5,6 +5,7 @@ import { adminRequest, requireList } from '../api/adminRequest';
 import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../auth/access';
 import Icon from './Icon';
+import { HistoryDrawer } from '../pages/evaluations/HistoryDrawer';
 import './directory.css';
 
 // Main sidebar, shown on every page except Home (which has its own).
@@ -12,6 +13,7 @@ export default function DirectoryNav() {
   const { user, token } = useAuth();
   const { pathname } = useLocation();
   const [services, setServices] = useState([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const denied = pathname.startsWith('/admin/') && !isAdmin(user);
   useEffect(() => {
     if (denied) return;
@@ -32,7 +34,7 @@ export default function DirectoryNav() {
       <NavLink to="/performance" end>Dashboard</NavLink>
       <NavLink to="/performance/objectives">Objectives</NavLink>
       <NavLink to="/performance/evaluations">My Evaluations</NavLink>
-      <NavLink to="/performance/history" end>My History</NavLink>
+      <button type="button" className={historyOpen ? 'active' : undefined} onClick={() => setHistoryOpen(true)}>My History</button>
     </details>}
     {services.includes('Timesheet') && <details open={pathname.startsWith('/timesheet')}>
       <summary><Icon name="calendar" />Timesheet<Icon name="down" size={18} /></summary>
@@ -47,5 +49,6 @@ export default function DirectoryNav() {
       <NavLink to="/admin/departments"><Icon name="building" />Departments</NavLink>
       <NavLink to="/admin/activity-logs"><Icon name="time" />Activity Log</NavLink>
     </details>}
+    {historyOpen && <HistoryDrawer onClose={() => setHistoryOpen(false)} />}
   </nav>;
 }

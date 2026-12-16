@@ -1,4 +1,5 @@
 import RatingPicker from '../../components/RatingPicker';
+import { RatingDifference } from './EvaluationParts';
 import './evaluations.css';
 
 // Read-only display of an objective's rating status, driven by evaluationStatus
@@ -48,6 +49,8 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee', hide
           <RatingPicker value={objective.managerRating} readOnly />
         </div>
       )}
+
+      {!isManager && <RatingDifference self={objective.selfRating} manager={objective.managerRating} />}
 
       {!hideManagerComment && objective.managerComment && (
         <p className="eval-note">

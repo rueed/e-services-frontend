@@ -140,12 +140,12 @@
 .popup-objective p {
   margin: 2px 0 0;
 }
-.status-PendingApproval { background: #e3b155; }
+.status-PendingApproval { background: #d9961a; }
 .status-Approved,
-.status-Completed { background: #58b894; }
-.status-Rejected { background: #e07a82; }
-.status-Draft { background: #a9b4c4; }
-.status-NotSubmitted { background: #a9b4c4; }
+.status-Completed { background: #3a9e6b; }
+.status-Rejected { background: #b3262f; }
+.status-Draft { background: #98aed0; }
+.status-NotSubmitted { background: #98aed0; }
 
 .people-toolbar {
   display: flex;
@@ -271,4 +271,181 @@
 .people-popup {
   border: 1px solid var(--border);
   box-shadow: 0 8px 28px #132b5024;
+}
+/* ================= My team / employees — polish ================= */
+
+/* banner above the table when people are waiting for the manager */
+.team-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  background: linear-gradient(110deg, #062e66, #154887);
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: var(--panel-shadow);
+}
+.team-banner-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #ffffff22;
+}
+.team-banner p { margin: 2px 0 0; font-size: 13px; opacity: 0.85; }
+.team-banner button {
+  margin-left: auto;
+  flex: none;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: #062e66;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.team-banner button:hover { background: #e8eef7; }
+
+/* table rows */
+.people-person { display: flex; align-items: center; gap: 10px; text-align: left; }
+.people-table .people-email { margin-left: 0; font-size: 12px; }
+.people-table tr.row-waiting td:first-child { box-shadow: inset 3px 0 0 #2f5e9e; }
+.pending-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e3ecf8;
+  color: #0b3a78;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.row-open-cell { color: #8a9ab3; white-space: nowrap; }
+.row-open-cell svg { vertical-align: middle; }
+.row-review { margin-right: 4px; font-size: 12px; font-weight: 700; color: #062e66; vertical-align: middle; }
+.people-table tbody tr:hover .row-open-cell { color: #062e66; }
+
+/* popup header */
+.popup-head .title-row { flex-wrap: wrap; width: 100%; }
+.popup-person { display: flex; align-items: center; gap: 12px; margin-right: 6px; }
+.popup-person .dash-avatar { width: 44px; height: 44px; font-size: 15px; }
+.popup-person h3 { margin: 0 !important; font-size: 18px; }
+.popup-person small { font-size: 12px; }
+
+.popup-rejected {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-left: 4px solid #b9545e;
+  border-radius: 10px;
+  background: #fdf7f8;
+  color: #a3404a;
+}
+.popup-rejected p { margin: 2px 0 0; color: var(--text); font-size: 14px; }
+
+.popup-obj { gap: 10px !important; }
+.popup-obj .eval-desc { margin: 0; }
+
+/* the decision area at the bottom of the popup */
+.popup-review {
+  position: sticky;
+  bottom: -1px;
+  margin: 16px -4px 0;
+  padding: 14px 16px !important;
+  background: #f5f8fd;
+  border: 1px solid #dbe4f0 !important;
+  border-radius: 12px;
+}
+.popup-review-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+.popup-review-title .muted { font-size: 13px; }
+.popup-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+}
+.popup-actions .btn-approve { background: #062e66; }
+.popup-actions .btn-approve:hover { background: #154887; }
+.popup-actions .btn-danger { background: #fff; color: #a3404a; border: 1px solid #e3b9be; }
+.popup-actions .btn-danger:hover { background: #f7e9eb; }
+.popup-reason {
+  flex-basis: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+  resize: vertical;
+}
+.popup-reason:focus { outline: 2px solid #e8eef7; border-color: #062e66; }
+
+@media (max-width: 640px) {
+  .team-banner { flex-wrap: wrap; }
+  .team-banner button { margin-left: 0; }
+}
+
+/* number bubble + date line in the popup cards (same look as the objectives page) */
+.popup-obj .eval-card-head { display: flex; align-items: center; gap: 12px; }
+.popup-obj .eval-card-head h2 { margin: 0; font-size: 17px; }
+.popup-obj .slot-number {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e8eef7;
+  color: #062e66;
+  font-size: 14px;
+  font-weight: 700;
+}
+.popup-obj .obj-card-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--text-muted); }
+.popup-obj .obj-card-meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ================= All employees (HR) — filters & export ================= */
+.people-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.people-select {
+  padding: 8px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+.people-select:focus,
+.people-search:focus { outline: 2px solid #e8eef7; border-color: #062e66; }
+.people-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #062e66;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.people-export:hover:not(:disabled) { background: #154887; }
+.people-export:disabled { opacity: 0.5; cursor: not-allowed; }
+.people-count { margin: -4px 0 10px; font-size: 13px; }
+.dept-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f0f4fa;
+  border: 1px solid #dbe4f0;
+  color: #23344f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }

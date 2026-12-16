@@ -7,6 +7,9 @@ import {
   rejectTeamMember,
 } from '../../api/objectivesApi';
 import EmployeesTable from '../people/EmployeesTable';
+import KpiCard from '../performance/KpiCard';
+import { personStatus } from '../dashboard/dashboardData';
+import { Users, Clock, CheckCircle2, FileX, BellRing } from 'lucide-react';
 
 // Manager page: "My team". Hover an employee to see objectives and approve / reject.
 function TeamPage() {
@@ -14,6 +17,7 @@ function TeamPage() {
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState('All'); // the status tab of the table (the banner can switch it)
 
   async function load() {
     try {
@@ -46,13 +50,46 @@ function TeamPage() {
     await rejectTeamMember(userId, reason);
     await load();
   }
+  // one status per member, for the cards at the top
+  const statuses = members.map((m) => personStatus(objectives.filter((o) => o.userId === m.id)));
+  const countStatus = (key) => statuses.filter((st) => st === key).length;
+  const waiting = countStatus('PendingApproval');
+  const waitingObjectives = objectives.filter((o) => o.status === 'PendingApproval').length;
+
   return (
     <div>
       <PageHeader section="Performance" title="My team" description="Review and approve the objectives your direct reports submitted." />
       {loading && <p className="muted">Loading...</p>}
       {error && <p className="error">{error}</p>}
+      {!loading && members.length > 0 && (
+        <>
+          <div className="kpi-grid">
+            <KpiCard label="Team members" value={members.length} icon={<Users size={20} />} tone="primary"
+              hint="your direct reports" />
+            <KpiCard label="Waiting for my approval" value={waiting} icon={<Clock size={20} />} tone="warning"
+              hint={`${waitingObjectives} objective(s) in total`} />
+            <KpiCard label="Approved" value={countStatus('Approved')} icon={<CheckCircle2 size={20} />} tone="success"
+              hint="objectives approved" />
+            <KpiCard label="Not submitted" value={countStatus('NotSubmitted')} icon={<FileX size={20} />} tone="neutral"
+              hint="haven't sent objectives yet" />
+          </div>
+
+          {waiting > 0 && tab !== 'PendingApproval' && (
+            <div className="team-banner">
+              <span className="team-banner-icon"><BellRing size={20} /></span>
+              <div>
+                <strong>{waiting} employee(s) are waiting for your decision.</strong>
+                <p>Open an employee to approve or reject all their objectives together.</p>
+              </div>
+              <button type="button" onClick={() => setTab('PendingApproval')}>Show them</button>
+            </div>
+          )}
+        </>
+      )}
       {!loading && (
         <EmployeesTable
+          tab={tab}
+          onTabChange={setTab}
           employees={members}
           objectives={objectives}
           canReview
