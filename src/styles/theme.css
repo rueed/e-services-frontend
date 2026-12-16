@@ -11,20 +11,21 @@
   /* colors */
   --bg: #f5f7fb;          /* page background */
   --surface: #ffffff;     /* cards, forms, tables */
-  --border: #e3e7ef;
-  --text: #1f2430;
-  --text-muted: #667085;
+  --border: #e3eaf4;
+  --text: #0c1c3a;
+  --text-muted: #23344f;
 
-  --primary: #4f6ef7;
-  --primary-hover: #3f5ce0;
-  --primary-soft: #eaeefe;
+  --primary: #062e66;
+  --primary-hover: #154887;
+  --primary-soft: #e8eef7;
 
-  --success: #2f8f5b;
-  --warning: #d9961a;
-  --danger: #d64545;
-  --info: #3b82c4;
-  --purple: #6b4fd8;
-  --neutral: #7a7a8c;
+  /* status colors: one calm navy scale, muted rose only for problems */
+  --success: #062e66;
+  --warning: #6b93c9;
+  --danger: #b9545e;
+  --info: #2f5e9e;
+  --purple: #2f5e9e;
+  --neutral: #8a9ab3;
 
   /* shape and spacing */
   --radius: 10px;
@@ -157,8 +158,11 @@ h3 { font-size: 17px; }
   background: var(--neutral);
   white-space: nowrap;
 }
-.badge-success { background: var(--success); }
-.badge-warning { background: var(--warning); }
-.badge-danger  { background: var(--danger); }
-.badge-info    { background: var(--info); }
-.badge-purple  { background: var(--purple); }
+/* same badge look on every page: solid navy = done, soft blue = in progress,
+   outlined = waiting, gray = not started, muted rose = rejected */
+.badge { font-weight: 600; border: 1px solid transparent; background: #eef2f7; color: #5b6b84; }
+.badge-success { background: #062e66; color: #fff; }
+.badge-info,
+.badge-purple  { background: #dbe6f5; color: #0b3a78; }
+.badge-warning { background: #fff; border-color: #8fb0da; color: #1f4f8f; }
+.badge-danger  { background: #f7e9eb; color: #a3404a; }

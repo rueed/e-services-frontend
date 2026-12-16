@@ -158,7 +158,7 @@
 }
 
 .objectives-page .muted {
-  color: var(--muted, #6b7280);
+  color: var(--text-muted);
   font-size: 14px;
   margin: 4px 0 var(--space-3);
 }
@@ -204,7 +204,7 @@
 .btn-link {
   background: none;
   border: 0;
-  color: #c0392b;
+  color: var(--danger);
   cursor: pointer;
 }
 
@@ -306,12 +306,12 @@
 }
 .objectives-page .btn-outline {
   background: transparent;
-  color: var(--primary, #4f6bff);
-  border: 1px solid var(--primary, #4f6bff);
+  color: var(--primary);
+  border: 1px solid var(--primary);
 }
 
 .objectives-page .btn-outline:hover:not(:disabled) {
-  background: var(--primary, #4f6bff);
+  background: var(--primary);
   color: #fff;
 }
 

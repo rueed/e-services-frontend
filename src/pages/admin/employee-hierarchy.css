@@ -108,7 +108,7 @@
 .hierarchy-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .hierarchy-badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .hierarchy-badge-admin { background: #dbeafd; color: #11437c; }
-.hierarchy-badge-active { background: #d9efdf; color: #195b2e; }
+.hierarchy-badge-active { background: #dbe6f5; color: #062e66; }
 .hierarchy-badge-inactive { background: #e7ebf0; color: #3b495b; }
 
 .hierarchy-card-meta {
@@ -187,7 +187,7 @@
 .hierarchy-badges { position: absolute; right: 14px; top: 13px; gap: 6px; }
 .hierarchy-card:not(.hierarchy-manager) .hierarchy-badges { top: 64px; inset-inline: 4px; flex-direction: row; justify-content: center; }
 .hierarchy-badge { font-size: 13px; padding: 3px 10px; border-radius: 7px; }
-.hierarchy-badge-active { background: #dcf4d9; color: #14641d; }
+.hierarchy-badge-active { background: #dbe6f5; color: #062e66; }
 .hierarchy-badge-admin { background: #d0e7ff; }
 .hierarchy-card-meta { gap: 14px; border: none; padding: 0; font-size: 13px; color: inherit; }
 .hierarchy-card:not(.hierarchy-manager) .hierarchy-card-meta { margin-left: -54px; justify-content: center; gap: 9px; }
@@ -237,7 +237,7 @@
 .hierarchy-canvas .hierarchy-root .hierarchy-card-icon { background: #ffffff14; }
 .hierarchy-card:not(.hierarchy-manager) .hierarchy-card-button { border-top: 4px solid var(--branch); }
 .hierarchy-card .hierarchy-badge { border-radius: 20px; }
-.hierarchy-badge-active::before { content: ''; display: inline-block; width: 6px; height: 6px; background: #16a164; margin-right: 5px; border-radius: 50%; vertical-align: 2px; }
+.hierarchy-badge-active::before { content: ''; display: inline-block; width: 6px; height: 6px; background: #062e66; margin-right: 5px; border-radius: 50%; vertical-align: 2px; }
 .hierarchy-canvas .hierarchy-branch {
   bottom: -15px; width: auto; min-width: 48px; height: 28px; border: 2px solid white;
   border-radius: 18px; color: white; background: var(--branch); padding: 0 10px;

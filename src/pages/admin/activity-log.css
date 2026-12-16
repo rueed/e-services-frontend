@@ -50,13 +50,13 @@
 .log-kind,.log-time,.log-result { gap: 8px; }
 .log-kind { font-weight: 650; gap: 16px; }
 .log-scroll svg { flex: none; }
-.log-kind.log-Success svg { color: #087044; }
-.log-kind:is(.log-Failed,.log-Denied) svg { color: #aa1926; }
+.log-kind.log-Success svg { color: #062e66; }
+.log-kind:is(.log-Failed,.log-Denied) svg { color: #a3404a; }
 .log-service,.log-result { border-radius: 7px; font-weight: 600; padding: 4px 9px; display: inline-flex; background: #e5ecf7; }
 .log-result { gap: 6px; padding: 4px 7px; }
-.log-Success.log-result { background: #d5f3df; color: #0d6032; }
+.log-Success.log-result { background: #dbe6f5; color: #062e66; }
 .log-Attempt.log-result { background: #dceaff; color: #0f4386; }
-.log-Failed.log-result,.log-Denied.log-result { background: #ffe1e2; color: #9c1624; }
+.log-Failed.log-result,.log-Denied.log-result { background: #f7e9eb; color: #a3404a; }
 .log-records footer { padding: 30px 10px 26px; }
 .log-records nav { flex-wrap: wrap; gap: 8px; font-size: 14px; }
 .log-records nav span { margin-inline: 6px; }
@@ -65,7 +65,7 @@
 .log-records nav button:not(:disabled):hover,.log-records nav [aria-current] { color: white; background: #20589c; }
 .log-state { text-align: center; padding: 45px 10px; }
 .log-state .btn { margin: 12px auto; }
-.activity-log [role=alert] { color: #962535; }
+.activity-log [role=alert] { color: #a3404a; }
 .log-fields { display: grid; grid-template-columns: auto 1fr; gap: 14px; }
 .log-fields dt { font-weight: 650; }
 .log-fields dd { margin: 0; overflow-wrap: anywhere; }

@@ -49,7 +49,7 @@
 .users-panel .admin-row-actions .btn-danger {
   background: color-mix(in srgb, var(--danger) 9%, var(--surface));
   border-color: color-mix(in srgb, var(--danger) 24%, var(--surface));
-  color: #a72d2d;
+  color: #a3404a;
 }
 .users-panel .admin-row-actions .btn-danger:hover {
   background: color-mix(in srgb, var(--danger) 15%, var(--surface));
