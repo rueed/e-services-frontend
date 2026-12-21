@@ -1,5 +1,5 @@
 import { getSelectedSessionId, reportUnauthorized } from '../auth/session.js';
-import { cookieFetch } from './cookieFetch.js';
+import { cookieFetch, ResponseEncryptionError } from './cookieFetch.js';
 
 // Send API requests to the Backend
 export async function adminRequest(
@@ -39,6 +39,10 @@ export async function adminRequest(
     });
 
   } catch (error) {
+    if (error instanceof ResponseEncryptionError) {
+      if (error.status === 401) reportUnauthorized(sessionId);
+      throw error;
+    }
 
     if (error.name === 'AbortError') {
       throw error;

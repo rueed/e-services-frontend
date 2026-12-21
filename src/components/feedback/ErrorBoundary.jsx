@@ -17,8 +17,8 @@ export default class ErrorBoundary extends Component {
     return { failed: true };
   }
 
-  componentDidCatch(error, info) {
-    console.error('Page crashed:', error, info);
+  componentDidCatch() {
+    console.error('Page rendering failed.');
   }
 
   render() {

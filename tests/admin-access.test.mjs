@@ -1,3 +1,4 @@
+import { encryptedFetch } from './encryptedFetch.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { listAdministrators } from '../src/api/administratorsApi.js';
@@ -31,10 +32,10 @@ test('only Admin has administrative access; manager status is independent', () =
 
 test('login and session restoration accept nullable roles without a permissions list', async t => {
   const adminManager = { ...employee, role: 'Admin', isManager: true };
-  t.mock.method(globalThis, 'fetch', async url => Response.json(
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async url => Response.json(
     url.endsWith('/login') ? { sessionId: 'employee-session', user: employee } : adminManager,
     { headers: { 'X-Session-Id': 'current' } },
-  ));
+  )));
   assert.deepEqual(await loginRequest(employee.email, 'password'), { sessionId: 'employee-session', user: employee });
   assert.deepEqual(await getCurrentUser('current'), { user: adminManager, sessionId: 'current' });
 });
@@ -49,13 +50,13 @@ const employeeForm = {
 
 test('create and edit send the selected role; editing leaves account status alone', async t => {
   const requests = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, options) => {
     assert.equal(options.headers.Authorization, undefined);
     assert.equal(options.credentials, 'include');
     const body = JSON.parse(options.body);
     requests.push({ url, method: options.method, body });
     return Response.json({ id: 42, role: body.role }, { status: options.method === 'POST' ? 201 : 200 });
-  });
+  }));
 
   assert.equal((await createEmployee({ ...employeeForm, role: '' })).role, null);
   assert.equal((await createEmployee({ ...employeeForm, role: 'Admin' })).role, 'Admin');
@@ -96,11 +97,11 @@ test('status changes and soft delete use separate endpoints and accept empty suc
 
 test('employee mutations surface validation, missing employees, and last-Admin protection', async t => {
   const message = 'The last active Admin with a password cannot lose administrative access.';
-  t.mock.method(globalThis, 'fetch', async (url, { method }) => {
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, { method }) => {
     if (method === 'POST') return new Response('Email already exists', { status: 400 });
     if (url.includes('/999/')) return new Response(null, { status: 404 });
     return Response.json({ message }, { status: 409 });
-  });
+  }));
   await assert.rejects(createEmployee(employeeForm), { status: 400, message: 'Email already exists' });
   await assert.rejects(setEmployeeStatus(999, true), { status: 404 });
   await assert.rejects(updateEmployee(employee.id, employeeForm), { status: 409, message });
@@ -110,12 +111,12 @@ test('employee mutations surface validation, missing employees, and last-Admin p
 
 test('Admin Management reads administrators from the read-only endpoint', async t => {
   const accounts = [{ ...employee, role: 'Admin', hasPassword: true, departmentId: 3 }];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, options) => {
     assert.equal(url, 'https://example.test/api/admin/administrators');
     assert.equal(options.method, 'GET');
     assert.equal(options.headers.Authorization, undefined);
     assert.equal(options.credentials, 'include');
     return Response.json(accounts);
-  });
+  }));
   assert.deepEqual(await listAdministrators(), accounts);
 });

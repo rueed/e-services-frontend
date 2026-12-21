@@ -1,3 +1,4 @@
+import { encryptedFetch } from './encryptedFetch.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { adminRequest } from '../src/api/adminRequest.js';
@@ -47,13 +48,49 @@ test('browser-group bootstrap is a credentialed CSRF-protected bodyless POST', a
   await bootstrapBrowserSessionGroup();
 });
 
+test('a streamed 204 completes browser bootstrap before encrypted login', async t => {
+  const user = { id: 7, fullName: 'Example User', email: 'user@example.test', role: null, isManager: false, isActive: true };
+  const session = { sessionId: 'tab-session', user };
+  // Some browsers expose an empty stream instead of a null body on 204.
+  const bootstrap = new Response(null, { status: 204 });
+  Object.defineProperty(bootstrap, 'body', { value: new Response('').body });
+  const read = t.mock.method(bootstrap, 'text');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, options) => {
+    calls.push(url);
+    assert.equal(options.method, 'POST');
+    assert.equal(options.credentials, 'include');
+    assert.equal(options.headers['X-CSRF'], '1');
+    if (calls.length === 1) return bootstrap;
+    assert.deepEqual(JSON.parse(options.body), { email: user.email, password: 'password' });
+    return Response.json(session);
+  }));
+  assert.equal(await bootstrapBrowserSessionGroup(), null);
+  assert.deepEqual(await loginRequest(user.email, 'password'), session);
+  assert.equal(read.mock.callCount(), 0);
+  assert.deepEqual(calls, ['https://example.test/api/auth/browser-session-group', 'https://example.test/api/auth/login']);
+});
+
+test('login preserves response processing failures without reporting an offline server', async t => {
+  const failure = new TypeError('response stream already consumed');
+  const response = Response.json({});
+  t.mock.method(response, 'text', async () => { throw failure; });
+  t.mock.method(globalThis, 'fetch', async () => response);
+  await assert.rejects(loginRequest('user@example.test', 'password'), error => {
+    assert.match(error.message, /process the server response/);
+    assert.equal(error.status, 200);
+    assert.equal(error.cause.cause, failure);
+    return true;
+  });
+});
+
 test('session restoration uses the selected tab ID and validates the response selector', async t => {
   const user = { id: 7, fullName: 'Example User', email: 'user@example.test', role: null, isManager: false, isActive: true };
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, options) => {
     assert.equal(url, 'https://example.test/api/auth/me');
     assert.equal(options.headers['X-Session-Id'], 'tab-session');
     return Response.json(user, { headers: { 'X-Session-Id': 'tab-session' } });
-  });
+  }));
   assert.deepEqual(await getCurrentUser('tab-session'), { user, sessionId: 'tab-session' });
   await assert.rejects(getCurrentUser(null), { status: 401 });
   assert.equal(fetch.mock.callCount(), 1);
@@ -62,7 +99,7 @@ test('session restoration uses the selected tab ID and validates the response se
 test('logout does not confirm a network failure or unexpected success response', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('offline'); });
   await assert.rejects(logoutRequest('current-id'), /Unable to reach the server/);
-  fetchMock.mock.mockImplementation(async () => new Response('{}'));
+  fetchMock.mock.mockImplementation(encryptedFetch(async () => Response.json({})));
   await assert.rejects(logoutRequest('current-id'), /did not confirm logout/);
 });
 
@@ -126,7 +163,7 @@ test('browser-wide logout broadcast clears only the receiving tab selector', asy
 
 test('all write methods include CSRF and cookies, including public OTP', async t => {
   const { requestPasswordSetupOtp } = await import('../src/api/authApi.js');
-  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const mock = t.mock.method(globalThis, 'fetch', encryptedFetch(async () => Response.json({})));
   await requestPasswordSetupOtp('person@example.test');
   for (const method of ['PUT', 'PATCH', 'DELETE']) await apiRequest('/api/example', { method });
   for (const { arguments: [, options] } of mock.mock.calls) {

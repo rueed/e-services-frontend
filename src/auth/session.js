@@ -1,3 +1,5 @@
+import { discardResponseKey } from '../api/responseEncryption.js';
+
 const SESSION_KEY = 'performance-hub.tab-session-id';
 const CHANNEL = 'performance-hub.browser-session';
 const LOCK_NAME = 'performance-hub.auth-mutation';
@@ -59,6 +61,7 @@ export function connectSession(onBrowserLogout) {
   try { channel = new BroadcastChannel(CHANNEL); } catch { /* Server revocation is enforced on the next protected request. */ }
   const handleMessage = event => {
     if (event.data?.type !== 'logout') return;
+    discardResponseKey();
     clearSelectedSessionId();
     onBrowserLogout?.();
   };

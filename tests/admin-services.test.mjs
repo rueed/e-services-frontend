@@ -1,4 +1,5 @@
-import { test, before, after, afterEach } from 'node:test';
+import { encryptedFetch, withCryptoUpdates } from './encryptedFetch.mjs';
+import { test, mock, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
@@ -8,7 +9,8 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document,
   IS_REACT_ACT_ENVIRONMENT: true, sessionStorage: dom.window.sessionStorage });
 window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () { this.open = false; };
-const { act, createElement: h, StrictMode } = await import('react');
+const { act: reactAct, createElement: h, StrictMode } = await import('react');
+const act = withCryptoUpdates(reactAct, mock);
 const { createRoot } = await import('react-dom/client');
 const { MemoryRouter } = await import('react-router-dom');
 let vite, App, AuthContext, root;
@@ -43,7 +45,7 @@ async function render({ role = 'Admin', empty = false, permissionStatus = 200, r
       hasAccess: service.name === 'Timesheet' || (service.name === 'Performance' && i === 0),
     })) }));
   const writes = [];
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = encryptedFetch(async (url, options) => {
     const path = new URL(url).pathname;
     const body = options.body && JSON.parse(options.body);
     if (options.method !== 'GET') writes.push([options.method, path, body ?? null]);
@@ -97,7 +99,7 @@ async function render({ role = 'Admin', empty = false, permissionStatus = 200, r
       return Response.json(service, { status: 201 });
     }
     return Response.json({});
-  };
+  });
   root = createRoot(el('#root'));
   await act(async () => root.render(h(StrictMode, null, h(AuthContext.Provider, { value: { user: { role, fullName: 'Admin Test' } } },
     h(MemoryRouter, { initialEntries: ['/admin/services'] }, h(App))))));

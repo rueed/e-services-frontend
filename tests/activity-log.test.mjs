@@ -1,4 +1,5 @@
-﻿import { test, before, after, afterEach } from 'node:test';
+import { encryptedFetch, withCryptoUpdates } from './encryptedFetch.mjs';
+﻿import { test, mock, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
@@ -9,7 +10,8 @@ const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 const originalFetch = globalThis.fetch;
 Object.assign(globalThis, { window: dom.window, document: dom.window.document,
   IS_REACT_ACT_ENVIRONMENT: true, sessionStorage: dom.window.sessionStorage });
-const { act, createElement: h, StrictMode } = await import('react');
+const { act: reactAct, createElement: h, StrictMode } = await import('react');
+const act = withCryptoUpdates(reactAct, mock);
 const { createRoot } = await import('react-dom/client');
 const { MemoryRouter, useNavigate } = await import('react-router-dom');
 const container = document.getElementById('root');
@@ -33,7 +35,7 @@ before(async () => {
   ({ default: App } = await vite.ssrLoadModule('/src/App.jsx'));
   ({ AuthContext } = await vite.ssrLoadModule('/src/context/AuthContext.js'));
   ({ default: ServiceEntry, ServicePage } = await vite.ssrLoadModule('/src/components/ServiceEntry.jsx'));
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = encryptedFetch(async (url, options) => {
     const u = new URL(url);
     requests.push({ url: u, options });
     if (u.pathname === '/api/users') return Response.json([{ employeeCode: 'E42', fullName: record.employeeName }]);
@@ -45,7 +47,7 @@ before(async () => {
     if (u.pathname === '/api/admin/audit-logs') return Response.json({ page:Number(u.searchParams.get('page') || 1), pageSize:Number(u.searchParams.get('pageSize') || 25), totalCount:1, items:[auditRecord] });
     if (u.pathname === '/api/admin/activity-logs') return respond(u);
     throw new Error('Unexpected request ' + u.pathname);
-  };
+  });
 });
 afterEach(async () => {
   if (root) await act(() => root.unmount());

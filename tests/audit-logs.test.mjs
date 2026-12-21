@@ -1,3 +1,4 @@
+import { encryptedFetch } from './encryptedFetch.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { auditActions, auditQuery, getAuditLog, listAuditLogs } from '../src/api/auditLogsApi.js';
@@ -29,10 +30,10 @@ test('audit list and details use the authenticated tab session through the share
   mockWindow(t);
   setSelectedSessionId('tab-session');
   const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async (url, options) => {
     calls.push({ url: String(url), options });
     return String(url).includes('?') ? Response.json({ page: 1, pageSize: 25, totalCount: 1, items: [item] }) : Response.json(item);
-  });
+  }));
   const list = await listAuditLogs({ search: 'Travel', page: 1, pageSize: 25 });
   assert.equal(list.items[0].entityName, 'Travel');
   assert.equal((await getAuditLog(42)).id, 42);
@@ -45,7 +46,7 @@ test('audit list and details use the authenticated tab session through the share
 
 test('audit list rejects malformed envelopes and details reject nonnumeric IDs', async t => {
   mockWindow(t);
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [], page: 1, pageSize: 25, totalCount: -1 }));
+  t.mock.method(globalThis, 'fetch', encryptedFetch(async () => Response.json({ items: [], page: 1, pageSize: 25, totalCount: -1 })));
   await assert.rejects(listAuditLogs(), /Unexpected audit log response/);
   await assert.rejects(getAuditLog('../secret'), /Invalid audit record ID/);
 });

@@ -1,8 +1,9 @@
-import { cookieFetch } from './cookieFetch.js';
+import { cookieFetch, ResponseEncryptionError } from './cookieFetch.js';
+import { discardResponseKey } from './responseEncryption.js';
 
 export class AuthApiError extends Error {
-  constructor(message, status = 0) {
-    super(message);
+  constructor(message, status = 0, cause) {
+    super(message, { cause });
     this.name = 'AuthApiError';
     this.status = status;
   }
@@ -50,20 +51,26 @@ async function request(path, { sessionId, body, signal, method = body ? 'POST' :
       signal: signal ?? AbortSignal.timeout(15000),
     });
   } catch (error) {
+    if (error instanceof ResponseEncryptionError) {
+      throw new AuthApiError(error.message, error.status, error);
+    }
     if (error.name === 'AbortError') throw error;
-    throw new AuthApiError('Unable to reach the server. Check your connection and try again.');
+    throw new AuthApiError('Unable to reach the server. Check your connection and try again.', 0, error);
   }
   if (!response.ok && path.startsWith('password-setup/')) {
     throw new AuthApiError(await passwordSetupError(path, response), response.status);
   }
   if (response.status === 401) throw new AuthApiError(path === 'login' ? 'The email or password is incorrect.' : 'Your session has expired. Please log in again.', 401);
   if (response.status === 403) throw new AuthApiError('Access denied. Contact your administrator.', 403);
-  if (path === 'browser-session-group' && response.status === 204) return null;
   if (!response.ok) throw new AuthApiError(response.status >= 500 ? 'The server is temporarily unavailable. Please try again.' : 'The request could not be completed. Please try again.', response.status);
   if (path === 'logout') {
-    if (response.status === 204) return;
+    if (response.status === 204) {
+      discardResponseKey();
+      return;
+    }
     throw new AuthApiError('The server did not confirm logout. Please try again.');
   }
+  if (response.status === 204) return null;
   try {
     const data = await response.json();
     return path === 'me' ? { user: data, sessionId: response.headers.get('X-Session-Id') } : data;

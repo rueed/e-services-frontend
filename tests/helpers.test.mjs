@@ -1,3 +1,4 @@
+import { encryptedFetch } from './encryptedFetch.mjs';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -67,13 +68,13 @@ test("API sends the expected request and accepts an empty 204 response", async (
 
 test("API displays the backend business-rule error", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () =>
-    new Response(
-      JSON.stringify({
+  globalThis.fetch = encryptedFetch(async () =>
+    Response.json(
+      {
         message: "Each working day must have at least 8 hours.",
-      }),
+      },
       { status: 400 },
-    );
+    ));
   try {
     await assert.rejects(
       api("/submit", "POST", { weekStart: "2026-11-15" }),
