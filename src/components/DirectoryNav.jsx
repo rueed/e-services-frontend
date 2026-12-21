@@ -40,6 +40,16 @@ export default function DirectoryNav() {
       <summary><Icon name="calendar" />Timesheet<Icon name="down" size={18} /></summary>
       <NavLink to="/timesheet" end>My Tasks</NavLink>
       {user.isManager && <NavLink to="/timesheet/employees">Submitted Weeks</NavLink>}
+      {user.isManager && <NavLink to="/timesheet/add-task">Add Task</NavLink>}
+    </details>}
+    {services.includes('Overtime') && <details open={pathname.startsWith('/overtime')}>
+      <summary><Icon name="time" />Overtime<Icon name="down" size={18} /></summary>
+      <NavLink to="/overtime" end>My Overtime</NavLink>
+      <NavLink to="/overtime/returned-requests">My Submissions</NavLink>
+      {user.isManager && <NavLink to="/overtime/manager">Employees Overtime</NavLink>}
+      {user.isManager && <NavLink to="/overtime/follow-up">Overtime Follow-up</NavLink>}
+      {user.isProjectManager === true && <NavLink to="/overtime/project-overtime-requests">Project Requests</NavLink>}
+      {user.isProjectManager === true && <NavLink to="/overtime/project-overtime-history">Approval History</NavLink>}
     </details>}
     {isAdmin(user) && <details open={pathname.startsWith('/admin')} className="directory-admin">
       <summary><Icon name="settings" />Administration<Icon name="down" size={18} /></summary>

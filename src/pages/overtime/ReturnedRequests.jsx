@@ -48,7 +48,7 @@ function EmployeeSubmissions({ employeeId }) {
   }
 
   return (
-    <div className="w-full rounded-(--radius) border border-(--border) bg-(--surface) p-6 [box-shadow:var(--shadow)]">
+    <div className="w-full rounded-(--radius) border border-(--border) bg-(--surface) p-6 ot-card">
       <h2 className="m-0! text-[26px]! font-semibold">My Submissions</h2>
       <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
       <p className={styles.mutedText}>

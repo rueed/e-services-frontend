@@ -3,14 +3,14 @@ import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { api, overtimeChanged } from "./OvertimeApi";
 import { lastApprovalSeen, seenApprovalIds } from "./useApprovalUpdates";
-import { styles } from "./OvertimeStyles";
+import "./overtime.css";
 
 function Badge({ count }) {
   if (!count) return null;
 
   return (
     <span
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-xs font-semibold text-white"
+      className="ot-tab-badge"
     >
       {count}
     </span>
@@ -66,16 +66,13 @@ export default function OvertimeLayout() {
   }, [pathname, user.id, token]);
 
   function tabClassName({ isActive }) {
-    const color = isActive
-      ? "bg-(--primary-soft) text-(color:--primary)"
-      : "text-(color:--text-muted)";
-    return `${styles.tab} ${color} flex min-w-[160px] items-center justify-center gap-2`;
+    return isActive ? "ot-tab active" : "ot-tab";
   }
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto my-0 p-4 md:py-6 box-border">
+    <div className="ot w-full box-border">
       {/* Navigation Tabs */}
-      <nav className="flex flex-wrap gap-2 rounded-(--radius) border border-(--border) bg-(--surface) p-2 mb-4">
+      <nav className="ot-nav">
         <NavLink
           to="/overtime"
           end

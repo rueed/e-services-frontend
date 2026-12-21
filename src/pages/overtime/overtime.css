@@ -1,0 +1,108 @@
+/* Overtime: shared look with Timesheet and the rest of the hub.
+   Styling only; the pages keep their Tailwind classes for layout. */
+
+/* ---------- module tabs ---------- */
+.ot .ot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 5px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #e8eef6;
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+}
+.ot .ot-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ot .ot-tab:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.ot .ot-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+.ot .ot-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.ot .ot-tab.active .ot-tab-badge {
+  background: #fff;
+  color: var(--primary);
+}
+
+/* ---------- panels ---------- */
+.ot .ot-card {
+  background: #fff;
+  border-color: #e8eef6;
+  border-radius: 14px;
+  box-shadow: var(--panel-shadow);
+}
+.ot .ot-card > h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.ot .ot-card > h2 + p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+/* ---------- tables ---------- */
+.ot table {
+  font-variant-numeric: tabular-nums;
+}
+.ot table thead th:first-child {
+  padding-left: 16px;
+}
+.ot table tbody td:first-child {
+  padding-left: 16px;
+}
+.ot table tbody tr {
+  transition: background 0.12s ease;
+}
+.ot table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ot table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary-soft) 45%, #fff);
+}
+.ot table tbody tr:has(input[type="checkbox"]:checked) {
+  background: var(--primary-soft);
+}
+
+@media (max-width: 760px) {
+  .ot .ot-nav {
+    width: 100%;
+  }
+  .ot .ot-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

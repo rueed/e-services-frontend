@@ -76,7 +76,9 @@
 }
 
 /* ---------- timesheet table ---------- */
-.ts .grid {
+/* "grid" is also a Tailwind utility (display: grid); keep these as real tables. */
+.ts table.grid {
+  display: table;
   width: 100%;
   border-collapse: collapse;
 }
@@ -494,5 +496,710 @@
   }
   .ts .ts-week-status {
     justify-self: start;
+  }
+}
+
+/* ---------- My Tasks tab ---------- */
+.ts .ts-workspace .ts-assigned {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 110px);
+  padding: 18px;
+}
+.ts .ts-assigned-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ts .ts-assigned-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ts .ts-count {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.ts .ts-assigned .ts-assigned-hint {
+  margin: 8px 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ts .ts-assigned-hint strong {
+  color: var(--primary);
+}
+.ts .ts-search {
+  position: relative;
+  display: block;
+  margin-bottom: 6px;
+}
+.ts .ts-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.ts .ts-search .input {
+  padding-left: 32px;
+}
+.ts .ts-workspace .ts-task-line {
+  padding: 10px;
+  margin: 0 -10px;
+  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
+}
+.ts .ts-workspace .ts-task-line:hover {
+  background: var(--primary-soft);
+}
+.ts .ts-workspace .ts-task-details strong {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.ts .ts-workspace .ts-task-details small {
+  font-size: 12px;
+}
+.ts .ts-workspace .ts-task-line .ts-add-button {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.ts .ts-workspace .ts-task-line .ts-add-button.btn-secondary {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.ts .ts-workspace .ts-task-line .ts-add-button:disabled {
+  cursor: default;
+}
+
+/* heading: title + chips on the left, week nav and status on the right */
+.ts .ts-workspace .ts-week-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ts .ts-workspace .ts-week-heading > div:first-child {
+  flex: 1 1 auto;
+}
+.ts .ts-workspace .ts-week-status {
+  order: 1;
+  justify-self: auto;
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+.ts .ts-workspace .ts-week-nav {
+  order: 2;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.ts .ts-workspace .ts-week-nav .btn {
+  border: 0;
+  border-radius: 7px;
+}
+.ts .ts-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ts .ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ts .ts-chip svg {
+  color: var(--primary);
+}
+.ts .ts-chip-soft {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary);
+}
+.ts .ts-workspace .ts-week-nav {
+  gap: 6px;
+}
+.ts .ts-workspace .ts-week-nav .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* week table */
+.ts .ts-workspace .ts-table-scroll {
+  border-radius: var(--radius);
+}
+.ts .ts-workspace .ts-week-table thead th {
+  padding: 12px 8px;
+}
+.hub-app.has-sidebar .hub-main .ts .ts-workspace .ts-week-table thead th.col-selected {
+  background: var(--primary);
+  color: #fff;
+}
+.ts .ts-workspace .ts-week-table th:first-child,
+.ts .ts-workspace .ts-week-table td:first-child {
+  padding-left: 18px;
+}
+.ts .ts-workspace .ts-week-table th:last-child,
+.ts .ts-workspace .ts-week-table td:last-child {
+  padding-right: 18px;
+}
+.ts .ts-workspace .ts-week-table tbody td[colspan] {
+  height: 120px;
+  text-align: center;
+  font-size: 14px;
+}
+.ts .ts-workspace .ts-day-button {
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.ts .ts-workspace .ts-day-button small {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.ts .ts-workspace .ts-week-table tbody td {
+  height: 52px;
+}
+.ts .ts-workspace .ts-week-table tbody tr:hover td:not(.col-selected) {
+  background: color-mix(in srgb, var(--primary-soft) 30%, var(--surface));
+}
+.ts .ts-workspace .ts-week-table tbody td:first-child strong {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.ts .ts-workspace .hm {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.ts .ts-workspace .hm:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.ts .ts-workspace .ts-week-table .hm .input {
+  width: 26px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+  color: var(--text);
+}
+.ts .ts-workspace .ts-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text-muted);
+}
+.ts .ts-workspace .ts-remove:hover:not(:disabled) {
+  background: #f7e9eb;
+  color: #a3404a;
+}
+.ts .ts-workspace .ts-week-table tfoot td {
+  padding: 10px 8px;
+  font-size: 13px;
+}
+.ts .ts-workspace .ts-day-total.ts-day-ok {
+  color: var(--primary);
+}
+.ts .ts-workspace .ts-day-total.ts-day-off {
+  color: #a3404a;
+}
+
+/* summary */
+.ts .ts-workspace .ts-summary {
+  margin-top: 16px;
+  padding: 16px 18px;
+}
+.ts .ts-summary-total {
+  font-size: 16px;
+  color: var(--primary);
+}
+.ts .ts-summary-total .muted-text {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts .ts-progress {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  overflow: hidden;
+}
+.ts .ts-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+.ts .ts-workspace .ts-summary-actions {
+  margin-top: 12px;
+}
+.ts .ts-workspace .ts-rule {
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .ts .ts-workspace .ts-assigned {
+    position: static;
+    max-height: 360px;
+  }
+}
+
+/* ---------- professional pass: whole Timesheet module ---------- */
+/* module tabs: same strip as Overtime */
+.ts .ts-nav {
+  gap: 4px;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid #e8eef6;
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+}
+.ts .ts-nav .nav-tab {
+  border: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ts .ts-nav .spacer + .nav-tab {
+  border: 1px solid var(--border);
+  color: var(--primary);
+}
+.ts .ts-nav .spacer + .nav-tab strong {
+  font-weight: 600;
+}
+.ts .ts-nav .spacer + .nav-tab:hover {
+  border-color: var(--primary);
+}
+
+/* panels and section titles */
+.ts .card > h2 {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ts .ts-add-grid > .card {
+  padding: 18px;
+}
+.ts .ts-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ts .ts-form .field .input,
+.ts .ts-form .field select,
+.ts .ts-form .field textarea {
+  font-weight: 400;
+}
+.ts .input:focus,
+.ts select.input:focus,
+.ts textarea.input:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* pick lists (tasks, projects, employees) */
+.ts .ts-options {
+  gap: 8px;
+}
+.ts .ts-option {
+  border-color: #e8eef6;
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ts .ts-option:hover {
+  border-color: #b9cbe6;
+  background: color-mix(in srgb, var(--primary-soft) 40%, #fff);
+}
+.ts .ts-option-selected,
+.ts .ts-option-selected:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.ts .ts-option-body strong {
+  color: var(--text);
+}
+.ts .ts-employee {
+  padding: 10px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ts .ts-employee:hover {
+  background: color-mix(in srgb, var(--primary-soft) 40%, #fff);
+}
+.ts .ts-task-filters .btn {
+  border-radius: 999px;
+}
+
+/* submitted weeks table */
+.hub-app.has-sidebar .hub-main .ts .ts-submissions th {
+  background: #dfebff;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.ts .ts-submissions th:first-child,
+.ts .ts-submissions td:first-child {
+  padding-left: 18px;
+}
+.ts .ts-submissions tbody tr {
+  transition: background 0.12s ease;
+}
+.ts .ts-submissions tbody tr:hover {
+  background: color-mix(in srgb, var(--primary-soft) 45%, #fff);
+}
+.ts .ts-submissions tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ts .ts-submitted-weeks .ts-filters label.row {
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* employee week (manager review) */
+.ts .row.ts-summary {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: #fff;
+  border: 1px solid #e8eef6;
+  border-radius: 14px;
+  box-shadow: var(--panel-shadow);
+}
+.ts .ts-week-table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* history drawer */
+.ts .ts-drawer {
+  padding: 22px;
+  background: var(--bg);
+  box-shadow: -12px 0 32px #0d265833;
+}
+.ts .ts-drawer > .row:first-child {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ts .ts-drawer h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ts .ts-history-filter .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts .ts-history-card {
+  padding: 14px 16px;
+  font-size: 13.5px;
+}
+.ts .ts-history-card > .row:first-child {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.ts .ts-history-card > .row:not(:first-child):not(.ts-history-total) {
+  color: var(--text-muted);
+}
+.ts .ts-history-total strong:last-child {
+  color: var(--primary);
+}
+
+/* success popup */
+.ts .success-modal {
+  min-width: 300px;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px #0d265840;
+}
+.ts .success-modal button {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+/* ---------- My Tasks: stacked layout (heading, assigned tasks, week) ---------- */
+.ts .ts-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+/* let the heading, table and summary take part in the column so the
+   assigned-tasks card can sit between the heading and the table */
+.ts .ts-workspace > .ts-main {
+  display: contents;
+}
+.ts .ts-workspace .ts-week-heading {
+  order: -1;
+}
+.ts .ts-workspace .ts-assigned {
+  position: static;
+  max-height: none;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+.ts .ts-workspace .ts-assigned > :not(.ts-task-line) {
+  grid-column: 1 / -1;
+}
+.ts .ts-workspace .ts-assigned > p,
+.ts .ts-workspace .ts-assigned .ts-assigned-hint {
+  margin: 0;
+}
+.ts .ts-workspace .ts-assigned .ts-search {
+  max-width: 380px;
+  margin: 2px 0 4px;
+}
+.ts .ts-workspace .ts-task-line,
+.ts .ts-workspace .ts-task-line:last-child {
+  margin: 0;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid #e8eef6;
+  border-radius: 10px;
+  background: #fff;
+}
+.ts .ts-workspace .ts-task-line:hover {
+  border-color: #b9cbe6;
+  background: color-mix(in srgb, var(--primary-soft) 40%, #fff);
+}
+
+/* ---------- My Tasks: full-width stacked polish ---------- */
+.ts .ts-workspace {
+  align-items: stretch;
+}
+.ts .ts-workspace > * {
+  width: auto;
+  min-width: 0;
+}
+/* heading: title + chips left, status + week switcher right */
+.ts .ts-workspace .ts-week-heading {
+  align-items: center;
+  margin-bottom: 20px;
+}
+.ts .ts-workspace .ts-week-heading > div:first-child {
+  flex: 1 1 320px;
+}
+/* assigned tasks: header row with search on the right, tiles below */
+.ts .ts-workspace .ts-assigned {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 18px 20px 20px;
+  margin-bottom: 18px;
+}
+.ts .ts-workspace .ts-assigned-head {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.ts .ts-workspace .ts-assigned-head h2 {
+  font-size: 16px;
+}
+.ts .ts-workspace .ts-assigned .ts-assigned-hint {
+  margin-top: -4px;
+  font-size: 13px;
+}
+.ts .ts-workspace .ts-assigned .ts-search {
+  max-width: 420px;
+  margin: 0 0 4px;
+}
+.ts .ts-workspace .ts-task-line,
+.ts .ts-workspace .ts-task-line:last-child {
+  padding: 14px 14px 14px 16px;
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.ts .ts-workspace .ts-task-details {
+  gap: 4px;
+}
+/* table and summary fill the width */
+.ts .ts-workspace .ts-table-scroll,
+.ts .ts-workspace .ts-summary {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ts .ts-workspace .ts-week-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.ts .ts-workspace .ts-week-table th:first-child,
+.ts .ts-workspace .ts-week-table td:first-child {
+  width: 26%;
+}
+.ts .ts-workspace .ts-week-table tfoot td {
+  background: #f7f9fc;
+  border-top: 1px solid var(--border);
+}
+.ts .ts-workspace .ts-summary {
+  margin-top: 18px;
+}
+.ts .ts-workspace .ts-summary .ts-rule {
+  max-width: 720px;
+  line-height: 1.55;
+}
+
+/* ---------- My Tasks: assigned tasks can be a long list (20+) ---------- */
+.ts .ts-workspace .ts-assigned {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ts .ts-workspace .ts-assigned-head,
+.ts .ts-workspace .ts-assigned .ts-assigned-hint,
+.ts .ts-workspace .ts-assigned .ts-search {
+  margin: 0;
+}
+/* compact tiles in a grid; the list scrolls inside the card so the week
+   table stays close, about three rows visible */
+.ts .ts-task-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  max-height: 212px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 2px 2px;
+  margin-right: -6px;
+  scrollbar-width: thin;
+  scrollbar-color: #b9cbe6 transparent;
+}
+.ts .ts-task-list::-webkit-scrollbar {
+  width: 6px;
+}
+.ts .ts-task-list::-webkit-scrollbar-thumb {
+  background: #b9cbe6;
+  border-radius: 999px;
+}
+.ts .ts-workspace .ts-task-list .ts-task-line,
+.ts .ts-workspace .ts-task-list .ts-task-line:last-child {
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 10px 10px 10px 14px;
+}
+.ts .ts-workspace .ts-task-list .ts-task-details strong {
+  font-size: 13px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts .ts-workspace .ts-task-list .ts-task-details small {
+  font-size: 11.5px;
+}
+.ts .ts-workspace .ts-task-list .ts-add-button {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+
+/* ---------- My Tasks final layout ----------
+   Row 1: heading across the full width (title in the top-left corner).
+   Row 2+: assigned tasks on the left, its top aligned with the week table;
+   table, messages and summary on the right. */
+.ts .ts-workspace {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  /* the last 1fr row takes the extra height of the tall task panel,
+     so no gaps open between the table and the summary */
+  grid-template-rows: auto repeat(8, auto) 1fr;
+  column-gap: 18px;
+  row-gap: 0;
+  align-items: start;
+}
+.ts .ts-workspace > .ts-main {
+  display: contents;
+}
+.ts .ts-workspace .ts-main > * {
+  grid-column: 2;
+}
+.ts .ts-workspace .ts-main > .ts-week-heading {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.ts .ts-workspace > .ts-assigned {
+  grid-column: 1;
+  grid-row: 2 / -1;
+  position: sticky;
+  top: 88px;
+  margin: 0;
+  padding: 16px;
+  max-height: calc(100vh - 110px);
+  box-sizing: border-box;
+}
+/* long list: one column, scrolls inside the panel */
+.ts .ts-workspace .ts-task-list {
+  grid-template-columns: 1fr;
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.ts .ts-workspace .ts-task-list .ts-task-details strong {
+  white-space: normal;
+}
+.ts .ts-workspace .ts-assigned .ts-search {
+  max-width: none;
+}
+.ts .ts-workspace .ts-summary {
+  margin-top: 16px;
+}
+@media (max-width: 900px) {
+  .ts .ts-workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+  .ts .ts-workspace .ts-main > *,
+  .ts .ts-workspace > .ts-assigned {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .ts .ts-workspace .ts-main > .ts-week-heading {
+    grid-row: 1;
+  }
+  .ts .ts-workspace > .ts-assigned {
+    position: static;
+    max-height: none;
+    margin-bottom: 16px;
+  }
+  .ts .ts-workspace .ts-task-list {
+    max-height: 260px;
   }
 }

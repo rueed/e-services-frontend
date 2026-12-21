@@ -145,7 +145,7 @@ export default function ProjectOvertimeRequests() {
 
   return (
     <div className="w-full">
-      <div className="rounded-(--radius) border border-(--border) bg-(--surface) p-6 [box-shadow:var(--shadow)]">
+      <div className="rounded-(--radius) border border-(--border) bg-(--surface) p-6 ot-card">
         <h2 className="m-0! text-[26px]! font-semibold">
           Project Overtime Requests
         </h2>

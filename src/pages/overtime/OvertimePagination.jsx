@@ -2,6 +2,8 @@ import { styles } from "./OvertimeStyles";
 import { jordanMonth } from "./useOvertimePage";
 
 const button = `${styles.managerActionButton} border border-(--border)`;
+const monthButton =
+  "inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[16px] text-(color:--primary) transition-colors hover:bg-(--primary-soft) disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
 
 export function MonthNavigation({ month, onChange }) {
   const date = new Date(month + "-01T00:00:00Z");
@@ -16,11 +18,11 @@ export function MonthNavigation({ month, onChange }) {
   }
 
   return (
-    <div className="mt-5 flex items-center gap-3">
-      <button type="button" className={button} aria-label="Previous month"
+    <div className="mx-auto mt-5 mb-3 flex w-fit items-center gap-1 rounded-full border border-(--border) bg-(--surface) p-1 [box-shadow:var(--panel-shadow)]">
+      <button type="button" className={monthButton} aria-label="Previous month"
         disabled={month === "0001-01"} onClick={() => move(-1)}>←</button>
-      <strong className="min-w-32 text-center" aria-live="polite">{label}</strong>
-      <button type="button" className={button} aria-label="Next month"
+      <strong className="min-w-40 px-2 text-center text-[15px] font-bold text-(color:--text)" aria-live="polite">{label}</strong>
+      <button type="button" className={monthButton} aria-label="Next month"
         disabled={month >= jordanMonth()} onClick={() => move(1)}>→</button>
     </div>
   );

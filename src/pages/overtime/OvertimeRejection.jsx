@@ -41,7 +41,7 @@ export default function OvertimeRejection({
   return (
     <div className={styles.dialogOverlay}>
       <form
-        className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-(--radius) bg-(--surface) p-6 [box-shadow:var(--shadow)]"
+        className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-(--radius) bg-(--surface) p-6 ot-card"
         onSubmit={handleSubmit(onSubmit)}
       >
         {/* Dialog Heading */}

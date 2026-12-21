@@ -251,7 +251,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
   return (
     <div className="w-full">
-      <div className="box-border rounded-(--radius) border border-(--border) bg-(--surface) p-6 [box-shadow:var(--shadow)] [@media(max-width:768px)]:p-4">
+      <div className="box-border rounded-(--radius) border border-(--border) bg-(--surface) p-6 ot-card [@media(max-width:768px)]:p-4">
         <h2 className="m-[0_0_8px]! text-[26px]! font-semibold text-(color:--text)">
           {editing ? "Edit Overtime Request" : "Overtime Request"}
         </h2>

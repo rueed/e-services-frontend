@@ -1,4 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { api } from "./timesheetApi";
 import {
   dateKey,
@@ -437,17 +447,23 @@ useEffect(() => {
   return (
     <div className="ts-workspace">
       <aside className="card ts-assigned scrollable-list">
-        <h2>My assigned tasks</h2>
-        <p className="muted-text">
-          Pick a task to add it to {dayLabel(selectedDay)} _ Click a day in the
-          table to select it.
+        <div className="ts-assigned-head">
+          <h2>My assigned tasks</h2>
+          <span className="ts-count">{visibleTasks.length}</span>
+        </div>
+        <p className="muted-text ts-assigned-hint">
+          Pick a task to add it to <strong>{dayLabel(selectedDay)}</strong>.
+          Click a day in the table to change the day.
         </p>
-        <input
-          className="input ts-full"
-          placeholder="Search tasks"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <label className="ts-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            className="input ts-full"
+            placeholder="Search tasks"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
         {tasksLoading && <p>Loading tasks…</p>}
         {tasksError && (
           <p role="alert" className="error-text">
@@ -458,57 +474,67 @@ useEffect(() => {
           <p className="muted-text">No matching assigned tasks.</p>
         )}
 
-        {visibleTasks.map((task) => {
-          const ended = task.isEnded || task.endDate < today;
-          const unavailable =
-            ended || task.startDate > selectedDay || task.endDate < selectedDay;
+        {visibleTasks.length > 0 && (
+          <div className="ts-task-list">
+            {visibleTasks.map((task) => {
+              const ended = task.isEnded || task.endDate < today;
+              const unavailable =
+                ended || task.startDate > selectedDay || task.endDate < selectedDay;
 
-          //this return belongs to the callback function inside the map
-          //its job to return one JSX element for each employee
-          return (
-            <div className="ts-task-line" key={task.id}>
-              {/* displaying the name of the task  */}
-              <div className="ts-task-details">
-                <strong>{task.name}</strong>
-                {/* display the start-end date of each task we loaded */}
-                <small className="muted-text">
-                  <time dateTime={task.startDate}>
-                    {shortDate(task.startDate)} {task.startDate.slice(0, 4)}
-                  </time>
-                  {" – "}
-                  <time dateTime={task.endDate}>
-                    {shortDate(task.endDate)} {task.endDate.slice(0, 4)}
-                  </time>
-                </small>
-                {/* ----- */}
-              </div>
-              {/* -------------- */}
+              //this return belongs to the callback function inside the map
+              //its job to return one JSX element for each employee
+              return (
+                <div className="ts-task-line" key={task.id}>
+                  {/* displaying the name of the task  */}
+                  <div className="ts-task-details">
+                    <strong>{task.name}</strong>
+                    {/* display the start-end date of each task we loaded */}
+                    <small className="muted-text">
+                      <time dateTime={task.startDate}>
+                        {shortDate(task.startDate)} {task.startDate.slice(0, 4)}
+                      </time>
+                      {" – "}
+                      <time dateTime={task.endDate}>
+                        {shortDate(task.endDate)} {task.endDate.slice(0, 4)}
+                      </time>
+                    </small>
+                    {/* ----- */}
+                  </div>
+                  {/* -------------- */}
 
-              <button
-                className={`btn btn-sm ts-add-button ${task.isAdded || unavailable ? "btn-secondary" : ""}`}
-                disabled={
-                  locked ||
-                  working ||
-                  tasksLoading ||
-                  task.isAdded ||
-                  unavailable
-                }
-                title={
-                  task.isAdded
-                    ? "Already added"
-                    : ended
-                      ? "Task ended"
-                      : unavailable
-                        ? "Task unavailable for this day"
-                        : `Add ${task.name}`
-                }
-                onClick={() => addTask(task)}
-              >
-                {task.isAdded ? "✓" : unavailable ? "–" : "+"}
-              </button>
-            </div>
-          );
-        })}
+                  <button
+                    className={`btn btn-sm ts-add-button ${task.isAdded || unavailable ? "btn-secondary" : ""}`}
+                    disabled={
+                      locked ||
+                      working ||
+                      tasksLoading ||
+                      task.isAdded ||
+                      unavailable
+                    }
+                    title={
+                      task.isAdded
+                        ? "Already added"
+                        : ended
+                          ? "Task ended"
+                          : unavailable
+                            ? "Task unavailable for this day"
+                            : `Add ${task.name}`
+                    }
+                    onClick={() => addTask(task)}
+                  >
+                    {task.isAdded ? (
+                      <Check size={16} aria-hidden="true" />
+                    ) : unavailable ? (
+                      <Minus size={16} aria-hidden="true" />
+                    ) : (
+                      <Plus size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </aside>
 
       <section className="ts-main">
@@ -516,9 +542,14 @@ useEffect(() => {
           <div>
             <p className="page-eyebrow">Timesheet</p>
             <h1 className="page-title">My Tasks</h1>
-            <div className="muted-text">
-              Week &nbsp;&nbsp;&nbsp;: {weekLabel(start)} <br></br>Today &nbsp;
-              : {shortDate(today)}
+            <div className="ts-meta">
+              <span className="ts-chip">
+                <CalendarDays size={14} aria-hidden="true" />
+                Week: {weekLabel(start)}
+              </span>
+              <span className="ts-chip ts-chip-soft">
+                Today: {shortDate(today)}
+              </span>
             </div>
           </div>
           {/* move to next week ore previous */}
@@ -528,14 +559,14 @@ useEffect(() => {
               disabled={working}
               onClick={() => moveWeek(-1)}
             >
-              ‹ Prev
+              <ChevronLeft size={16} aria-hidden="true" /> Prev
             </button>
             <button
               className="btn btn-secondary btn-sm"
               disabled={working}
               onClick={() => moveWeek(1)}
             >
-              Next ›
+              Next <ChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
           {/* --------------- */}
@@ -612,7 +643,7 @@ useEffect(() => {
                   <tbody>
                     {rows.length === 0 && (
                       <tr>
-                        <td colSpan="7" className="muted-text">
+                        <td colSpan={days.length + 2} className="muted-text">
                           Add an assigned task to start recording hours.
                         </td>
                       </tr>
@@ -657,8 +688,10 @@ useEffect(() => {
                                       className="ts-remove"
                                       disabled={busy || saving}
                                       onClick={() => removeTask(cell)}
+                                      title="Remove task from this day"
+                                      aria-label="Remove task from this day"
                                     >
-                                      ×
+                                      <X size={14} aria-hidden="true" />
                                     </button>
                                   )}
                                 </div>
@@ -693,7 +726,7 @@ useEffect(() => {
                       {dailyTotals.map(({ day, minutes }) => (
                         <td
                           key={day}
-                          className={minutes !== 480 ? "error-text" : ""}
+                          className={`ts-day-total ${minutes !== 480 ? "error-text ts-day-off" : "ts-day-ok"}`}
                         >
                           {timeLabel(minutes)}
                         </td>
@@ -705,11 +738,18 @@ useEffect(() => {
               </div>
             </>
             {/* end of the week table */}
-            <div className="ts-summary">
+            <div className="card ts-summary">
               <div className="row">
                 <strong>Week total</strong>
                 <span className="spacer" />
-                <strong>{timeLabel(total)} / 40h</strong>
+                <strong className="ts-summary-total">
+                  {timeLabel(total)} <span className="muted-text">/ 40h</span>
+                </strong>
+              </div>
+              <div className="ts-progress" aria-hidden="true">
+                <span
+                  style={{ width: `${Math.min(100, (total / 2400) * 100)}%` }}
+                />
               </div>
               <div className="row ts-wrap ts-summary-actions">
                 <div className="muted-text ts-rule">{summaryText()}</div>
