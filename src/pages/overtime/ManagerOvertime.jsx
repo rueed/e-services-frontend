@@ -365,7 +365,7 @@ export default function ManagerOvertime() {
 
                     <td className={styles.tableCell}>
                       <span
-                        className="rounded-full px-3 py-1 text-[12px] font-medium bg-[#fff5df] text-[#a66c00]"
+                        className="rounded-full px-3 py-1 text-[12px] font-medium bg-[#dbe6f5] text-[#0b3a78]"
                       >
                         {request.status}
                       </span>

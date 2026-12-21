@@ -334,7 +334,7 @@ export default function OvertimeFollowUp() {
                     <span
                       className={`rounded-full px-3 py-1 text-[12px] font-medium ${
                         canReview(request)
-                          ? "bg-[#fcebec] text-(color:--danger)"
+                          ? "bg-[#f7e9eb] text-[#a3404a]"
                           : "bg-(--bg)"
                       }`}
                     >

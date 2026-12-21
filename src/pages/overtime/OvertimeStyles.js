@@ -29,7 +29,7 @@ export const styles = {
   viewButton:
     "cursor-pointer rounded-(--radius-sm) border border-(--border) bg-(--surface) px-3 py-2 text-[13px] font-medium whitespace-nowrap",
   tab: "flex-1 text-center rounded-(--radius-sm) px-4 py-2.5 text-[14px] font-medium no-underline",
-  dialogOverlay: "fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4",
+  dialogOverlay: "fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--text)_40%,transparent)] p-4",
   dialogHeading: "m-0! text-[24px]! font-semibold",
   dialogCloseButton: "cursor-pointer text-[24px] text-(color:--text-muted)",
   dialogHeader: "flex items-center justify-between mb-4",

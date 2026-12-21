@@ -156,7 +156,7 @@ function EmployeeSubmissions({ employeeId }) {
                 <td className={styles.tableCell}>{(request.totalMinutes / 60).toFixed(2)}</td>
                 <td className={styles.tableCell}>
                   {request.status === "ReturnedByManager" ? (
-                    <span className="rounded-full bg-[#fcebec] px-3 py-1 text-[12px] font-medium text-(color:--danger)">
+                    <span className="rounded-full bg-[#f7e9eb] px-3 py-1 text-[12px] font-medium text-[#a3404a]">
                       Returned
                     </span>
                   ) : request.status === "Approved" ? (

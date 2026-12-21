@@ -17,10 +17,10 @@ const statusLabels = {
 const statusPriority = Object.keys(statusLabels); // Object also contain .values() / .entries() [key value pair]
 
 function getStatusStyle(status) {
-  if (status === "Submitted") return "bg-[#fff5df] text-[#a66c00]";
+  if (status === "Submitted") return "bg-[#dbe6f5] text-[#0b3a78]";
   if (status === "ApprovedByManager")
-    return "bg-[#e8f5ed] text-(color:--success)";
-  return "bg-[#fcebec] text-(color:--danger)";
+    return "bg-(--success) text-white";
+  return "bg-[#f7e9eb] text-[#a3404a]";
 }
 
 export default function ProjectOvertimeRequests() {
