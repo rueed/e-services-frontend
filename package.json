@@ -15,10 +15,16 @@
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.91.0",
+    "@hookform/resolvers": "^7.0.13",
+    "@tailwindcss/vite": "^4.3.5",
+    "axios": "^1.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "react-router-dom": "^7.18.5",
-    "recharts": "^3.11.1"
+    "recharts": "^3.11.1",
+    "tailwindcss": "^4.3.5",
+    "yup": "^1.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

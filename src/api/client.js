@@ -6,11 +6,11 @@
 import { reportUnauthorized, TOKEN_KEY } from '../auth/session.js';
 import { assertActiveTab } from '../auth/activeTab.js';
 
-const BASE_URL = (
+export const BASE_URL = (
   import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL
 )?.replace(/\/+$/, '');
 
-function getToken() {
+export function getToken() {
   try {
     return sessionStorage.getItem(TOKEN_KEY);
   } catch {

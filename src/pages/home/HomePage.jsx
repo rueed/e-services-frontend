@@ -23,6 +23,12 @@ const serviceCards = [
       'Track and manage working hours and timesheet activities.',
     destination: '/timesheet',
   },
+  {
+    name: 'Overtime',
+    icon: 'time',
+    description: 'Record additional working hours.',
+    destination: '/overtime',
+  },
 ];
 
 const loadingServices = { loading: true, services: [], error: '' };

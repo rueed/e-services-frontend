@@ -4,7 +4,7 @@
    inside your own page CSS: use var(--name) instead.
    Owner of this file: the team (tell the others before changing it).
    ===================================================================== */
-
+@import "tailwindcss";
 :root {
   color-scheme: light;
 

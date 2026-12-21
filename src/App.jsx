@@ -23,7 +23,14 @@ import Timesheet, { MyTasksRoute } from './pages/timesheet/Timesheet';
 import SubmittedWeeks from './pages/timesheet/SubmittedWeeks';
 import AddTask from './pages/timesheet/AddTask';
 import AddProject from './pages/timesheet/AddProject';
-
+// Overtime module
+import OvertimeLayout from './pages/overtime/OvertimeLayout';
+import DailyOvertimeEntry from './pages/overtime/DailyOvertimeEntry';
+import ReturnedRequests from './pages/overtime/ReturnedRequests';
+import ManagerOvertime from './pages/overtime/ManagerOvertime';
+import OvertimeFollowUp from './pages/overtime/OvertimeFollowUp';
+import ProjectOvertimeRequests from './pages/overtime/ProjectOvertimeRequests';
+import ProjectOvertimeHistory from './pages/overtime/ProjectOvertimeHistory';
 export default function App() {
   return (
     <Routes>
@@ -42,6 +49,27 @@ export default function App() {
               <Route path="add-project" element={<AddProject />} />
             </Route>
           </Route>
+          {/* Overtime Routes */}
+          <Route path="/overtime" element={<OvertimeLayout />}>
+            <Route index element={<DailyOvertimeEntry />} />
+            <Route path="returned-requests" element={<ReturnedRequests />} />
+
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isManager} />}
+            >
+              <Route path="manager" element={<ManagerOvertime />} />
+              <Route path="follow-up" element={<OvertimeFollowUp />} />
+            </Route>
+            <Route
+              element={<ProtectedRoute canAccess={(user) => user.isProjectManager === true} />}
+            >
+              <Route path="project-overtime-requests" element={<ProjectOvertimeRequests />} />
+              <Route path="project-overtime-history" element={<ProjectOvertimeHistory />} />
+            </Route>
+          </Route>
+          {/*The index route tells React Router to render DailyOvertimeEntry inside the parent's 
+          <Outlet /> when the URL is exactly /overtime. */}
+          {/*=============================== */}
 
           <Route path="/performance" element={<ServiceEntry key="Performance" name="Performance"><PerformanceLayout /></ServiceEntry>}>
             <Route index element={<ServicePage><DashboardPage /></ServicePage>} />
