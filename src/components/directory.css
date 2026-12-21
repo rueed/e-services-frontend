@@ -168,3 +168,17 @@
     overflow-x: auto;
   }
 }
+/* drawer tabs stay on one line */
+.hub-app.has-sidebar .history-drawer .history-toolbar .history-tabs {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 4px;
+}
+.hub-app.has-sidebar .history-drawer .history-toolbar .history-tabs button {
+  gap: 6px;
+  padding: 0 10px;
+}
+.hub-app.has-sidebar .history-drawer .history-toolbar .history-order {
+  white-space: nowrap;
+}
