@@ -1,40 +1,22 @@
-// The only place in the Performance module that talks to the backend.
-// Every other file calls apiRequest() instead of using fetch() directly,
-// so the token and the error handling are written once.
-//
-// The token is the one saved by AuthProvider after login (same key, same storage).
-import { reportUnauthorized, TOKEN_KEY } from '../auth/session.js';
-import { assertActiveTab } from '../auth/activeTab.js';
+import { getSelectedSessionId, reportUnauthorized } from '../auth/session.js';
+import { cookieFetch } from './cookieFetch.js';
 
 const BASE_URL = (
   import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL
 )?.replace(/\/+$/, '');
 
-function getToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    // storage can be blocked by the browser, in that case there is no token
-    return null;
-  }
-}
-
 export async function apiRequest(path, options = {}) {
-  assertActiveTab();
   if (!BASE_URL) {
     throw new Error('The API address is not configured. Check VITE_API_URL.');
   }
 
   const headers = { 'Content-Type': 'application/json', ...options.headers };
-
-  const token = getToken();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+  const sessionId = getSelectedSessionId();
+  if (sessionId) headers['X-Session-Id'] = sessionId;
 
   let response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+    response = await cookieFetch(`${BASE_URL}${path}`, { ...options, headers });
   } catch (error) {
     if (error?.name === 'AbortError') {
       throw error;
@@ -47,7 +29,7 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      reportUnauthorized(token);
+      reportUnauthorized(sessionId);
       throw new Error('Your session has expired. Please log in again.');
     }
     if (response.status === 403) {

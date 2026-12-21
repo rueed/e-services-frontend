@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
 
-const dom = new JSDOM('<div id="root"></div>', {url:'http://localhost/'});
+const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document,
   IS_REACT_ACT_ENVIRONMENT: true, sessionStorage: dom.window.sessionStorage });
 window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
 window.HTMLDialogElement.prototype.close = function () { this.open = false; };
-const {act, createElement: h, StrictMode} = await import('react');
-const {createRoot} = await import('react-dom/client');
-const {MemoryRouter} = await import('react-router-dom');
+const { act, createElement: h, StrictMode } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { MemoryRouter } = await import('react-router-dom');
 let vite, App, AuthContext, root;
 const original = globalThis.fetch;
 const el = selector => document.querySelector(selector);
@@ -18,124 +18,279 @@ const text = () => document.body.textContent;
 const click = selector => act(async () => el(selector).click());
 const change = (selector, value) => act(async () => {
   const input = el(selector);
-  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input),'value').set.call(input,value);
-  input.dispatchEvent(new window.Event(input.tagName === 'SELECT' ? 'change' : 'input',{bubbles:true}));
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, value);
+  input.dispatchEvent(new window.Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 });
 before(async () => {
-  vite = await createServer({server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true},appType:'custom'});
-  ({default: App} = await vite.ssrLoadModule('/src/App.jsx'));
-  ({AuthContext} = await vite.ssrLoadModule('/src/context/AuthContext.js'));
+  vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
+  ({ default: App } = await vite.ssrLoadModule('/src/App.jsx'));
+  ({ AuthContext } = await vite.ssrLoadModule('/src/context/AuthContext.js'));
 });
 afterEach(async () => { await act(() => root.unmount()); });
 after(async () => { globalThis.fetch = original; await vite.close(); dom.window.close(); });
 
-async function render({role='Admin', status=200, empty=false, putStatus=200}={}) {
-  const services = empty ? [] : [{name:'Performance',isEnabled:true},{name:'Timesheet',isEnabled:false}];
-  const employees = ['A','B'].map((employeeCode,i) => ({employeeCode,fullName:i?'Bob':'Alice',isActive:true,
-    position:'QA',allowedServices:i?[]:['Performance']}));
+async function render({ role = 'Admin', empty = false, permissionStatus = 200, restrictionStatus = 200, availabilityStatus = 200,
+  createStatus = 201, renameStatus = 200, deleteStatus = 204 } = {}) {
+  const renameStatuses = Array.isArray(renameStatus) ? renameStatus : [renameStatus];
+  let renameCount = 0;
+  const services = empty ? [] : [
+    { serviceId: 'Performance', name: 'Performance', displayName: 'Performance', isEnabled: true, restricted: true, selectedEmployeeCount: 1 },
+    { serviceId: 'Timesheet', name: 'Timesheet', displayName: 'Timesheet', isEnabled: true, restricted: false, selectedEmployeeCount: 0 },
+  ];
+  const employees = ['A', 'B'].map((employeeCode, i) => ({ employeeCode, fullName: i ? 'Bob' : 'Alice', isActive: true,
+    position: 'QA', allowedServices: [], services: services.map(service => ({ ...service,
+      isSelected: service.name === 'Performance' && i === 0,
+      hasAccess: service.name === 'Timesheet' || (service.name === 'Performance' && i === 0),
+    })) }));
   const writes = [];
-  globalThis.fetch = async (url,options) => {
+  globalThis.fetch = async (url, options) => {
     const path = new URL(url).pathname;
     const body = options.body && JSON.parse(options.body);
-    if (body) writes.push([options.method,path,body]);
+    if (options.method !== 'GET') writes.push([options.method, path, body ?? null]);
+    if (path === '/api/admin/service-permissions' && options.method === 'GET')
+      return Response.json({ services, configuredServices: [], catalogReady: true, employees }, { status: 200 });
     if (path === '/api/admin/services/availability') {
-      if (putStatus !== 200) return Response.json({message:'Invalid update'},{status:putStatus});
-      services.find(item => item.name === body.serviceName).isEnabled = body.isEnabled;
-      return Response.json({});
+      if (availabilityStatus !== 200) return Response.json({ message: 'Invalid availability update' }, { status: availabilityStatus });
+      const service = services.find(item => item.serviceId === body.serviceName);
+      service.isEnabled = body.isEnabled;
+      return Response.json(service);
     }
-    if (path === '/api/admin/services') return Response.json({services},{status});
-    if (path === '/api/admin/service-permissions' && !body) return Response.json({
-      services:services.map(s=>s.name),configuredServices:[],catalogReady:true,employees});
-    if (options.method === 'POST') {
-      services.push({name:body.name,isEnabled:true});
-      return Response.json({name:body.name,isOperational:false},{status:201});
+    if (path === '/api/admin/services/restriction') {
+      if (restrictionStatus !== 200) return Response.json({ message: 'Invalid restriction update' }, { status: restrictionStatus });
+      const service = services.find(item => item.serviceId === body.serviceName);
+      service.restricted = body.restricted;
+      return Response.json(service);
+    }
+    if (/^\/api\/admin\/services\/[^/]+\/name$/.test(path) && options.method === 'PUT') {
+      const status = renameStatuses[Math.min(renameCount++, renameStatuses.length - 1)];
+      if (status !== 200) return Response.json({ message: status === 409 ? 'A service with this name already exists.' : 'Invalid service name.' }, { status });
+      const serviceId = decodeURIComponent(path.split('/').at(-2));
+      const service = services.find(item => item.serviceId === serviceId);
+      service.displayName = body.displayName;
+      employees.forEach(employee => employee.services.filter(item => item.serviceId === serviceId).forEach(item => { item.displayName = body.displayName; }));
+      return Response.json(service);
+    }
+    if (/^\/api\/admin\/services\/[^/]+$/.test(path) && options.method === 'DELETE') {
+      if (deleteStatus !== 204) return Response.json({ message: 'Service could not be deleted.' }, { status: deleteStatus });
+      const serviceId = decodeURIComponent(path.split('/').at(-1));
+      const index = services.findIndex(item => item.serviceId === serviceId);
+      if (index >= 0) services.splice(index, 1);
+      return new Response(null, { status: 204 });
+    }
+    if (path.startsWith('/api/admin/service-permissions/') && options.method === 'PUT') {
+      if (permissionStatus !== 200) return Response.json({ message: 'Invalid selection update' }, { status: permissionStatus });
+      const employeeCode = path.split('/').at(-1);
+      const employee = employees.find(item => item.employeeCode === employeeCode);
+      const service = employee.services.find(item => item.serviceId === body.service);
+      service.isSelected = body.isAllowed;
+      service.hasAccess = employee.isActive && (!service.restricted || body.isAllowed);
+      const catalogService = services.find(item => item.serviceId === body.service);
+      catalogService.selectedEmployeeCount += body.isAllowed ? 1 : -1;
+      return Response.json({ employeeCode, service: body.service, isSelected: body.isAllowed, hasAccess: service.hasAccess,
+        selectedEmployeeCount: catalogService.selectedEmployeeCount });
+    }
+    if (path === '/api/admin/service-permissions' && options.method === 'POST') {
+      if (createStatus !== 201) return Response.json({ message: 'Unable to create service' }, { status: createStatus });
+      const service = { serviceId: body.name, name: body.name, displayName: body.name, isEnabled: true, restricted: true, selectedEmployeeCount: 0 };
+      services.push(service);
+      employees.forEach(employee => employee.services.push({ serviceId: body.name, name: body.name, displayName: body.name, restricted: true, isSelected: false, hasAccess: false }));
+      return Response.json(service, { status: 201 });
     }
     return Response.json({});
   };
   root = createRoot(el('#root'));
-  await act(async () => root.render(h(StrictMode,null,h(AuthContext.Provider,{value:{user:{role,fullName:'Admin Test'},token:'test'}},
-    h(MemoryRouter,{initialEntries:['/admin/services']},h(App))))));
+  await act(async () => root.render(h(StrictMode, null, h(AuthContext.Provider, { value: { user: { role, fullName: 'Admin Test' } } },
+    h(MemoryRouter, { initialEntries: ['/admin/services'] }, h(App))))));
   return writes;
 }
 
-test('restrict, cancel and enable refresh global status without writing employee permissions', async () => {
+test('renders dynamic service cards, opens/closes drawer and updates restriction without changing selections', async () => {
   const writes = await render();
-  const states = () => [...document.querySelectorAll('input[type=checkbox]')].map(input => input.checked);
-  assert.deepEqual(states(),[true,false]);
-  await click('.svc-restrict');
-  await click('dialog .admin-form-actions button');
-  assert.equal(writes.length,0);
-  for (const isEnabled of [false,true]) {
-    await click('.service-global button');
-    await act(async () => {
-      const confirm = el('dialog .admin-form-actions button:last-child');
-      confirm.click(); confirm.click();
-    });
-    assert.equal(el('.service-global .svc-pill').textContent,isEnabled?'Enabled':'Restricted');
-    assert.deepEqual(states(),[true,false]);
-    assert.deepEqual(writes.at(-1),['PUT','/api/admin/services/availability',{serviceName:'Performance',isEnabled}]);
-  }
-  assert.equal(writes.length,2);
+  assert.equal(document.querySelectorAll('.service-tile').length, 2);
+  assert.equal(el('.service-tile:first-child .service-tile-copy strong').textContent, 'Performance');
+  assert.match(text(), /Open to everyone/);
+  assert.equal(el('.service-tile[aria-pressed="true"]').textContent.includes('Performance'), true);
+  assert.equal(el('.service-drawer').getAttribute('aria-hidden'), 'true');
+  await click('.service-tile:nth-child(1)');
+  assert.equal(el('.service-drawer').getAttribute('aria-label'), 'Performance settings');
+  assert.equal(el('#drawer-title').textContent, 'Performance');
+  assert.match(text(), /1selected employees/);
+  assert.equal(el('tbody tr:first-child input[type=checkbox]').checked, true);
+  await click('.drawer-close');
+  assert.equal(el('.service-drawer').getAttribute('aria-hidden'), 'true');
+  await click('.service-tile:nth-child(1)');
+  await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  assert.equal(el('.service-drawer').getAttribute('aria-hidden'), 'true');
+  await click('.service-tile:nth-child(1)');
+  await click('.service-switch-row input[role=switch]');
+  assert.equal(el('.service-switch-row input[role=switch]').checked, false);
+  assert.equal(el('tbody tr:nth-child(2) td:nth-child(5)').textContent, 'Allowed');
+  assert.equal(writes.at(-1)[1], '/api/admin/services/restriction');
+  assert.deepEqual(writes.at(-1)[2], { serviceName: 'Performance', restricted: false });
+  assert.equal(writes.at(-1)[1].includes('Performance'), false);
+  assert.equal(el('tbody tr:first-child input[type=checkbox]').checked, true);
 });
 
-test('selection, employee search, access filter, individual save and catalog creation', async () => {
+test('switches services, filters effective access and automatically saves selection changes', async () => {
   const writes = await render();
-  await change('#admin-service','Timesheet');
-  assert.match(text(),/Enable Service/);
-  await change('#admin-service','Performance');
-  await change('#employee-access','denied');
-  assert.equal(el('tbody strong').textContent,'Bob');
-  await change('[type=search]','Alice');
-  assert.match(text(),/No matching employees/);
-  await change('[type=search]','B');
-  await click('[type=checkbox]');
-  assert.equal(el('#admin-service').disabled,true);
-  await click('form .admin-form-actions button:last-child');
-  assert.deepEqual(writes[0],['PUT','/api/admin/service-permissions/B',{service:'Performance',isAllowed:true}]);
-  await click('.service-card header button');
-  await change('#new-service-name','Travel');
-  await click('dialog .admin-form-actions button:last-child');
-  assert.deepEqual(writes[1],['POST','/api/admin/service-permissions',{name:'Travel'}]);
-  assert.equal(el('#admin-service').value,'Travel');
-  assert.equal(el('.service-global .svc-pill').textContent,'Enabled');
-  assert.equal(el('[type=search]').value,'');
+  await click('.service-tile:nth-child(2)');
+  assert.equal(el('#drawer-title').textContent, 'Timesheet');
+  assert.equal([...document.querySelectorAll('tbody tr td:nth-child(5)')].every(cell => cell.textContent === 'Allowed'), true);
+  await change('#employee-access', 'denied');
+  assert.match(text(), /No matching employees/);
+  await change('#employee-access', 'all');
+  await change('[type=search]', 'Bob');
+  await click('tbody input[type=checkbox]');
+  assert.deepEqual(writes.at(-1), ['PUT', '/api/admin/service-permissions/B', { service: 'Timesheet', isAllowed: true }]);
+  assert.equal(el('tbody tr td:nth-child(5)').textContent, 'Allowed');
+  assert.match(el('.save-feedback').textContent, /Saved/);
+  await change('[type=search]', '');
+  await click('.service-tile:nth-child(1)');
+  assert.equal(el('tbody tr:first-child input[type=checkbox]').checked, true);
 });
 
-test('missing availability does not invent a status or block individual permissions',async()=>{
-  await render({status:404});
-  assert.match(text(),/Global availability is unavailable/);
-  assert.equal(el('.service-global button'),null);
-  assert.ok(el('tbody'));
-});
-test('empty catalog',async()=>{ await render({empty:true}); assert.match(text(),/No services available/); });
-test('non-admin is denied',async()=>{ await render({role:null}); assert.match(text(),/Access denied/); assert.equal(el('.service-page'),null); });
-for (const status of [400,403,404]) test('failed availability update ' + status,async()=>{
-  await render({putStatus:status});
-  await click('.svc-restrict');
-  await click('dialog .admin-form-actions button:last-child');
-  assert.ok(el('[role=alert]'));
-  assert.equal(el('.service-global .svc-pill').textContent,'Enabled');
+test('restricted access follows selected employees and saves selection removal automatically', async () => {
+  const writes = await render();
+  await click('.service-tile:nth-child(1)');
+  assert.equal(el('tbody tr:first-child td:nth-child(5)').textContent, 'Allowed');
+  assert.equal(el('tbody tr:nth-child(2) td:nth-child(5)').textContent, 'Not allowed');
+  await click('tbody tr:first-child input[type=checkbox]');
+  assert.deepEqual(writes.at(-1), ['PUT', '/api/admin/service-permissions/A', { service: 'Performance', isAllowed: false }]);
+  assert.equal(el('tbody tr:first-child td:nth-child(5)').textContent, 'Not allowed');
+  assert.equal(el('tbody tr:first-child input[type=checkbox]').checked, false);
+  await click('.service-switch-row input[role=switch]');
+  assert.equal(el('.service-switch-row input[role=switch]').checked, false);
+  assert.equal([...document.querySelectorAll('tbody tr td:nth-child(5)')].every(cell => cell.textContent === 'Allowed'), true);
+  assert.equal(el('tbody tr:first-child input[type=checkbox]').checked, false);
+  await click('.service-switch-row input[role=switch]');
+  assert.equal(el('.service-switch-row input[role=switch]').checked, true);
+  assert.equal(el('tbody tr:first-child td:nth-child(5)').textContent, 'Not allowed');
+  assert.equal(el('tbody tr:nth-child(2) td:nth-child(5)').textContent, 'Not allowed');
 });
 
-test('service controls reflow at desktop, tablet and mobile breakpoints', async () => {
+test('adds a service and displays it immediately as selected', async () => {
   await render();
-  const {readFileSync} = await import('node:fs');
-  const source = readFileSync(new URL('../src/pages/admin/services-management.css',import.meta.url),'utf8');
+  await click('.service-card > header .btn');
+  await change('#new-service-name', 'Travel');
+  await click('dialog .admin-form-actions button:last-child');
+  assert.equal(document.querySelectorAll('.service-tile').length, 3);
+  assert.equal(el('.service-tile[aria-pressed="true"] .service-tile-copy strong').textContent, 'Travel');
+  assert.equal(el('#drawer-title').textContent, 'Travel');
+  assert.equal(el('.service-switch-row input[role=switch]').checked, true);
+});
+
+test('rolls back failed selection and restriction requests', async () => {
+  await render({ permissionStatus: 400, restrictionStatus: 400 });
+  await click('.service-tile:nth-child(1)');
+  await click('tbody tr:nth-child(2) input[type=checkbox]');
+  assert.equal(el('tbody tr:nth-child(2) input[type=checkbox]').checked, false);
+  assert.ok(el('[role=alert]'));
+  await click('.service-switch-row input[role=switch]');
+  assert.equal(el('.service-switch-row input[role=switch]').checked, true);
+  assert.ok(el('[role=alert]'));
+});
+
+test('renames display labels through the stable service ID and reports duplicate names', async () => {
+  const writes = await render({ renameStatus: [200, 409] });
+  await click('.service-tile:nth-child(1)');
+  await click('.edit-name-button');
+  await change('#service-display-name', 'Performance Plus');
+  await click('.rename-form button[type=submit]');
+  assert.deepEqual(writes.at(-1), ['PUT', '/api/admin/services/Performance/name', { displayName: 'Performance Plus' }]);
+  assert.equal(el('.service-tile:first-child .service-tile-copy strong').textContent, 'Performance Plus');
+  assert.equal(el('#drawer-title').textContent, 'Performance Plus');
+  assert.match(el('#access-heading').textContent, /Performance Plus/);
+  assert.equal(el('tbody input[type=checkbox]').getAttribute('aria-label'), 'Select Alice for Performance Plus');
+  await click('tbody tr:first-child input[type=checkbox]');
+  assert.deepEqual(writes.at(-1), ['PUT', '/api/admin/service-permissions/A', { service: 'Performance', isAllowed: false }]);
+
+  await click('.edit-name-button');
+  await change('#service-display-name', 'Duplicate');
+  await click('.rename-form button[type=submit]');
+  assert.match(el('.rename-form [role=alert]').textContent, /already exists/i);
+  assert.equal(el('.service-tile:first-child .service-tile-copy strong').textContent, 'Performance Plus');
+});
+
+test('deletes custom services after confirmation, then refreshes the catalog', async () => {
+  const writes = await render();
+  await click('.service-card > header .btn');
+  await change('#new-service-name', 'Travel');
+  await click('dialog .admin-form-actions button:last-child');
+  await click('.edit-name-button');
+  await change('#service-display-name', 'Travel Operations');
+  await click('.rename-form button[type=submit]');
+  await click('.delete-service-button');
+  assert.match(el('dialog').textContent, /Travel Operations/);
+  assert.match(el('dialog').textContent, /historical activity data will be preserved/i);
+  await click('dialog .admin-form-actions button:last-child');
+  assert.deepEqual(writes.at(-1), ['DELETE', '/api/admin/services/Travel', null]);
+  assert.equal(document.querySelectorAll('.service-tile').length, 2);
+  assert.equal(el('.service-tile[aria-pressed="true"] .service-tile-copy strong').textContent, 'Performance');
+});
+
+test('protects built-in services using stable IDs and rolls back failed deletion', async () => {
+  await render({ deleteStatus: 400 });
+  await click('.service-tile:nth-child(1)');
+  assert.match(el('.protected-service-note').textContent, /cannot be deleted/i);
+  assert.equal(el('.delete-service-button'), null);
+  await click('.service-card > header .btn');
+  await change('#new-service-name', 'Travel');
+  await click('dialog .admin-form-actions button:last-child');
+  await click('.delete-service-button');
+  await click('dialog .admin-form-actions button:last-child');
+  assert.ok(el('dialog [role=alert]'));
+  assert.equal(document.querySelectorAll('.service-tile').length, 3);
+});
+
+test('availability toggle saves immediately and uses the stable service ID', async () => {
+  const writes = await render();
+  await click('.service-tile:nth-child(1)');
+  const toggles = document.querySelectorAll('.service-switch-row input[role=switch]');
+  await act(async () => toggles[1].click());
+  assert.deepEqual(writes.at(-1), ['PUT', '/api/admin/services/availability', { serviceName: 'Performance', isEnabled: false }]);
+  assert.match(el('.service-tile:first-child').textContent, /Disabled/);
+  assert.equal(el('.service-drawer .drawer-mode strong').textContent, 'Disabled');
+});
+
+test('failed availability changes roll back the toggle and effective status', async () => {
+  await render({ availabilityStatus: 400 });
+  await click('.service-tile:nth-child(1)');
+  const toggles = document.querySelectorAll('.service-switch-row input[role=switch]');
+  await act(async () => toggles[1].click());
+  assert.equal(toggles[1].checked, true);
+  assert.equal(el('.service-tile:first-child .service-state').textContent, 'Restricted');
+  assert.ok(el('.service-page [role=alert]'));
+});
+
+test('empty catalog and non-admin access remain handled', async () => {
+  await render({ empty: true });
+  assert.match(text(), /No services available/);
+  await act(() => root.unmount());
+  await render({ role: null });
+  assert.match(text(), /Access denied/);
+  assert.equal(el('.service-page'), null);
+});
+
+test('service cards, drawer and employee table reflow across desktop, tablet and mobile', async () => {
+  await render();
+  await click('.service-tile:nth-child(1)');
+  const { readFileSync } = await import('node:fs');
   const style = document.createElement('style');
   document.head.append(style);
-  style.textContent = source;
-  const rules = [...style.sheet.cssRules];
-  for (const [width,columns] of [[1673,3],[900,2],[390,1]]) {
-    // jsdom has no layout engine. Evaluate the stylesheet's max-width queries explicitly.
-    style.textContent = rules.map(rule => {
+  style.textContent = readFileSync(new URL('../src/pages/admin/services-management.css', import.meta.url), 'utf8');
+  const currentRules = [...style.sheet.cssRules];
+  for (const [width, top] of [[1280, 73], [900, 73], [390, 65]]) {
+    style.textContent = currentRules.map(rule => {
       if (!rule.media) return rule.cssText;
       const max = /max-width:\s*(\d+)px/.exec(rule.conditionText);
-      return max && width <= Number(max[1]) ? [...rule.cssRules].map(r => r.cssText).join(' ') : '';
+      return max && width <= Number(max[1]) ? [...rule.cssRules].map(item => item.cssText).join(' ') : '';
     }).join('\n');
-    const computed = selector => window.getComputedStyle(el(selector));
-    assert.equal(computed('.service-controls').gridTemplateColumns.split(' ').length,columns);
-    assert.equal(parseFloat(computed('.admin-table-wrap').maxHeight),window.innerHeight * 65 / 100);
-    if (width < 760) assert.equal(computed('.service-card header').flexWrap,'wrap');
+    assert.equal(window.getComputedStyle(el('.service-drawer')).position, 'fixed');
+    assert.equal(window.getComputedStyle(el('.service-drawer')).backgroundColor, 'rgb(255, 255, 255)');
+    assert.equal(parseFloat(window.getComputedStyle(el('.service-drawer')).top), top);
+    assert.equal(parseFloat(window.getComputedStyle(el('.service-drawer')).bottom), 0);
+    assert.match(readFileSync(new URL('../src/pages/admin/services-management.css', import.meta.url), 'utf8'), /transition: transform 240ms ease,visibility 240ms/);
+    assert.ok(document.querySelector('.employee-access'));
   }
   style.remove();
 });

@@ -6,18 +6,18 @@ const EntryContext = createContext(null);
 
 // The parent persists while navigating between child pages of the same service.
 export default function ServiceEntry({ name, children }) {
-  const { token } = useAuth();
+  const { user } = useAuth();
   const entered = useRef(null);
   const record = useCallback(() => {
-    if (!token || !name || entered.current === name) return;
+    if (!user || !name || entered.current === name) return;
     entered.current = name;
-    serviceOpened(token, name).catch(error => {
+    serviceOpened(name).catch(error => {
       // 401 is handled by the authenticated client. The backend audits a 403.
       if (error.status !== 401 && error.status !== 403) {
         console.warn('Service entry could not be recorded.');
       }
     });
-  }, [token, name]);
+  }, [user, name]);
   return <EntryContext.Provider value={record}>{children}</EntryContext.Provider>;
 }
 

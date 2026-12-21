@@ -4,7 +4,7 @@ import Modal from '../../components/Modal';
 
 const defaultServices = ['Performance', 'Timesheet'];
 
-export default function ServicePermissionsModal({ employee, token, handleError, onClose, services = defaultServices }) {
+export default function ServicePermissionsModal({ employee, handleError, onClose, services = defaultServices }) {
   const [permissions, setPermissions] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -16,7 +16,7 @@ export default function ServicePermissionsModal({ employee, token, handleError, 
     const controller = new AbortController();
     async function load() {
       try {
-        const data = await getServicePermissions(token, employee.employeeCode, controller.signal);
+        const data = await getServicePermissions(employee.employeeCode, controller.signal);
         if (typeof data?.performance !== 'boolean' || typeof data?.timesheet !== 'boolean') throw new Error('The server returned unexpected permission values.');
         if (!controller.signal.aborted) setPermissions(data);
       } catch (failure) {
@@ -30,14 +30,14 @@ export default function ServicePermissionsModal({ employee, token, handleError, 
     }
     load();
     return () => controller.abort();
-  }, [employee.employeeCode, token, handleError, revision]);
+  }, [employee.employeeCode, handleError, revision]);
 
   async function change(service, isAllowed) {
     if (saving) return;
     setSaving(true); setError(''); setSuccess('');
     try {
-      await updateServicePermission(token, employee.employeeCode, service, isAllowed);
-      const data = await getServicePermissions(token, employee.employeeCode);
+      await updateServicePermission(employee.employeeCode, service, isAllowed);
+      const data = await getServicePermissions(employee.employeeCode);
       if (typeof data?.performance !== 'boolean' || typeof data?.timesheet !== 'boolean') throw new Error('The server returned unexpected permission values.');
       setPermissions(data);
       setSuccess(`${service} submission permission saved.`);

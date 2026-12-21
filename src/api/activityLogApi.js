@@ -16,8 +16,8 @@ export function activityQuery(filters, page, pageSize = 25) {
   return params.size ? '?' + params : '';
 }
 
-export async function listActivities(token, filters, page, signal) {
-  const data = await adminRequest(endpoint + activityQuery(filters, page), token, { signal });
+export async function listActivities(filters, page, signal) {
+  const data = await adminRequest(endpoint + activityQuery(filters, page), { signal });
   if (!Array.isArray(data?.records) || !data.records.every(row => row?.id != null && typeof row.activityType === 'string' && typeof row.result === 'string') ||
       ![data.currentPage, data.pageSize, data.totalRecords, data.totalPages].every(n => Number.isSafeInteger(n) && n >= 0) ||
       !data.currentPage || !data.pageSize || data.pageSize > 100) {
@@ -26,8 +26,8 @@ export async function listActivities(token, filters, page, signal) {
   return data;
 }
 
-export async function exportActivities(token, filters, signal) {
-  const blob = await adminRequest(endpoint + '/export' + activityQuery(filters), token, {
+export async function exportActivities(filters, signal) {
+  const blob = await adminRequest(endpoint + '/export' + activityQuery(filters), {
     csv: true, signal: signal ?? AbortSignal.timeout(120000),
   });
   if (signal?.aborted) return;
@@ -41,6 +41,6 @@ export async function exportActivities(token, filters, signal) {
   }
 }
 
-export function serviceOpened(token, serviceName) {
-  return adminRequest('activity/service-opened', token, { method: 'POST', body: { serviceName } });
+export function serviceOpened(serviceName) {
+  return adminRequest('activity/service-opened', { method: 'POST', body: { serviceName } });
 }

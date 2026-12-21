@@ -10,7 +10,7 @@ import './directory.css';
 
 // Main sidebar, shown on every page except Home (which has its own).
 export default function DirectoryNav() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const [services, setServices] = useState([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -18,11 +18,11 @@ export default function DirectoryNav() {
   useEffect(() => {
     if (denied) return;
     const controller = new AbortController();
-    adminRequest('services', token, { signal: controller.signal })
+    adminRequest('services', { signal: controller.signal })
       .then(data => setServices(requireList(data).map(item => item.name)))
       .catch(() => setServices([]));
     return () => controller.abort();
-  }, [token, denied]);
+  }, [denied]);
 
   return <nav className="directory-nav" aria-label="Main navigation">
     <Link className="directory-brand" to="/">

@@ -16,7 +16,7 @@ const initial = { employeeCode: '', fullName: '', email: '', position: '', depar
 const columns = ['Employee Code', 'Full Name', 'Email', 'Position', 'Department', 'Reports to', 'Role', 'Status', 'Actions'];
 
 export default function UsersPage() {
-  const { users, departments, loading, error, reload, token } = useAdminData(true);
+  const { users, departments, loading, error, reload } = useAdminData(true);
   const { user, returnToLogin } = useAuth();
   const navigate = useNavigate();
   const pending = useRef(false);
@@ -79,7 +79,7 @@ export default function UsersPage() {
       setFormError('A department with this name already exists.');
       return;
     }
-    mutate(() => saveDepartment(token, null, name), () => {
+    mutate(() => saveDepartment(null, name), () => {
       setNewDepartment(null);
       setSuccess('Department created.');
       reload();
@@ -98,7 +98,7 @@ export default function UsersPage() {
       return;
     }
     mutate(
-      () => creating ? createEmployee(token, form) : updateEmployee(token, editing.id, form),
+      () => creating ? createEmployee(form) : updateEmployee(editing.id, form),
       () => {
         if (editing.id === user.id && isAdmin(editing) && form.role === '') {
           returnToLogin();
@@ -119,7 +119,7 @@ export default function UsersPage() {
     const deleting = action === 'Delete';
     const activating = action === 'Activate';
     mutate(
-      () => deleting ? deleteEmployee(token, employee.id) : setEmployeeStatus(token, employee.id, activating),
+      () => deleting ? deleteEmployee(employee.id) : setEmployeeStatus(employee.id, activating),
       () => {
         if (employee.id === user.id && !activating) {
           returnToLogin();

@@ -52,7 +52,7 @@ function LoginSlide({ onOpen }) {
 }
 
 export default function LoginPage() {
-  const { user, loading, sessionError, login } = useAuth();
+  const { user, loading, sessionError, login, logoutError } = useAuth();
   const { state } = useLocation();
   const [open, setOpen] = useState(Boolean(state?.passwordCreated || state?.adminRoleRemoved));
   const [email, setEmail] = useState('');
@@ -105,6 +105,7 @@ export default function LoginPage() {
         <p className="muted-text">Log in with your work account to continue.</p>
         {state?.adminRoleRemoved === true && <p className="login-success" role="status">Your Admin role was removed. Log in again to continue.</p>}
         {state?.passwordCreated === true && <p className="login-success" role="status">Your password has been created. Log in with your email and new password.</p>}
+        {logoutError && <p className="error-text" role="alert">{logoutError}</p>}
         <form onSubmit={handleSubmit} aria-busy={submitting}>
           <div className="field">
             <label htmlFor="email">Email address</label>

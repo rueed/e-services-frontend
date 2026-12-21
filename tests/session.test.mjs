@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { adminRequest } from '../src/api/adminRequest.js';
-import { loginRequest, logoutRequest } from '../src/api/authApi.js';
-import { connectLogout, listenForUnauthorized, logoutApplies, tokenExpiration, tokenSessionId } from '../src/auth/session.js';
+import { bootstrapBrowserSessionGroup, getCurrentUser, loginRequest, logoutRequest } from '../src/api/authApi.js';
+import {
+  clearSelectedSessionId, connectSession, getSelectedSessionId, listenForUnauthorized,
+  removeLegacyAuth, reportUnauthorized, setSelectedSessionId, withSessionLock,
+} from '../src/auth/session.js';
 
 process.env.VITE_API_URL = 'https://example.test';
 const { apiRequest } = await import('../src/api/client.js');
@@ -16,94 +19,182 @@ function mockGlobal(t, name, value) {
   });
 }
 
-test('logout posts a bearer token with an empty body and accepts 204', async t => {
+test('logout posts the displayed session ID with an empty body and accepts 204', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://example.test/api/auth/logout');
     assert.equal(options.method, 'POST');
-    assert.equal(options.headers.Authorization, 'Bearer current-token');
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.headers['X-Session-Id'], 'current-id');
+    assert.equal(options.headers['X-CSRF'], '1');
+    assert.equal(options.credentials, 'include');
     assert.equal(options.body, undefined);
     return new Response(null, { status: 204 });
   });
-  await logoutRequest('current-token');
+  await logoutRequest('current-id');
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('browser-group bootstrap is a credentialed CSRF-protected bodyless POST', async t => {
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://example.test/api/auth/browser-session-group');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body, undefined);
+    assert.equal(options.credentials, 'include');
+    assert.equal(options.headers['X-CSRF'], '1');
+    assert.equal(options.headers['X-Session-Id'], undefined);
+    return new Response(null, { status: 204 });
+  });
+  await bootstrapBrowserSessionGroup();
+});
+
+test('session restoration uses the selected tab ID and validates the response selector', async t => {
+  const user = { id: 7, fullName: 'Example User', email: 'user@example.test', role: null, isManager: false, isActive: true };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://example.test/api/auth/me');
+    assert.equal(options.headers['X-Session-Id'], 'tab-session');
+    return Response.json(user, { headers: { 'X-Session-Id': 'tab-session' } });
+  });
+  assert.deepEqual(await getCurrentUser('tab-session'), { user, sessionId: 'tab-session' });
+  await assert.rejects(getCurrentUser(null), { status: 401 });
   assert.equal(fetch.mock.callCount(), 1);
 });
 
 test('logout does not confirm a network failure or unexpected success response', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('offline'); });
-  await assert.rejects(logoutRequest('current-token'), /Unable to reach the server/);
+  await assert.rejects(logoutRequest('current-id'), /Unable to reach the server/);
   fetchMock.mock.mockImplementation(async () => new Response('{}'));
-  await assert.rejects(logoutRequest('current-token'), /did not confirm logout/);
+  await assert.rejects(logoutRequest('current-id'), /did not confirm logout/);
 });
 
-test('only protected 401s report the token attached to the request', async t => {
+test('only protected 401s trigger revalidation', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }));
-  mockGlobal(t, 'sessionStorage', { getItem: () => 'performance-token' });
   const reported = [];
-  const stop = listenForUnauthorized(token => reported.push(token));
+  const stop = listenForUnauthorized(() => reported.push(401));
   t.after(stop);
 
   await assert.rejects(loginRequest('employee@example.test', 'password'), /incorrect/);
   assert.deepEqual(reported, []);
-  await assert.rejects(adminRequest('services', 'admin-token'), /session has expired/);
+  await assert.rejects(adminRequest('services'), /session has expired/);
   await assert.rejects(apiRequest('/api/performance'), /session has expired/);
-  assert.deepEqual(reported, ['admin-token', 'performance-token']);
+  assert.deepEqual(reported, [401, 401]);
 });
 
-test('expiration uses the server-issued JWT exp claim', () => {
-  const exp = 1_800_000_000;
-  const payload = Buffer.from(JSON.stringify({ exp, iat: exp - 8 * 3600 })).toString('base64url');
-  assert.equal(tokenExpiration(`header.${payload}.signature`), exp * 1000);
-  assert.equal(tokenExpiration('malformed-token'), null);
-});
-
-test('logout targets the exact jti, including when one user has two sessions', () => {
-  const payload = Buffer.from(JSON.stringify({ jti: 'device-A' })).toString('base64url');
-  const sessionId = tokenSessionId(`header.${payload}.signature`);
-  assert.equal(sessionId, 'device-A');
-  const session = { accountId: '7', sessionId };
-  assert.ok(logoutApplies(session, { sessionId }));
-  assert.ok(!logoutApplies(session, { accountId: '7', sessionId: 'device-B' }));
-  assert.ok(!logoutApplies(session, { accountId: '7', completedAt: Date.now() }));
-  assert.ok(!logoutApplies({}, {}));
-});
-
-test('storage events deliver logout when BroadcastChannel is unavailable', t => {
-  const windowTarget = new EventTarget();
-  const message = { sessionId: 'device-A' };
-  mockGlobal(t, 'window', windowTarget);
-  mockGlobal(t, 'BroadcastChannel', undefined);
-  mockGlobal(t, 'localStorage', {
-    setItem(key, newValue) {
-      windowTarget.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
-    },
-    removeItem() {},
+test('admin and API clients send the tab selector and tag 401s with the request selector', async t => {
+  const data = new Map([['performance-hub.tab-session-id', 'current-tab']]);
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  mockGlobal(t, 'window', { sessionStorage: storage, localStorage: { removeItem() {} } });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.headers['X-Session-Id']]);
+    return new Response(null, { status: 401 });
   });
-  const received = [];
-  const sender = connectLogout(() => {});
-  const receiver = connectLogout(value => received.push(value));
-  try {
-    sender.publish(message);
-    assert.deepEqual(received, [message]);
-  } finally {
-    sender.close();
-    receiver.close();
+  const reported = [];
+  const stop = listenForUnauthorized(sessionId => reported.push(sessionId));
+  t.after(stop);
+  await assert.rejects(adminRequest('admin/users'), /session has expired/i);
+  await assert.rejects(apiRequest('/api/objectives/mine'), /session has expired/i);
+  assert.deepEqual(calls, [
+    ['https://example.test/api/admin/users', 'current-tab'],
+    ['https://example.test/api/objectives/mine', 'current-tab'],
+  ]);
+  assert.deepEqual(reported, ['current-tab', 'current-tab']);
+});
+
+test('browser-wide logout broadcast clears only the receiving tab selector', async t => {
+  const makeStorage = () => {
+    const data = new Map();
+    return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  };
+  const channels = new Set();
+  class TestChannel {
+    constructor() { this.listeners = new Set(); channels.add(this); }
+    addEventListener(name, listener) { if (name === 'message') this.listeners.add(listener); }
+    removeEventListener(name, listener) { if (name === 'message') this.listeners.delete(listener); }
+    postMessage(data) { for (const channel of channels) if (channel !== this) queueMicrotask(() => channel.listeners.forEach(listener => listener({ data }))); }
+    close() { channels.delete(this); }
+  }
+  mockGlobal(t, 'window', { sessionStorage: makeStorage(), localStorage: makeStorage() });
+  mockGlobal(t, 'BroadcastChannel', TestChannel);
+  setSelectedSessionId('account-session');
+  const peer = connectSession();
+  const sender = connectSession();
+  sender.publishLogout();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(getSelectedSessionId(), null);
+  peer.close(); sender.close();
+});
+
+test('all write methods include CSRF and cookies, including public OTP', async t => {
+  const { requestPasswordSetupOtp } = await import('../src/api/authApi.js');
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  await requestPasswordSetupOtp('person@example.test');
+  for (const method of ['PUT', 'PATCH', 'DELETE']) await apiRequest('/api/example', { method });
+  for (const { arguments: [, options] } of mock.mock.calls) {
+    assert.equal(options.credentials, 'include');
+    assert.equal(options.headers['X-CSRF'], '1');
+    assert.equal(options.headers.Authorization, undefined);
   }
 });
 
-test('BroadcastChannel delivers logout without local storage', { timeout: 2000 }, async t => {
-  mockGlobal(t, 'window', new EventTarget());
-  mockGlobal(t, 'localStorage', undefined);
-  const message = { sessionId: 'device-A' };
-  const sender = connectLogout(() => {});
-  const { promise, resolve } = Promise.withResolvers();
-  const receiver = connectLogout(resolve);
-  const closeChannels = () => { sender.close(); receiver.close(); };
-  t.signal.addEventListener('abort', closeChannels, { once: true });
-  try {
-    sender.publish(message);
-    assert.deepEqual(await promise, message);
-  } finally {
-    t.signal.removeEventListener('abort', closeChannels);
-    closeChannels();
+test('legacy cleanup preserves unrelated storage', async t => {
+  const store = () => {
+    const data = new Map([['performance-hub.access-token', 'old'], ['performance-hub.session', 'legacy'],
+      ['performance-hub.tab-session-id', 'tab-session'], ['theme', 'dark']]);
+    return { data, removeItem: key => data.delete(key) };
+  };
+  const stores = { localStorage: store(), sessionStorage: store() };
+  mockGlobal(t, 'window', stores);
+  removeLegacyAuth();
+  assert.deepEqual([...stores.localStorage.data], [['theme', 'dark']]);
+  assert.deepEqual([...stores.sessionStorage.data], [['performance-hub.tab-session-id', 'tab-session'], ['theme', 'dark']]);
+});
+
+test('selector storage is tab-local and clears only the expected session', t => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  mockGlobal(t, 'window', { sessionStorage: storage, localStorage: { removeItem() {} } });
+  setSelectedSessionId('first');
+  assert.equal(getSelectedSessionId(), 'first');
+  assert.equal(clearSelectedSessionId('different'), false);
+  assert.equal(getSelectedSessionId(), 'first');
+  assert.equal(clearSelectedSessionId('first'), true);
+  assert.equal(getSelectedSessionId(), null);
+});
+
+test('401 notifications carry the request selector for stale-response filtering', t => {
+  const sessions = [];
+  const stop = listenForUnauthorized(sessionId => sessions.push(sessionId));
+  t.after(stop);
+  reportUnauthorized('old-tab-session');
+  reportUnauthorized();
+  assert.deepEqual(sessions, ['old-tab-session', null]);
+});
+
+test('authentication mutations use one exclusive Web Lock', async t => {
+  const calls = [];
+  mockGlobal(t, 'navigator', { locks: { request: async (name, options, task) => {
+    calls.push([name, options.mode]);
+    return task();
+  } } });
+  await withSessionLock('exclusive', async () => 'done');
+  assert.deepEqual(calls, [['performance-hub.auth-mutation', 'exclusive']]);
+});
+
+test('authentication fallback lock serializes concurrent work when Web Locks are unavailable', async t => {
+  class TestChannel {
+    addEventListener() {}
+    postMessage() {}
   }
+  mockGlobal(t, 'navigator', {});
+  mockGlobal(t, 'BroadcastChannel', TestChannel);
+  let active = 0;
+  let maximum = 0;
+  const worker = () => withSessionLock('exclusive', async () => {
+    active++;
+    maximum = Math.max(maximum, active);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    active--;
+  });
+  await Promise.all([worker(), worker()]);
+  assert.equal(maximum, 1);
 });

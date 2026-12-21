@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { listAdministrators } from '../../api/administratorsApi';
 import { listDepartments } from '../../api/departmentsApi';
-import { useAuth } from '../../context/AuthContext';
 import './admin.css';
 import AdminList from './AdminList';
 
 const columns = ['Employee Code', 'Employee Name', 'Email', 'Department', 'Account Status', 'Assigned Role'];
 
 export default function AdministratorsPage() {
-  const { token } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -16,7 +14,7 @@ export default function AdministratorsPage() {
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
-    Promise.all([listAdministrators(token, signal), listDepartments(token, signal)])
+    Promise.all([listAdministrators(signal), listDepartments(signal)])
       .then(([accounts, departments]) => {
         if (!controller.signal.aborted) setData({ accounts, departments });
       })
@@ -24,7 +22,7 @@ export default function AdministratorsPage() {
         if (!controller.signal.aborted && failure.status !== 401) setError(failure.message);
       });
     return () => controller.abort();
-  }, [token, revision]);
+  }, [revision]);
 
   const loading = !data && !error;
   return <AdminList title="Admin Management" label="Administrators" icon="users"

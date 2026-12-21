@@ -2,8 +2,8 @@ import { adminRequest, requireList } from './adminRequest';
 
 const path = employeeCode => `admin/service-permissions/${encodeURIComponent(employeeCode)}`;
 
-export async function listMyConfiguredServices(token, signal) {
-  const data = await adminRequest('services/configured', token, { signal });
+export async function listMyConfiguredServices(signal) {
+  const data = await adminRequest('services/configured', { signal });
   const services = requireList(data?.services);
   if (!services.every(service => typeof service?.name === 'string' && service.status === 'Configured')) {
     throw new Error('The server returned unexpected configured service details.');
@@ -11,8 +11,8 @@ export async function listMyConfiguredServices(token, signal) {
   return services;
 }
 
-export async function listServiceManagement(token, signal) {
-  const data = await adminRequest('admin/service-permissions', token, { signal });
+export async function listServiceManagement(signal) {
+  const data = await adminRequest('admin/service-permissions', { signal });
   return {
     services: requireList(data?.services),
     configuredServices: requireList(data?.configuredServices),
@@ -21,20 +21,20 @@ export async function listServiceManagement(token, signal) {
   };
 }
 
-export function createService(token, name) {
-  return adminRequest('admin/service-permissions', token, { method: 'POST', body: { name } });
+export function createService(name) {
+  return adminRequest('admin/service-permissions', { method: 'POST', body: { name } });
 }
 
-export function getServicePermissions(token, employeeCode, signal) {
-  return adminRequest(path(employeeCode), token, { signal });
+export function getServicePermissions(employeeCode, signal) {
+  return adminRequest(path(employeeCode), { signal });
 }
 
-export function updateServicePermission(token, employeeCode, service, isAllowed) {
-  return adminRequest(path(employeeCode), token, { method: 'PUT', body: { service, isAllowed } });
+export function updateServicePermission(employeeCode, service, isAllowed) {
+  return adminRequest(path(employeeCode), { method: 'PUT', body: { service, isAllowed } });
 }
 
-export async function listServiceAvailability(token, signal) {
-  const data = await adminRequest('admin/services', token, { signal });
+export async function listServiceAvailability(signal) {
+  const data = await adminRequest('admin/services', { signal });
   const services = requireList(data?.services);
   if (!services.every(item => typeof item?.name === 'string' && item.name.trim() && typeof item.isEnabled === 'boolean')) {
     throw new Error('The server returned invalid service statuses.');
@@ -42,8 +42,24 @@ export async function listServiceAvailability(token, signal) {
   return services;
 }
 
-export function updateServiceAvailability(token, serviceName, isEnabled) {
-  return adminRequest('admin/services/availability', token, {
+export function updateServiceAvailability(serviceName, isEnabled) {
+  return adminRequest('admin/services/availability', {
     method: 'PUT', body: { serviceName, isEnabled },
   });
+}
+
+export function updateServiceRestriction(serviceName, restricted) {
+  return adminRequest('admin/services/restriction', {
+    method: 'PUT', body: { serviceName, restricted },
+  });
+}
+
+export function renameService(serviceId, displayName) {
+  return adminRequest(`admin/services/${encodeURIComponent(serviceId)}/name`, {
+    method: 'PUT', body: { displayName },
+  });
+}
+
+export function deleteService(serviceId) {
+  return adminRequest(`admin/services/${encodeURIComponent(serviceId)}`, { method: 'DELETE' });
 }
