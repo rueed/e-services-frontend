@@ -1,24 +1,32 @@
 import axios from "axios";
+import { BASE_URL, getToken } from "../../api/client.js";
+
+export const overtimeChanged = "overtime:changed";
 
 //using create  we define commeon configuration 
 const overtimeApi = axios.create({
-  baseURL: "http://localhost:5126/api/overtime",
+  baseURL: BASE_URL ? `${BASE_URL}/api/overtime` : undefined,
 });
 
 export async function api(path, method = "GET", body, signal) {
+  if (!BASE_URL) {
+    throw new Error("The API address is not configured. Check VITE_API_URL.");
+  }
+
   try {
-    const token = localStorage.getItem("token");
+    const token = getToken();
 
     const response = await overtimeApi({
       url: path,
       method: method,
       data: body,
       signal: signal,//to cancel request if state changed 
-      headers: {
-        Authorization: `Bearer ${token}`,// sent to the backend to determine the user's permissions
-      },
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
 
+    if (method === "POST" && !path.startsWith("/notification-counts")) {
+      window.dispatchEvent(new Event(overtimeChanged));
+    }
     return response.data;
   } catch (error) {
     if (axios.isCancel(error)) {

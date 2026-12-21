@@ -2,62 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import { useAuth } from "../../context/AuthContext";
 import * as Yup from "yup";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { styles } from "./OvertimeStyles";
 
-// Yup handles required fields separately from format checks.
-function validateDate(value) {
-  if (!value) {
-    return true;
-  }
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  if (isNaN(date.getTime())) {
-    return false;
-  }
-
-  return date.toISOString().slice(0, 10) === value;
-}
-function validateDateRange(value, context) {
-  const startDate = context.parent.startDate;
-
-  if (!startDate || !value) {
-    return true;
-  }
-
-  if (!validateDate(startDate) || !validateDate(value)) {
-    return true;
-  }
-
-  return value >= startDate;
-}
-function validateTime(value) {
-  if (!value) {
-    return true;
-  }
-
-  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-  return timePattern.test(value);
-}
-function validateTimeRange(value, context) {
-  const startTime = context.parent.startTime;
-
-  if (!startTime || !value) {
-    return true;
-  }
-
-  if (!validateTime(startTime) || !validateTime(value)) {
-    return true;
-  }
-
-  return value > startTime;
+// Compare Jordan wall times without applying the browser's time zone.
+function calculateTotalMinutes(start, end) {
+  if (!start || !end || end <= start) return 0;
+  const difference = Date.parse(end + "Z") - Date.parse(start + "Z");
+  return Number.isFinite(difference) ? difference / 60000 : 0;
 }
 
 const overtimeTimeFormatter = new Intl.DateTimeFormat("en", {
@@ -72,16 +25,14 @@ const overtimeTimeFormatter = new Intl.DateTimeFormat("en", {
   hourCycle: "h23",
 });
 
-function validateOvertimeHasEnded(endTime, { parent: { endDate } }) {
-  if (!endDate || !endTime || !validateDate(endDate) || !validateTime(endTime)) {
-    return true;
-  }
+function validateOvertimeHasEnded(endDateTime) {
+  if (!endDateTime) return true;
 
   const { year, month, day, hour, minute } = Object.fromEntries(
     overtimeTimeFormatter.formatToParts(new Date()).map(({ type, value }) => [type, value]),
   );
   const currentTime = `${year.padStart(4, "0")}-${month}-${day}T${hour}:${minute}`;
-  return `${endDate}T${endTime}` <= currentTime;
+  return endDateTime <= currentTime;
 }
 
 const validationRules = {
@@ -106,35 +57,20 @@ const validationRules = {
     otherwise: (schema) => schema.notRequired(),
   }),
 
-  startDate: Yup.string()
-    .required("Please enter a start date.")
-    .test("valid-start-date", "Please enter a valid start date.", validateDate),
-
-  endDate: Yup.string()
-    .required("Please enter an end date.")
-    .test("valid-end-date", "Please enter a valid end date.", validateDate)
+  startDateTime: Yup.string().required("Please enter a start date and time."),
+  endDateTime: Yup.string()
+    .required("Please enter an end date and time.")
     .test(
-      "valid-date-range",
-      "End date cannot be before start date.",
-      validateDateRange,
-    ),
-  startTime: Yup.string()
-    .required("Please enter a start time.")
-    .test("valid-start-time", "Please enter a valid start time.", validateTime),
-
-  endTime: Yup.string()
-    .required("Please enter an end time.")
-    .test("valid-end-time", "Please enter a valid end time.", validateTime)
-    .test(
-      "valid-time-range",
-      "End time must be after start time.",
-      validateTimeRange,
+      "valid-interval",
+      "End date and time must be after the start.",
+      (end, { parent }) => !end || !parent.startDateTime || end > parent.startDateTime,
     )
     .test(
       "overtime-has-ended",
       "You cannot submit an overtime request before the overtime period has ended.",
       validateOvertimeHasEnded,
     ),
+
   reason: Yup.string()
     .trim()
     .required("Please provide a reason for overtime.")
@@ -147,21 +83,33 @@ const validationRules = {
 };
 const overtimeSchema = Yup.object(validationRules);
 
-export default function DailyOvertimeEntry() {
+export default function DailyOvertimeEntry({ request, onCancel, onResubmitted }) {
   const { user, token } = useAuth();
 
   // Start with a fresh form when a different employee signs in.
-  return <OvertimeRequestForm key={user.id} token={token} />;
+  return (
+    <OvertimeRequestForm
+      key={`${user.id}-${request?.id ?? "new"}`}
+      token={token}
+      request={request}
+      onCancel={onCancel}
+      onResubmitted={onResubmitted}
+    />
+  );
 }
 
-function OvertimeRequestForm({ token }) {
-  const [employee, setEmployee] = useState(null);
-  const [projects, setProjects] = useState([]);
+function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
+  const editing = Boolean(request);
+  const [employee, setEmployee] = useState(request ?? null);
+  const [projects, setProjects] = useState(
+    request?.projectId ? [{ id: request.projectId, name: request.projectName }] : [],
+  );
 
   const {
     register,
     handleSubmit: handleFormSubmit,
-    watch,
+    control,
+    getValues,
     reset,
     setValue,
     clearErrors,
@@ -171,40 +119,37 @@ function OvertimeRequestForm({ token }) {
     resolver: yupResolver(overtimeSchema),
 
     defaultValues: {
-      overtimeType: "",
-      projectId: "",
-      startDate: "",
-      endDate: "",
-      startTime: "",
-      endTime: "",
-      reason: "",
+      overtimeType: request?.overtimeType ?? "",
+      projectId: request?.projectId?.toString() ?? "",
+      startDateTime: request?.startDateTime.slice(0, 16) ?? "",
+      endDateTime: request?.endDateTime.slice(0, 16) ?? "",
+      reason: request?.reason ?? "",
     },
   });
 
-  const [overtimeType, startDate, endDate, startTime, endTime, reason] = watch([
-    "overtimeType",
-    "startDate",
-    "endDate",
-    "startTime",
-    "endTime",
-    "reason",
-  ]);
+  const [overtimeType, startDateTime, endDateTime, reason] = useWatch({
+    control,
+    name: ["overtimeType", "startDateTime", "endDateTime", "reason"],
+  });
+  const totalMinutes = calculateTotalMinutes(startDateTime, endDateTime);
   const isProject = overtimeType === "Project";
 
   const [error, setError] = useState("");
   const [projectError, setProjectError] = useState("");
-  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectRefresh, setProjectRefresh] = useState(0);
   const submissionDialog = useRef(null);
   const [submitting, setSubmitting] = useState(false);
   const submissionInProgress = useRef(false);
 
   useEffect(() => {
-    if (endTime) {
-      void trigger("endTime");
+    if (endDateTime) {
+      void trigger("endDateTime");
     }
-  }, [endDate, endTime, trigger]);
+  }, [startDateTime, endDateTime, trigger]);
 
   useEffect(() => {
+    if (editing) return;
     let ignoreResponse = false;
 
     // The authenticated endpoint returns both employee information fields.
@@ -220,27 +165,44 @@ function OvertimeRequestForm({ token }) {
     return () => {
       ignoreResponse = true;
     };
-  }, [token]);
-  useEffect(() => {
-    let ignoreResponse = false;
+  }, [token, editing]);
 
-    api("/projects")
-      .then((data) => {
-        if (ignoreResponse) return;
+  useEffect(() => {
+    if (editing || !isProject) return;
+    let controller;
+
+    async function loadProjects() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      setProjectsLoading(true);
+      try {
+        const data = await api("/projects", "GET", undefined, signal);
+        if (signal.aborted) return;
+        const selected = getValues("projectId");
+        if (selected && !data.some((project) => project.id === Number(selected))) {
+          setValue("projectId", "");
+        }
         setProjects(data);
         setProjectError("");
-      })
-      .catch((error) => {
-        if (!ignoreResponse) setProjectError(error.message);
-      })
-      .finally(() => {
-        if (!ignoreResponse) setProjectsLoading(false);
-      });
+      } catch (error) {
+        if (signal.aborted) return;
+        setProjects([]);
+        setValue("projectId", "");
+        setProjectError(error.message);
+      } finally {
+        if (!signal.aborted) setProjectsLoading(false);
+      }
+    }
 
+    // Assignments can change while the employee has the form open.
+    loadProjects();
+    window.addEventListener("focus", loadProjects);
     return () => {
-      ignoreResponse = true;
+      controller.abort();
+      window.removeEventListener("focus", loadProjects);
     };
-  }, [token]);
+  }, [token, editing, isProject, getValues, setValue, projectRefresh]);
 
   function clearFeedback() {
     setError("");
@@ -252,56 +214,6 @@ function OvertimeRequestForm({ token }) {
     clearFeedback();
   }
 
-  function calculateTotalMinutes(startDate, endDate, startTime, endTime) {
-    // Incomplete or invalid inputs do not have a duration yet.
-    if (
-      !startDate || !endDate || !startTime || !endTime ||
-      !validateDate(startDate) || !validateDate(endDate) ||
-      !validateTime(startTime) || !validateTime(endTime)
-    ) {
-      return 0;
-    }
-
-    // Calculate the number of selected days.
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
-    if (end < start) {
-      return 0;
-    }
-
-    const millisecondsPerDay = 24 * 60 * 60 * 1000;
-
-    const difference = end - start;
-    const numberOfDays = difference / millisecondsPerDay + 1;
-
-    // Convert start time into minutes.
-    const [startHours, startMinutes] = startTime.split(":").map(Number);
-
-    // Convert end time into minutes.
-    const [endHours, endMinutes] = endTime.split(":").map(Number);
-
-    const dailyStart = startHours * 60 + startMinutes;
-    const dailyEnd = endHours * 60 + endMinutes;
-
-    // Calculate overtime duration per day.
-    const dailyMinutes = dailyEnd - dailyStart;
-
-    if (dailyMinutes <= 0) {
-      return 0;
-    }
-
-    // Calculate total overtime across all selected days.
-    return numberOfDays * dailyMinutes;
-  }
-
-  const totalMinutes = calculateTotalMinutes(
-    startDate,
-    endDate,
-    startTime,
-    endTime,
-  );
-
   async function onSubmit(data) {
     if (submissionInProgress.current) return; //Prevents duplicate submissions
 
@@ -310,22 +222,24 @@ function OvertimeRequestForm({ token }) {
     submissionInProgress.current = true;
     setSubmitting(true);
 
-    const overtimeRequest = {
-      overtimeType: data.overtimeType,
-
-      projectId:
-        data.overtimeType === "Project" ? Number(data.projectId) : null,
-
-      startDate: data.startDate,
-      endDate: data.endDate,
-      startTime: `${data.startTime}:00`,
-      endTime: `${data.endTime}:00`,
+    const details = {
+      startDateTime: data.startDateTime,
+      endDateTime: data.endDateTime,
       reason: data.reason,
     };
 
     try {
-      await api("/requests", "POST", overtimeRequest);
+      if (editing) {
+        const result = await api(`/requests/${request.id}/resubmit`, "POST", details);
+        onResubmitted(result.message);
+        return;
+      }
 
+      await api("/requests", "POST", {
+        ...details,
+        overtimeType: data.overtimeType,
+        projectId: data.overtimeType === "Project" ? Number(data.projectId) : null,
+      });
       submissionDialog.current?.showModal();
     } catch (error) {
       setError(error.message);
@@ -339,11 +253,13 @@ function OvertimeRequestForm({ token }) {
     <div className="w-full">
       <div className="box-border rounded-(--radius) border border-(--border) bg-(--surface) p-6 [box-shadow:var(--shadow)] [@media(max-width:768px)]:p-4">
         <h2 className="m-[0_0_8px]! text-[26px]! font-semibold text-(color:--text)">
-          Overtime Request
+          {editing ? "Edit Overtime Request" : "Overtime Request"}
         </h2>
 
         <p className="mb-6 text-(color:--text-muted)">
-          Submit a request to record your overtime work.
+          {editing
+            ? <>Engineering Manager’s return reason: {request.rejectionReason ?? "—"}</>
+            : "Submit a request to record your overtime work."}
         </p>
 
         <dialog
@@ -362,7 +278,7 @@ function OvertimeRequestForm({ token }) {
         <form
           className="flex flex-col gap-6"
           onChange={clearFeedback}
-          onSubmit={handleFormSubmit(onSubmit, clearFeedback)}
+          onSubmit={(event) => handleFormSubmit(onSubmit, clearFeedback)(event)}
         >
           <fieldset disabled={submitting} className="contents">
             {/* Employee Information */}
@@ -413,6 +329,7 @@ function OvertimeRequestForm({ token }) {
                 </label>
                 <select
                   id="overtimeType"
+                  disabled={editing}
                   aria-invalid={Boolean(errors.overtimeType)}
                   aria-describedby={errors.overtimeType ? "overtimeType-error" : undefined}
                   className={`${styles.fieldControl} ${errors.overtimeType ? styles.invalidBorder : ""}`}
@@ -436,125 +353,107 @@ function OvertimeRequestForm({ token }) {
                 )}
               </div>
 
-              {/* Project Selection */}
-              <div className={styles.field}>
-                <label className={styles.fieldLabel} htmlFor="project">
-                  Project{isProject ? " *" : ""}
-                </label>
+              {editing && (
+                <>
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel} htmlFor="requestId">Request ID</label>
+                    <input id="requestId" className={styles.readOnlyControl} value={request.id} readOnly />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel} htmlFor="compensationType">Compensation type</label>
+                    <input
+                      id="compensationType"
+                      className={styles.readOnlyControl}
+                      value={request.compensationType === "TimeOff" ? "Time Off" : request.compensationType ?? "—"}
+                      readOnly
+                    />
+                  </div>
+                </>
+              )}
 
-                <select
-                  className={`${styles.fieldControl} cursor-pointer ${errors.projectId ? styles.invalidBorder : ""}`}
-                  id="project"
-                  aria-invalid={Boolean(errors.projectId)}
-                  aria-describedby={errors.projectId ? "project-error" : undefined}
-                  {...register("projectId")}
-                  disabled={!isProject}
-                >
-                  <option value="" disabled>
-                    {projectsLoading
-                      ? "Loading projects…"
-                      : projectError
-                        ? "Projects unavailable"
-                        : projects.length
-                          ? "Select Project"
-                          : "No assigned projects"}
-                  </option>
+              {isProject && (
+                <>
+                  {/* Project Selection */}
+                  <div className={styles.field}>
+                    <label className={styles.fieldLabel} htmlFor="project">
+                      Project *
+                    </label>
 
-                  {projects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.projectId && (
-                  <p id="project-error" className={styles.fieldError}>{errors.projectId.message}</p>
-                )}
-                {projectError && <p role="alert">{projectError}</p>}
-              </div>
+                    <select
+                      className={`${styles.fieldControl} cursor-pointer ${errors.projectId ? styles.invalidBorder : ""}`}
+                      id="project"
+                      aria-invalid={Boolean(errors.projectId)}
+                      aria-describedby={errors.projectId ? "project-error" : undefined}
+                      {...register("projectId")}
+                      onFocus={() => setProjectRefresh((value) => value + 1)}
+                      disabled={editing}
+                    >
+                      <option value="" disabled>
+                        {projectsLoading
+                          ? "Loading projects…"
+                          : projectError
+                            ? "Projects unavailable"
+                            : projects.length
+                              ? "Select Project"
+                              : "No assigned projects"}
+                      </option>
+
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.projectId && (
+                      <p id="project-error" className={styles.fieldError}>{errors.projectId.message}</p>
+                    )}
+                    {projectError && <p role="alert">{projectError}</p>}
+                  </div>
+                </>
+              )}
 
               {/* Date and Time Selection */}
               <div className={styles.formGrid}>
-                {/* Start Date */}
                 <div className={styles.field}>
-                  <label className={styles.fieldLabel} htmlFor="startDate">
-                    Start Date *
+                  <label className={styles.fieldLabel} htmlFor="startDateTime">
+                    Start Date and Time *
                   </label>
 
                   <input
                     className={`${styles.fieldControl} ${
-                      errors.startDate ? styles.invalidBorder : ""
+                      errors.startDateTime ? styles.invalidBorder : ""
                     }`}
-                    id="startDate"
-                    aria-invalid={Boolean(errors.startDate)}
-                    aria-describedby={errors.startDate ? "startDate-error" : undefined}
-                    type="date"
-                    {...register("startDate")}
+                    id="startDateTime"
+                    aria-invalid={Boolean(errors.startDateTime)}
+                    aria-describedby={errors.startDateTime ? "startDateTime-error" : undefined}
+                    type="datetime-local"
+                    required
+                    {...register("startDateTime")}
                   />
-                  {errors.startDate && (
-                    <p id="startDate-error" className={styles.fieldError}>
-                      {errors.startDate.message}
+                  {errors.startDateTime && (
+                    <p id="startDateTime-error" className={styles.fieldError}>
+                      {errors.startDateTime.message}
                     </p>
                   )}
                 </div>
 
-                {/* End Date */}
                 <div className={styles.field}>
-                  <label className={styles.fieldLabel} htmlFor="endDate">
-                    End Date *
+                  <label className={styles.fieldLabel} htmlFor="endDateTime">
+                    End Date and Time *
                   </label>
 
                   <input
-                    className={`${styles.fieldControl} ${errors.endDate ? styles.invalidBorder : ""}`}
-                    id="endDate"
-                    aria-invalid={Boolean(errors.endDate)}
-                    aria-describedby={errors.endDate ? "endDate-error" : undefined}
-                    type="date"
-                    {...register("endDate")}
+                    className={`${styles.fieldControl} ${errors.endDateTime ? styles.invalidBorder : ""}`}
+                    id="endDateTime"
+                    aria-invalid={Boolean(errors.endDateTime)}
+                    aria-describedby={errors.endDateTime ? "endDateTime-error" : undefined}
+                    type="datetime-local"
+                    required
+                    {...register("endDateTime")}
                   />
-                  {errors.endDate && (
-                    <p id="endDate-error" className={styles.fieldError}>
-                      {errors.endDate.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Start Time */}
-                <div className={styles.field}>
-                  <label className={styles.fieldLabel} htmlFor="startTime">
-                    Start Time *
-                  </label>
-                  <input
-                    className={`${styles.fieldControl} ${errors.startTime ? styles.invalidBorder : ""}`}
-                    id="startTime"
-                    aria-invalid={Boolean(errors.startTime)}
-                    aria-describedby={errors.startTime ? "startTime-error" : undefined}
-                    type="time"
-                    {...register("startTime")}
-                  />
-                  {errors.startTime && (
-                    <p id="startTime-error" className={styles.fieldError}>
-                      {errors.startTime.message}
-                    </p>
-                  )}
-                </div>
-
-                {/* End Time */}
-                <div className={styles.field}>
-                  <label className={styles.fieldLabel} htmlFor="endTime">
-                    End Time *
-                  </label>
-
-                  <input
-                    className={`${styles.fieldControl} ${errors.endTime ? styles.invalidBorder : ""}`}
-                    id="endTime"
-                    aria-invalid={Boolean(errors.endTime)}
-                    aria-describedby={errors.endTime ? "endTime-error" : undefined}
-                    type="time"
-                    {...register("endTime")}
-                  />
-                  {errors.endTime && (
-                    <p id="endTime-error" className={styles.fieldError}>
-                      {errors.endTime.message}
+                  {errors.endDateTime && (
+                    <p id="endDateTime-error" className={styles.fieldError}>
+                      {errors.endDateTime.message}
                     </p>
                   )}
                 </div>
@@ -608,10 +507,10 @@ function OvertimeRequestForm({ token }) {
             <div className="flex items-center justify-end gap-3 border-t border-(--border) pt-5 [@media(max-width:480px)]:flex-col">
               <button
                 type="button"
-                onClick={handleClear}
+                onClick={editing ? onCancel : handleClear}
                 className={`${styles.actionButton} border border-(--border) bg-(--surface) text-(color:--text) [&:hover]:bg-(--bg)`}
               >
-                Clear
+                {editing ? "Cancel" : "Clear"}
               </button>
 
               <button
@@ -619,7 +518,7 @@ function OvertimeRequestForm({ token }) {
                 disabled={submitting}
                 className={`${styles.actionButton} w-auto border-none bg-(--primary) text-white [&:hover]:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50`}
               >
-                Submit Request
+                {editing ? "Resubmit Request" : "Submit Request"}
               </button>
             </div>
           </fieldset>

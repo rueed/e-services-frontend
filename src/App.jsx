@@ -22,7 +22,9 @@ import AddProject from "./pages/timesheet/AddProject";
 //============================================
 import OvertimeLayout from "./pages/overtime/OvertimeLayout";
 import DailyOvertimeEntry from "./pages/overtime/DailyOvertimeEntry";
+import ReturnedRequests from "./pages/overtime/ReturnedRequests";
 import ManagerOvertime from "./pages/overtime/ManagerOvertime";
+import OvertimeFollowUp from "./pages/overtime/OvertimeFollowUp";
 import ProjectOvertimeRequests from "./pages/overtime/ProjectOvertimeRequests";
 import ProjectOvertimeHistory from "./pages/overtime/ProjectOvertimeHistory";
 //============================================
@@ -51,11 +53,13 @@ export default function App() {
           {/* Overtime Routes */}
           <Route path="/overtime" element={<OvertimeLayout />}>
             <Route index element={<DailyOvertimeEntry />} />
+            <Route path="returned-requests" element={<ReturnedRequests />} />
 
             <Route
               element={<ProtectedRoute canAccess={(user) => user.isManager} />}
             >
               <Route path="manager" element={<ManagerOvertime />} />
+              <Route path="follow-up" element={<OvertimeFollowUp />} />
             </Route>
             <Route
               element={<ProtectedRoute canAccess={(user) => user.isProjectManager === true} />}

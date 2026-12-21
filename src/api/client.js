@@ -4,12 +4,12 @@
 //
 // The token is the one saved by AuthProvider after login (same key, same storage).
 
-const BASE_URL = (
+export const BASE_URL = (
   import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL
 )?.replace(/\/+$/, '');
 const TOKEN_KEY = 'performance-hub.access-token';
 
-function getToken() {
+export function getToken() {
   try {
     return sessionStorage.getItem(TOKEN_KEY);
   } catch {

@@ -6,8 +6,8 @@ import * as Yup from "yup";
 const validationRule = {
   rejectionReason: Yup.string()
     .trim()
-    .required("Please provide a rejection reason...") // If empty
-    .max(500, "the reason cant eceed 500 characters."), //If large
+    .required("Please provide a reason.")
+    .max(500, "The reason cannot exceed 500 characters."),
 };
 
 const rejectionSchema = Yup.object(validationRule);
@@ -17,6 +17,8 @@ export default function OvertimeRejection({
   onConfirm,
   selectedCount,
   totalMinutes,
+  isReturn = false,
+  returnToEmployee = false,
 }) {
   const {
     register,
@@ -44,7 +46,7 @@ export default function OvertimeRejection({
       >
         {/* Dialog Heading */}
         <div className={styles.dialogHeader}>
-          <h2 className={styles.dialogHeading}>Prepare Rejection</h2>
+          <h2 className={styles.dialogHeading}>{isReturn ? "Prepare Return" : "Prepare Rejection"}</h2>
 
           <button
             type="button"
@@ -55,7 +57,11 @@ export default function OvertimeRejection({
           </button>
         </div>
         <p className={styles.dialogDescription}>
-          Enter a reason for rejecting these overtime requests.
+          {returnToEmployee
+            ? "Explain what the employee needs to correct in the selected overtime requests."
+            : isReturn
+            ? "Explain why the Engineering Manager needs to review the selected overtime again."
+            : "Enter a reason for rejecting these overtime requests."}
         </p>
         {/* Rejection Summary */}
         <div className={styles.rejectionSummary}>
@@ -73,13 +79,13 @@ export default function OvertimeRejection({
         </div>
         <div className={styles.field}>
           <label className={styles.fieldLabel} htmlFor="rejectionReason">
-            Rejection Reason *
+            {isReturn ? "Return Reason" : "Rejection Reason"} *
           </label>
 
           <textarea
             id="rejectionReason"
             className={`${styles.fieldControl} min-h-[100px] resize-y`}
-            placeholder="Enter the reason for rejection..."
+            placeholder={isReturn ? "Enter the reason for return..." : "Enter the reason for rejection..."}
             maxLength={500}
             rows={4}
             {...register("rejectionReason")}

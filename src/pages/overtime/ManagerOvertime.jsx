@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import OvertimePagination from "./OvertimePagination";
+import { useOvertimePage } from "./useOvertimePage";
+import { useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
 import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
@@ -9,154 +11,98 @@ export default function ManagerOvertime() {
   // States
   const [activeDialog, setActiveDialog] = useState(null);
 
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [refresh, setRefresh] = useState(false);
   const reviewInProgress = useRef(false);
 
   const [requestDecisions, setRequestDecisions] = useState({});
-  const [rejectionTargets, setRejectionTargets] = useState([]);
-  useEffect(() => {
-    const controller = new AbortController();
-
-    api("/manager/requests", "GET", undefined, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setRequests(data);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setError(error.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [refresh]);
-
-  const projectsById = new Map();
-
-  //getting the project objects form the rquests and store it in the projectsById so then we will be to extract it in the projects object
-  for (const request of requests) {
-    if (request.projectId != null) {
-      projectsById.set(request.projectId, {
-        id: request.projectId,
-        name: request.projectName,
-      });
-    }
-  }
-  const projects = [...projectsById.values()];
-  const [selectedProject, setSelectedProject] = useState("");
-
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [bulkAction, setBulkAction] = useState("");
+  const [returnTargets, setReturnTargets] = useState([]);
+  const [bulkDecision, setBulkDecision] = useState("");
+  const [bulkCompensation, setBulkCompensation] = useState("");
 
   const [selectedIds, setSelectedIds] = useState([]); // the manager selected using the checkbox
   const [viewedRequest, setViewedRequest] = useState(null);
 
-  // Filter requests by project and status
-  const filteredRequests = requests.filter((request) => {
-    const matchesProject =
-      selectedProject === "" || request.projectId === Number(selectedProject);
+  function clearSelection() {
+    setSelectedIds([]);
+    setRequestDecisions({});
+    setBulkDecision("");
+    setBulkCompensation("");
+    setError("");
+  }
 
-    const matchesStatus =
-      selectedStatus === "" || request.status === selectedStatus;
-
-    return matchesProject && matchesStatus;
-  });
-
-  // Only submitted requests can be selected
-  const selectableRequests = filteredRequests.filter(
-    (request) => request.status === "Submitted",
-  );
-
-  // Count all pending requests ( have the submitted status)
-  const pendingCount = requests.filter(
-    (request) => request.status === "Submitted",
-  ).length;
+  const { requests: filteredRequests, projects, loading, error: loadError, filters, changeFilters,
+    pagination, refreshRequests } = useOvertimePage("/manager/requests", { projectId: "" }, clearSelection);
+  const pendingCount = pagination.totalCount;
 
   // Get selected requests
-  const selectedRequests = selectableRequests.filter((request) =>
+  const selectedRequests = filteredRequests.filter((request) =>
     selectedIds.includes(request.id),
   );
+  const allLocked = selectedRequests.length > 0 &&
+    selectedRequests.every((request) => request.compensationType);
 
+  // The review API uses the compensation type as the approval action.
   const selectedDecisions = [];
   for (const request of selectedRequests) {
-    const decision = requestDecisions[request.id];
-    if (decision) selectedDecisions.push(decision);
-  }
-  let rejectionMinutes = 0;
-  for (const request of rejectionTargets) {
-    rejectionMinutes += request.totalMinutes;
+    const draft = requestDecisions[request.id];
+    if (!draft) continue;
+
+    const compensation = request.compensationType ?? draft.compensation;
+    if (draft.decision === "Approve" && (compensation === "Paid" || compensation === "TimeOff")) {
+      selectedDecisions.push({
+        requestId: request.id,
+        action: compensation,
+        returnReason: null,
+      });
+    } else if (draft.decision === "Return" && draft.returnReason?.trim()) {
+      selectedDecisions.push({
+        requestId: request.id,
+        action: "Return",
+        returnReason: draft.returnReason,
+      });
+    }
   }
 
-  // Keep decisions local until the manager submits the whole selected list.
-  // action : TimeOff , paid , reject or ""
-  function saveDecision(targets, action, rejectionReason) {
+  const returnMinutes = returnTargets.reduce((sum, request) => sum + request.totalMinutes, 0);
+
+  function saveDraft(targets, decision, compensation = "", returnReason = "") {
     setRequestDecisions((previous) => {
-      const next = { ...previous };//cant edit directtly on the state
-
+      const next = { ...previous };
       for (const request of targets) {
-        if (action === "") {
-          delete next[request.id];
-        } else {
-          next[request.id] = { requestId: request.id, action, rejectionReason };
-        }
+        next[request.id] = { decision, compensation, returnReason };
       }
       return next;
     });
   }
 
-  function chooseDecision(targets, action) {
-    if (action === "Reject") {
-      setRejectionTargets(targets);
-      setActiveDialog("reject");
+  function chooseDecision(targets, decision, compensation = "") {
+    if (decision === "Return") {
+      setReturnTargets(targets);
+      setActiveDialog("return");
       return;
     }
-
-    saveDecision(targets, action, null);
+    saveDraft(targets, decision, compensation);
   }
 
-  function handleRejectRequests(reason) {
-    saveDecision(rejectionTargets, "Reject", reason);
+  function handleReturnRequests(reason) {
+    saveDraft(returnTargets, "Return", "", reason.trim());
     handleCloseDialog();
   }
+
   // Close dialogs
   function handleCloseDialog() {
     if (reviewInProgress.current) return;
     setActiveDialog(null);
     setViewedRequest(null);
-    setRejectionTargets([]);
-  }
-
-  // Change project filter
-  function handleProjectChange(e) {
-    setSelectedProject(e.target.value);
-    setSelectedIds([]);//clear the selection of previous selected project
-  }
-
-  // Change status filter
-  function handleStatusChange(e) {
-    setSelectedStatus(e.target.value);
-    setSelectedIds([]);
-  }
-
-  // Clear filters
-  function handleClearFilters() {
-    setSelectedProject("");
-    setSelectedStatus("");
-    setBulkAction("");
-    setSelectedIds([]);
-    setRequestDecisions({});
-
+    setReturnTargets([]);
   }
 
   // Select all visible submitted requests
   function handleSelectAll(e) {
     if (e.target.checked) {
-      const ids = selectableRequests.map((request) => request.id);
+      const ids = filteredRequests.map((request) => request.id);
       setSelectedIds(ids);
     } else {
       setSelectedIds([]);
@@ -187,29 +133,13 @@ export default function ManagerOvertime() {
     setActiveDialog("preview");
   }
 
-  // Status styling
-  function getStatusStyle(status) {
-    if (status === "Submitted") {
-      return "bg-[#fff5df] text-[#a66c00]";
-    }
-
-    if (status === "Approved") {
-      return "bg-[#e8f5ed] text-(color:--success)";
-    }
-
-    if (status === "Rejected") {
-      return "bg-[#fcebec] text-(color:--danger)";
-    }
-
-    return "";
-  }
   function areAllRequestsSelected() {
     // means no requests with state submitted
-    if (selectableRequests.length === 0) {
+    if (filteredRequests.length === 0) {
       return false;
     }
     // we cant select a request that it is not included in the selectable Requests
-    for (const request of selectableRequests) {
+    for (const request of filteredRequests) {
       if (!selectedIds.includes(request.id)) {
         return false;
       }
@@ -240,17 +170,8 @@ export default function ManagerOvertime() {
 
       setMessage(result.message);
       setActiveDialog(null);
-      setRequestDecisions((previous) => {
-        const remaining = { ...previous };
-        for (const decision of selectedDecisions) {
-          delete remaining[decision.requestId];
-        }
-        return remaining;
-      });
-      setSelectedIds([]);
-      setBulkAction("");
-      setLoading(true);
-      setRefresh((value) => !value);
+      clearSelection();
+      refreshRequests();
     } catch (error) {
       setError(error.message);
     } finally {
@@ -281,8 +202,8 @@ export default function ManagerOvertime() {
             <select
               id="project"
               className={styles.filterControl}
-              value={selectedProject}
-              onChange={handleProjectChange}//change the value of the selectedProject and add it's id to the selectedProjectsIDs
+              value={filters.projectId}
+              onChange={(event) => changeFilters({ projectId: event.target.value })}
             >
               <option value="">All projects</option>
 
@@ -294,64 +215,61 @@ export default function ManagerOvertime() {
             </select>
           </div>
 
-          {/* Status Filter */}
-          <div className={`${styles.filterField} flex-1 min-w-[150px]`}>
-            <label htmlFor="status" className={styles.fieldLabel}>
-              Status
-            </label>
+          <button
+            type="button"
+            onClick={() => changeFilters({ projectId: "" })}
+            className={`${styles.managerActionButton} border border-(--border) bg-(--surface) text-(color:--text)`}
+          >
+            Clear filters
+          </button>
+        </div>
 
+        <div className="mt-5 flex flex-wrap items-end gap-3">
+          <div className={`${styles.filterField} flex-1 min-w-[170px]`}>
+            <label htmlFor="bulkDecision" className={styles.fieldLabel}>Decision</label>
             <select
-              id="status"
+              id="bulkDecision"
               className={styles.filterControl}
-              value={selectedStatus}
-              onChange={handleStatusChange}
+              value={bulkDecision}
+              onChange={(event) => {
+                setBulkDecision(event.target.value);
+                setBulkCompensation("");
+              }}
+              disabled={busy || loading}
             >
-              <option value="">All statuses</option>
-              <option value="Submitted">Submitted</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
+              <option value="">Select decision</option>
+              <option value="Approve">Approve</option>
+              <option value="Return">Return to Employee</option>
             </select>
           </div>
 
-          {/* Apply one decision to checked requests. */}
-          <div className={`${styles.filterField} flex-1 min-w-[150px]`}>
-            <label htmlFor="bulkAction" className={styles.fieldLabel}>
-              action
-            </label>
+          <div className={`${styles.filterField} flex-1 min-w-[190px]`}>
+            <label htmlFor="bulkCompensation" className={styles.fieldLabel}>Compensation Type</label>
             <select
-              id="bulkAction"
+              id="bulkCompensation"
               className={styles.filterControl}
-              value={bulkAction}
-              onChange={(e) => setBulkAction(e.target.value)}
-              disabled={busy || loading}
+              value={allLocked ? "" : bulkCompensation}
+              onChange={(event) => setBulkCompensation(event.target.value)}
+              disabled={busy || loading || bulkDecision !== "Approve" || allLocked}
             >
-              <option value="">Select action</option>
+              <option value="">
+                {allLocked ? "Keep assigned compensation" : "Select compensation"}
+              </option>
               <option value="Paid">Paid</option>
               <option value="TimeOff">Time Off</option>
-              <option value="Reject">Reject</option>
             </select>
           </div>
 
           <button
             type="button"
-            onClick={() => chooseDecision(selectedRequests, bulkAction)}
+            onClick={() => chooseDecision(selectedRequests, bulkDecision, bulkCompensation)}
             disabled={
-              loading ||
-              busy ||
-              selectedRequests.length === 0 ||
-              bulkAction === ""
+              loading || busy || !selectedRequests.length || !bulkDecision ||
+              (bulkDecision === "Approve" && !allLocked && !bulkCompensation)
             }
             className={`${styles.managerActionButton} border border-(--border) bg-(--surface) text-(color:--text)`}
           >
             Apply to selected
-          </button>
-          {/* Clear Filters Button */}
-          <button
-            type="button"
-            onClick={handleClearFilters}//clears selected project , status , bulk action , and selectedIds
-            className={`${styles.managerActionButton} border border-(--border) bg-(--surface) text-(color:--text)`}
-          >
-            Clear filters
           </button>
 
           <button
@@ -376,6 +294,7 @@ export default function ManagerOvertime() {
         </div>
 
         {/* Overtime Requests Table */}
+        <p className={styles.mutedText}>Select all applies only to eligible requests on this page. Changing pages or filters clears drafts.</p>
         <div className="w-full overflow-x-auto rounded-(--radius-sm) border border-(--border)">
           <table className="w-full min-w-[900px] border-collapse">
             {/* Table Header */}
@@ -385,9 +304,10 @@ export default function ManagerOvertime() {
                   <input
                     type="checkbox"
                     className={styles.tableCheckbox}
+                    aria-label="Select all requests on this page"
                     onChange={handleSelectAll}
                     disabled={
-                      busy || loading || selectableRequests.length === 0
+                      busy || loading || filteredRequests.length === 0
                     }
                     checked={areAllRequestsSelected()}
                   />
@@ -398,6 +318,7 @@ export default function ManagerOvertime() {
                 <th className={styles.tableHeader}>Period</th>
                 <th className={styles.tableHeader}>Hours</th>
                 <th className={styles.tableHeader}>Status</th>
+                <th className={styles.tableHeader}>Decision</th>
                 <th className={styles.tableHeader}>Compensation</th>
                 <th className={styles.tableHeader}>Action</th>
               </tr>
@@ -405,96 +326,117 @@ export default function ManagerOvertime() {
 
             {/* Table Body */}
             <tbody>
-              {filteredRequests.map((request) => (
-                <tr key={request.id} className="hover:bg-(--bg)">
-                  <td className={styles.tableCell}>
-                    <input
-                      type="checkbox"
-                      className={styles.tableCheckbox}
-                      checked={selectedIds.includes(request.id)}
-                      disabled={
-                        busy || loading || request.status !== "Submitted"
-                      }
-                      aria-label={`Select ${request.employeeName}'s request`}
-                      onChange={(e) =>
-                        handleSelectRequest(request.id, e.target.checked)
-                      }
-                    />
-                  </td>
-
-                  <td className={`${styles.tableCell} font-semibold`}>
-                    {request.employeeName}
-                  </td>
-
-                  <td className={styles.tableCell}>
-                    {request.projectName ?? "—"}
-                  </td>
-
-                  <td className={styles.tableCell}>
-                    {request.startDate} - {request.endDate}
-                  </td>
-
-                  <td className={styles.tableCell}>
-                    {(request.totalMinutes / 60).toFixed(2)}
-                  </td>
-
-                  <td className={styles.tableCell}>
-                    <span
-                      className={`rounded-full px-3 py-1 text-[12px] font-medium ${getStatusStyle(request.status)}`}
-                    >
-                      {request.status}
-                    </span>
-                  </td>
-
-                  <td className={styles.tableCell}>
-                    {request.status === "Submitted" ? (
-                      <select
-                        className={styles.fieldControl}
-                        disabled={busy || loading}
-                        value={requestDecisions[request.id]?.action ?? ""}
-                        onChange={(e) =>
-                          chooseDecision([request], e.target.value)
+              {filteredRequests.map((request) => {
+                const draft = returnTargets.includes(request)
+                  ? { decision: "Return", compensation: "" }
+                  : requestDecisions[request.id];
+                return (
+                  <tr key={request.id} className="hover:bg-(--bg)">
+                    <td className={styles.tableCell}>
+                      <input
+                        type="checkbox"
+                        className={styles.tableCheckbox}
+                        checked={selectedIds.includes(request.id)}
+                        disabled={
+                          busy || loading || request.status !== "Submitted"
                         }
+                        aria-label={`Select ${request.employeeName}'s request`}
+                        onChange={(e) =>
+                          handleSelectRequest(request.id, e.target.checked)
+                        }
+                      />
+                    </td>
+
+                    <td className={`${styles.tableCell} font-semibold`}>
+                      {request.employeeName}
+                    </td>
+
+                    <td className={styles.tableCell}>
+                      {request.projectName ?? "—"}
+                    </td>
+
+                    <td className={styles.tableCell}>
+                      {request.startDateTime.slice(0, 10)} - {request.endDateTime.slice(0, 10)}
+                    </td>
+
+                    <td className={styles.tableCell}>
+                      {(request.totalMinutes / 60).toFixed(2)}
+                    </td>
+
+                    <td className={styles.tableCell}>
+                      <span
+                        className="rounded-full px-3 py-1 text-[12px] font-medium bg-[#fff5df] text-[#a66c00]"
                       >
-                        <option value="">Select action</option>
+                        {request.status}
+                      </span>
+                    </td>
+
+                    <td className={styles.tableCell}>
+                      <select
+                        aria-label={`Decision for request ${request.id}`}
+                        className={`${styles.fieldControl} min-w-[175px]`}
+                        disabled={busy || loading}
+                        value={draft?.decision ?? ""}
+                        onChange={(event) => {
+                          const decision = event.target.value;
+                          chooseDecision([request], decision);
+                          if (decision === "Approve" && request.compensationType) {
+                            handleSelectRequest(request.id, true);
+                          }
+                        }}
+                      >
+                        <option value="">Select decision</option>
+                        <option value="Approve">Approve</option>
+                        <option value="Return">Return to Employee</option>
+                      </select>
+                    </td>
+                    <td className={styles.tableCell}>
+                      <select
+                        aria-label={`Compensation for request ${request.id}`}
+                        className={`${styles.fieldControl} min-w-[195px]`}
+                        disabled={busy || loading || Boolean(request.compensationType) || draft?.decision !== "Approve"}
+                        value={request.compensationType ?? draft?.compensation ?? ""}
+                        onChange={(event) => {
+                          const compensation = event.target.value;
+                          saveDraft([request], "Approve", compensation);
+                          if (compensation) handleSelectRequest(request.id, true);
+                        }}
+                      >
+                        <option value="">Select compensation</option>
                         <option value="Paid">Paid</option>
                         <option value="TimeOff">Time Off</option>
-                        <option value="Reject">Reject</option>
                       </select>
-                    ) : (
-                      ((request.compensationType === "TimeOff"
-                        ? "Time Off"
-                        : request.compensationType) ?? "—")
-                    )}
-                  </td>
-                  <td className={styles.tableCell}>
-                    <button
-                      type="button"
-                      className={styles.viewButton}
-                      onClick={() => handleViewRequest(request)}
-                    >
-                      View request
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className={styles.tableCell}>
+                      <button
+                        type="button"
+                        className={styles.viewButton}
+                        onClick={() => handleViewRequest(request)}
+                      >
+                        View request
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
 
               {/* Empty Table */}
               {filteredRequests.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="py-8 text-center text-[14px] text-(color:--text-muted)"
                   >
                     {loading
                       ? "Loading overtime requests…"
-                      : "No overtime requests found."}
+                      : loadError || "No overtime requests found."}
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+        <OvertimePagination {...pagination} />
 
         {error && activeDialog !== "confirm" && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
@@ -502,6 +444,7 @@ export default function ManagerOvertime() {
         {/* Request Preview */}
         {activeDialog === "preview" && viewedRequest && (
           <OvertimeRequestPreview
+            historyPath={`/manager/requests/${viewedRequest.id}/history`}
             request={viewedRequest}
             onClose={handleCloseDialog}
           />
@@ -517,13 +460,15 @@ export default function ManagerOvertime() {
           />
         )}
 
-        {/* Rejection Dialog */}
-        {activeDialog === "reject" && (
+        {/* Return Dialog */}
+        {activeDialog === "return" && (
           <OvertimeRejection
-            selectedCount={rejectionTargets.length}
-            totalMinutes={rejectionMinutes}
+            isReturn
+            returnToEmployee
+            selectedCount={returnTargets.length}
+            totalMinutes={returnMinutes}
             onClose={handleCloseDialog}
-            onConfirm={handleRejectRequests}
+            onConfirm={handleReturnRequests}
           />
         )}
       </div>

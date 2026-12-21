@@ -1,6 +1,28 @@
+import { useEffect, useState } from "react";
+import { api } from "./OvertimeApi";
+import OvertimeApprovalHistory from "./OvertimeApprovalHistory";
 import { styles } from "./OvertimeStyles";
 
-export default function OvertimeRequestPreview({ request, onClose }) {
+export default function OvertimeRequestPreview({ request, historyPath, onClose }) {
+  const [history, setHistory] = useState({ events: [], loading: true, error: "" });
+
+  useEffect(() => {
+    if (!historyPath) return;
+    const controller = new AbortController();
+    api(historyPath, "GET", undefined, controller.signal)
+      .then((events) => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(events)) throw new Error("Unexpected history response.");
+        setHistory({ events, loading: false, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setHistory({ events: [], loading: false, error: "Unable to load approval history. " + error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [historyPath]);
+
   if (!request) return null;
 
   return (
@@ -10,7 +32,7 @@ export default function OvertimeRequestPreview({ request, onClose }) {
         {/* Modal Heading */}
         <div className="flex items-center justify-between mb-6">
           <h2 className={styles.dialogHeading}>
-            Overtime Request Details
+            Overtime Request Details #{request.id}
           </h2>
 
           <button
@@ -109,73 +131,35 @@ export default function OvertimeRequestPreview({ request, onClose }) {
               />
             </div>
 
-            {/* Start Date */}
             <div className={styles.field}>
               <label
-                htmlFor="previewStartDate"
+                htmlFor="previewStartDateTime"
                 className={styles.fieldLabel}
               >
-                Start Date
+                Start Date and Time
               </label>
 
               <input
-                id="previewStartDate"
-                type="date"
-                value={request.startDate}
+                id="previewStartDateTime"
+                type="datetime-local"
+                value={request.startDateTime.slice(0, 16)}
                 className={styles.previewReadOnlyControl}
                 readOnly
               />
             </div>
 
-            {/* End Date */}
             <div className={styles.field}>
               <label
-                htmlFor="previewEndDate"
+                htmlFor="previewEndDateTime"
                 className={styles.fieldLabel}
               >
-                End Date
+                End Date and Time
               </label>
 
               <input
-                id="previewEndDate"
-                type="date"
-                value={request.endDate}
-                className={styles.previewReadOnlyControl}
-                readOnly
-              />
-            </div>
-
-            {/* Start Time */}
-            <div className={styles.field}>
-              <label
-                htmlFor="previewStartTime"
-                className={styles.fieldLabel}
-              >
-                Start Time
-              </label>
-
-              <input
-                id="previewStartTime"
-                type="time"
-                value={request.startTime}
-                className={styles.previewReadOnlyControl}
-                readOnly
-              />
-            </div>
-
-            {/* End Time */}
-            <div className={styles.field}>
-              <label
-                htmlFor="previewEndTime"
-                className={styles.fieldLabel}
-              >
-                End Time
-              </label>
-
-              <input
-                id="previewEndTime"
-                type="time"
-                value={request.endTime}
+                id="previewEndDateTime"
+                type="datetime-local"
+                value={request.endDateTime.slice(0, 16)}
                 className={styles.previewReadOnlyControl}
                 readOnly
               />
@@ -211,6 +195,20 @@ export default function OvertimeRequestPreview({ request, onClose }) {
             readOnly
           />
         </div>
+
+        {request.rejectionReason &&
+          (request.status === "ReturnedByProjectManager" || request.status === "ReturnedByManager") && (
+          <div className={`${styles.field} mb-6`}>
+            <strong className={styles.fieldLabel}>
+              {request.status === "ReturnedByManager" ? "Manager’s return reason" : "Project Manager’s return reason"}
+            </strong>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {request.rejectionReason}
+            </p>
+          </div>
+        )}
+
+        <OvertimeApprovalHistory status={request.status} {...history} />
 
         {/* Close Button */}
         <div className="flex justify-end border-t border-(--border) pt-4">

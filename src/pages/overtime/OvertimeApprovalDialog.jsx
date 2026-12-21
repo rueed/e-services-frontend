@@ -3,6 +3,7 @@ import { styles } from "./OvertimeStyles";
 
 export default function OvertimeApprovalDialog({
   decisions,
+  projectReview = false,
   busy,
   error,
   onClose,
@@ -18,10 +19,12 @@ export default function OvertimeApprovalDialog({
   let paid = 0;
   let timeOff = 0;
   let returned = 0;
+  let approved = 0;
   for (const decision of decisions) {
     if (decision.action === "Paid") paid++;
     if (decision.action === "TimeOff") timeOff++;
-    if (decision.action === "Reject") returned++;
+    if (decision.action === "Approve") approved++;
+    if (decision.action === "Reject" || decision.action === "Return") returned++;
   }
 
   return (
@@ -42,19 +45,21 @@ export default function OvertimeApprovalDialog({
 
       <div className={styles.rejectionSummary}>
         <div className={styles.dialogSummaryFirstRow}>
-          <span className={styles.mutedText}>Approved as Paid</span>
-          <strong>{paid}</strong>
+          <span className={styles.mutedText}>{projectReview ? "Approvals" : "Approved as Paid"}</span>
+          <strong>{projectReview ? approved : paid}</strong>
         </div>
+        {!projectReview && (
+          <div className={styles.dialogSummaryFirstRow + " pt-3"}>
+            <span className={styles.mutedText}>Approved as Time Off</span>
+            <strong>{timeOff}</strong>
+          </div>
+        )}
         <div className={styles.dialogSummaryFirstRow + " pt-3"}>
-          <span className={styles.mutedText}>Approved as Time Off</span>
-          <strong>{timeOff}</strong>
-        </div>
-        <div className={styles.dialogSummaryFirstRow + " pt-3"}>
-          <span className={styles.mutedText}>Returned for Correction</span>
+          <span className={styles.mutedText}>{projectReview ? "Returns" : "Returned for Correction"}</span>
           <strong>{returned}</strong>
         </div>
         <div className={styles.dialogSummaryLastRow}>
-          <span className={styles.mutedText}>Total requests</span>
+          <span className={styles.mutedText}>{projectReview ? "Total selected decisions" : "Total requests"}</span>
           <strong>{decisions.length}</strong>
         </div>
       </div>
