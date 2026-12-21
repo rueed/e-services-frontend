@@ -6,7 +6,7 @@ import './admin.css';
 import AdminList from './AdminList';
 
 export default function DepartmentsPage() {
-  const { departments, loading, error, handleError, reload, token } = useAdminData();
+  const { departments, loading, error, handleError, reload } = useAdminData();
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,7 @@ export default function DepartmentsPage() {
     if (departments.some(item => item.id !== editing.id && item.name.trim().toLowerCase() === trimmed.toLowerCase())) { setFormError('A department with this name already exists.'); return; }
     setBusy(true); setFormError('');
     try {
-      await saveDepartment(token, editing.id, trimmed);
+      await saveDepartment(editing.id, trimmed);
       setEditing(null); setSuccess(editing.id == null ? 'Department created.' : 'Department updated.'); reload();
     } catch (failure) { setFormError(failure.message); if (failure.status === 401) handleError(failure); }
     finally { setBusy(false); }

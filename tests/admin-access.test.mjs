@@ -32,10 +32,11 @@ test('only Admin has administrative access; manager status is independent', () =
 test('login and session restoration accept nullable roles without a permissions list', async t => {
   const adminManager = { ...employee, role: 'Admin', isManager: true };
   t.mock.method(globalThis, 'fetch', async url => Response.json(
-    url.endsWith('/login') ? { token: 'employee-token', user: employee } : adminManager,
+    url.endsWith('/login') ? { sessionId: 'employee-session', user: employee } : adminManager,
+    { headers: { 'X-Session-Id': 'current' } },
   ));
-  assert.deepEqual(await loginRequest(employee.email, 'password'), { token: 'employee-token', user: employee });
-  assert.deepEqual(await getCurrentUser('admin-token'), adminManager);
+  assert.deepEqual(await loginRequest(employee.email, 'password'), { sessionId: 'employee-session', user: employee });
+  assert.deepEqual(await getCurrentUser('current'), { user: adminManager, sessionId: 'current' });
 });
 
 const employeeForm = {
@@ -49,16 +50,17 @@ const employeeForm = {
 test('create and edit send the selected role; editing leaves account status alone', async t => {
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(options.headers.Authorization, 'Bearer admin-token');
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.credentials, 'include');
     const body = JSON.parse(options.body);
     requests.push({ url, method: options.method, body });
     return Response.json({ id: 42, role: body.role }, { status: options.method === 'POST' ? 201 : 200 });
   });
 
-  assert.equal((await createEmployee('admin-token', { ...employeeForm, role: '' })).role, null);
-  assert.equal((await createEmployee('admin-token', { ...employeeForm, role: 'Admin' })).role, 'Admin');
-  assert.equal((await updateEmployee('admin-token', employee.id, { ...employeeForm, role: 'Admin' })).role, 'Admin');
-  assert.equal((await updateEmployee('admin-token', employee.id, { ...employeeForm, role: '', isActive: false })).role, null);
+  assert.equal((await createEmployee({ ...employeeForm, role: '' })).role, null);
+  assert.equal((await createEmployee({ ...employeeForm, role: 'Admin' })).role, 'Admin');
+  assert.equal((await updateEmployee(employee.id, { ...employeeForm, role: 'Admin' })).role, 'Admin');
+  assert.equal((await updateEmployee(employee.id, { ...employeeForm, role: '', isActive: false })).role, null);
   assert.deepEqual(requests.map(({ url, method }) => [url, method]), [
     ['https://example.test/api/users', 'POST'],
     ['https://example.test/api/users', 'POST'],
@@ -77,13 +79,14 @@ test('create and edit send the selected role; editing leaves account status alon
 test('status changes and soft delete use separate endpoints and accept empty success responses', async t => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(options.headers.Authorization, 'Bearer admin-token');
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.credentials, 'include');
     calls.push([url, options.method, options.body]);
     return new Response(null, { status: options.method === 'DELETE' ? 204 : 200 });
   });
-  await setEmployeeStatus('admin-token', employee.id, true);
-  await setEmployeeStatus('admin-token', employee.id, false);
-  await deleteEmployee('admin-token', employee.id);
+  await setEmployeeStatus(employee.id, true);
+  await setEmployeeStatus(employee.id, false);
+  await deleteEmployee(employee.id);
   assert.deepEqual(calls, [
     ['https://example.test/api/users/42/status', 'PUT', '{"isActive":true}'],
     ['https://example.test/api/users/42/status', 'PUT', '{"isActive":false}'],
@@ -98,11 +101,11 @@ test('employee mutations surface validation, missing employees, and last-Admin p
     if (url.includes('/999/')) return new Response(null, { status: 404 });
     return Response.json({ message }, { status: 409 });
   });
-  await assert.rejects(createEmployee('admin-token', employeeForm), { status: 400, message: 'Email already exists' });
-  await assert.rejects(setEmployeeStatus('admin-token', 999, true), { status: 404 });
-  await assert.rejects(updateEmployee('admin-token', employee.id, employeeForm), { status: 409, message });
-  await assert.rejects(setEmployeeStatus('admin-token', employee.id, false), { status: 409, message });
-  await assert.rejects(deleteEmployee('admin-token', employee.id), { status: 409, message });
+  await assert.rejects(createEmployee(employeeForm), { status: 400, message: 'Email already exists' });
+  await assert.rejects(setEmployeeStatus(999, true), { status: 404 });
+  await assert.rejects(updateEmployee(employee.id, employeeForm), { status: 409, message });
+  await assert.rejects(setEmployeeStatus(employee.id, false), { status: 409, message });
+  await assert.rejects(deleteEmployee(employee.id), { status: 409, message });
 });
 
 test('Admin Management reads administrators from the read-only endpoint', async t => {
@@ -110,8 +113,9 @@ test('Admin Management reads administrators from the read-only endpoint', async 
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://example.test/api/admin/administrators');
     assert.equal(options.method, 'GET');
-    assert.equal(options.headers.Authorization, 'Bearer admin-token');
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.credentials, 'include');
     return Response.json(accounts);
   });
-  assert.deepEqual(await listAdministrators('admin-token'), accounts);
+  assert.deepEqual(await listAdministrators(), accounts);
 });

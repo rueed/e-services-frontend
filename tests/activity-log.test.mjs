@@ -20,13 +20,16 @@ const record = {
   activityType: 'Service Opened', serviceName: 'Timesheet', occurredAt: '2026-12-14T09:12:33.0000000',
   result: 'Success', details: null, attemptedIdentifierMasked: null,
 };
+const auditRecord = { id: 61, performedByName: 'Admin Person', performedByEmployeeCode: 'E01', action: 'Service Restricted',
+  entityType: 'Service', entityId: 'Travel', entityName: 'Travel Requests', occurredAt: '2026-12-14T09:12:33Z', result: 'Success',
+  details: 'Restriction changed', oldValues: { Restricted: false, secret: 'hidden' }, newValues: { Restricted: true, HasAccess: false } };
 const envelope = (records, totalRecords = records.length, currentPage = 1) => ({
   records, totalRecords, currentPage, pageSize: 25, totalPages: Math.ceil(totalRecords / 25),
 });
 let respond;
 before(async () => {
   process.env.VITE_API_URL = 'http://localhost';
-  vite = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
+  vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
   ({ default: App } = await vite.ssrLoadModule('/src/App.jsx'));
   ({ AuthContext } = await vite.ssrLoadModule('/src/context/AuthContext.js'));
   ({ default: ServiceEntry, ServicePage } = await vite.ssrLoadModule('/src/components/ServiceEntry.jsx'));
@@ -38,6 +41,8 @@ before(async () => {
     if (u.pathname === '/api/services') return Response.json([{name:'Performance'},{name:'Timesheet'}]);
     if (u.pathname === '/api/activity/service-opened') return new Response(null,{status:204});
     if (u.pathname === '/api/admin/activity-logs/export') return new Response('\ufeffاختبار,Test', {headers:{'Content-Type':'text/csv; charset=utf-8'}});
+    if (u.pathname === '/api/admin/audit-logs/61') return Response.json(auditRecord);
+    if (u.pathname === '/api/admin/audit-logs') return Response.json({ page:Number(u.searchParams.get('page') || 1), pageSize:Number(u.searchParams.get('pageSize') || 25), totalCount:1, items:[auditRecord] });
     if (u.pathname === '/api/admin/activity-logs') return respond(u);
     throw new Error('Unexpected request ' + u.pathname);
   };
@@ -52,7 +57,7 @@ after(async () => { globalThis.fetch = originalFetch; await vite?.close(); dom.w
 function RouterControl() { navigate = useNavigate(); return null; }
 async function render(role, content = h(App), path = '/admin/activity-logs') {
   if (!root) root = createRoot(container);
-  const value = { user: { fullName: 'Test User', role }, token: 'test-only' };
+  const value = { user: { fullName: 'Test User', role } };
   await act(async () => root.render(h(StrictMode, null, h(AuthContext.Provider,{value},
     h(MemoryRouter, {initialEntries:[path]}, h(RouterControl), content)))));
 }
@@ -76,6 +81,25 @@ test('Admin renders empty activity page; non-admin route rejects before fetching
   assert.equal(requests.length,0);
 });
 
+test('Activity Log tabs preserve User Activity and show dynamic Audit Trail details', async () => {
+  respond = () => Response.json(envelope([]));
+  await render('Admin');
+  assert.ok(container.querySelector('[role=tab][aria-selected=true]'));
+  assert.match(container.textContent,/User Activity/);
+  await click('[role=tab]:nth-child(2)');
+  assert.match(container.textContent,/Admin Person/);
+  assert.match(container.textContent,/Service Restricted/);
+  await click('.audit-table td button');
+  assert.match(container.textContent,/Before \/ After/);
+  assert.match(container.textContent,/false/);
+  assert.match(container.textContent,/true/);
+  assert.doesNotMatch(container.textContent,/hidden/);
+  await click('.audit-close');
+  assert.match(container.textContent,/matching records/);
+  await click('[role=tab]:first-child');
+  assert.match(container.textContent,/No activities recorded yet/);
+});
+
 test('renders actual envelope fields, paginates on server, applies and resets filters, downloads full CSV', async t => {
   respond = url => Response.json(url.searchParams.has('employeeCode') ? envelope([]) :
     envelope([record],26,Number(url.searchParams.get('page'))));
@@ -83,7 +107,7 @@ test('renders actual envelope fields, paginates on server, applies and resets fi
   assert.match(container.textContent,/اختبار Test/);
   assert.match(container.textContent,/12:12:33 PM/);
   assert.doesNotMatch(container.textContent,/private-session/);
-  assert.equal(logs().at(-1).options.headers.Authorization,'Bearer test-only');
+  assert.equal(logs().at(-1).options.headers.Authorization,undefined);
   await click('[aria-label="Next page"]');
   assert.equal(logs().at(-1).url.search,'?page=2&pageSize=25');
   assert.match(container.textContent,/Page 2 of 2/);
@@ -113,7 +137,7 @@ test('403, malformed responses and retry do not leak server messages', async () 
   assert.match(container.textContent,/do not have permission/);
   assert.doesNotMatch(container.textContent,/private/);
   respond = () => Response.json({items:[]});
-  await assert.rejects(listActivities('test',{},1), /unexpected/i);
+  await assert.rejects(listActivities({},1), /unexpected/i);
   respond = () => Response.json(envelope([]));
   await click('.log-state button');
   assert.match(container.textContent,/No activities recorded/);
@@ -138,7 +162,7 @@ test('service entry sends exactly one POST per mount under StrictMode including 
   await render(null,h('div'));
   await render(null,entry());
   assert.equal(requests.length,2);
-  assert.equal(await serviceOpened('test','Timesheet'),null);
+  assert.equal(await serviceOpened('Timesheet'),null);
 });
 
 test('Performance internal navigation does not duplicate entry', async () => {

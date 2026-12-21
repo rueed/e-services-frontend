@@ -36,7 +36,7 @@ const loadingServices = { loading: true, services: [], error: '' };
 export default function HomePage() {
 
 
-  const { user, token } = useAuth();
+  const { user } = useAuth();
 
   const [result, setResult] = useState(loadingServices);
   const [configured, setConfigured] = useState(loadingServices);
@@ -53,7 +53,7 @@ export default function HomePage() {
     
     async function loadServices() {
       try {
-        const data = requireList(await adminRequest('services', token,
+        const data = requireList(await adminRequest('services',
           { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }));
        
           if (!data.every(item => item && typeof item.name === 'string')) throw new Error('The server returned unexpected service details.');
@@ -64,7 +64,7 @@ export default function HomePage() {
       }
     }
     loadServices();
-    listMyConfiguredServices(token, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
+    listMyConfiguredServices(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]))
       .then(services => {
         if (!controller.signal.aborted) setConfigured({ loading: false, services, error: '' });
       })
@@ -73,7 +73,7 @@ export default function HomePage() {
         if (failure.status !== 401) setConfigured({ loading: false, services: [], error: failure.message });
       });
     return () => controller.abort();
-  }, [token, attempt]);
+  }, [attempt]);
   const services = [
     ...serviceCards.filter(card => result.services.some(service => service.name === card.name)),
     ...configured.services.map(service => ({ name: service.name, icon: 'building', description: 'Configured service' })),

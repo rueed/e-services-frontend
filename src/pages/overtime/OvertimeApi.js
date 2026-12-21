@@ -1,11 +1,14 @@
 import axios from "axios";
-import { BASE_URL, getToken } from "../../api/client.js";
+import { BASE_URL } from "../../api/client.js";
+import { getSelectedSessionId, reportUnauthorized } from "../../auth/session.js";
 
 export const overtimeChanged = "overtime:changed";
 
 //using create  we define commeon configuration 
+// The session lives in HttpOnly cookies: send them, plus this tab's session id (see client.js).
 const overtimeApi = axios.create({
   baseURL: BASE_URL ? `${BASE_URL}/api/overtime` : undefined,
+  withCredentials: true,
 });
 
 export async function api(path, method = "GET", body, signal) {
@@ -13,15 +16,19 @@ export async function api(path, method = "GET", body, signal) {
     throw new Error("The API address is not configured. Check VITE_API_URL.");
   }
 
-  try {
-    const token = getToken();
+  const sessionId = getSelectedSessionId();
+  const headers = {};
+  if (sessionId) headers["X-Session-Id"] = sessionId;
+  // the API refuses changes without this header (CSRF protection)
+  if (method !== "GET") headers["X-CSRF"] = "1";
 
+  try {
     const response = await overtimeApi({
       url: path,
       method: method,
       data: body,
       signal: signal,//to cancel request if state changed 
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers,
     });
 
     if (method === "POST" && !path.startsWith("/notification-counts")) {
@@ -31,6 +38,10 @@ export async function api(path, method = "GET", body, signal) {
   } catch (error) {
     if (axios.isCancel(error)) {
       throw error;
+    }
+    if (error.response?.status === 401) {
+      reportUnauthorized(sessionId);
+      throw new Error("Your session has expired. Please log in again.", { cause: error });
     }
 
     throw new Error(

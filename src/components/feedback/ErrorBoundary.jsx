@@ -2,13 +2,15 @@ import { Component } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import './feedback.css';
 
-// If a page crashes while drawing, show a friendly message instead of a blank
-// white screen. The layout gives it a new key on every page change, so moving
-// to another page clears the error.
+// Reset page errors on navigation without remounting the service and repeating its audit entry.
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { failed: false };
+    this.state = { failed: false, resetKey: props.resetKey };
+  }
+
+  static getDerivedStateFromProps({ resetKey }, state) {
+    return resetKey === state.resetKey ? null : { failed: false, resetKey };
   }
 
   static getDerivedStateFromError() {

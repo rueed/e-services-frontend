@@ -1,5 +1,4 @@
 ﻿import { Fragment, useEffect, useRef, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
 import { listUsers } from '../../api/usersApi';
 import { listServiceManagement } from '../../api/servicePermissionsApi';
 import { listActivities, exportActivities } from '../../api/activityLogApi';
@@ -7,6 +6,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { emptyFilters, localTime, pageNumbers, resolveFilters, results, safeText, types } from './activityLog';
 import './activity-log.css';
+import AuditTrail from './AuditTrail.jsx';
 
 const icons = {
   'Login Attempt': 'arrow', 'Login Success': 'check', 'Login Failed': 'failed', Logout: 'exit',
@@ -120,8 +120,7 @@ function failureMessage(error) {
   return 'The request failed. Please try again.';
 }
 
-export default function ActivityLogPage() {
-  const { token } = useAuth();
+function UserActivity() {
   const [users, setUsers] = useState([]);
   const [services, setServices] = useState(['Performance','Timesheet']);
   const [lookupError, setLookupError] = useState('');
@@ -137,24 +136,24 @@ export default function ActivityLogPage() {
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
-    listUsers(token, signal).then(list => {
+    listUsers(signal).then(list => {
       if (!controller.signal.aborted) setUsers(list.filter(user => user.employeeCode));
     }).catch(() => { if (!controller.signal.aborted) setLookupError('Employee lookup unavailable. Enter an employee code.'); });
-    listServiceManagement(token, signal).then(catalog => {
+    listServiceManagement(signal).then(catalog => {
       if (!controller.signal.aborted) setServices([...new Set(['Performance','Timesheet',
         ...[...catalog.services,...catalog.configuredServices].map(item => typeof item === 'string' ? item : item.name).filter(Boolean)])]);
     }).catch(() => { if (!controller.signal.aborted) setLookupError(previous => previous + ' Configured services unavailable.'); });
     return () => { controller.abort(); download.current?.abort(); };
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
-    listActivities(token, request.filters, request.page, signal)
+    listActivities(request.filters, request.page, signal)
       .then(data => { if (!controller.signal.aborted) setResponse({ request, data }); })
       .catch(reason => { if (!controller.signal.aborted) setResponse({ request, error: failureMessage(reason) }); });
     return () => controller.abort();
-  }, [request, token]);
+  }, [request]);
 
   function apply(event) {
     event.preventDefault();
@@ -174,7 +173,7 @@ export default function ActivityLogPage() {
     setExporting(true);
     setNotice('');
     try {
-      await exportActivities(token, filters, AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]));
+      await exportActivities(filters, AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]));
     } catch (reason) {
       if (!controller.signal.aborted) setNotice('CSV export failed. ' + failureMessage(reason));
     } finally {
@@ -200,5 +199,17 @@ export default function ActivityLogPage() {
         <ActivityTable data={response.data} filtered={Object.values(request.filters).some(Boolean)}
           go={page => setRequest({ ...request, page })} />}
     </section>
+  </div>;
+}
+
+export default function ActivityLogPage() {
+  const [tab, setTab] = useState('activity');
+  return <div className="activity-log-page">
+    <nav className="activity-tabs" aria-label="Activity log sections" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === 'activity'} onClick={() => setTab('activity')}>User Activity</button>
+      <button type="button" role="tab" aria-selected={tab === 'audit'} onClick={() => setTab('audit')}>Audit Trail</button>
+    </nav>
+    <div role="tabpanel" hidden={tab !== 'activity'}><UserActivity /></div>
+    {tab === 'audit' && <div role="tabpanel"><div className="log-heading audit-heading"><div><p>ADMINISTRATION</p><h1>Audit Trail</h1><span>Review administrative changes across employees, services, and departments.</span></div></div><AuditTrail /></div>}
   </div>;
 }

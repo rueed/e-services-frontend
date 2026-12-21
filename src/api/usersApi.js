@@ -2,9 +2,9 @@ import { adminRequest, requireList } from './adminRequest.js';
 
 
 // 1. Get All Users
-export async function listUsers(token, signal) {
+export async function listUsers(signal) {
   return requireList(
-    await adminRequest('users', token, { signal })
+    await adminRequest('users', { signal })
   );
 }
 
@@ -30,8 +30,8 @@ function employeePayload(values, creating) {
 
 
 // 3. Create New Employee
-export function createEmployee(token, values) {
-  return adminRequest('users', token, {
+export function createEmployee(values) {
+  return adminRequest('users', {
     method: 'POST',
     body: employeePayload(values, true)
   });
@@ -39,21 +39,21 @@ export function createEmployee(token, values) {
 
 
 // 4. Update Existing Employee
-export function updateEmployee(token, id, values) {
-  return adminRequest(`users/${id}`, token, {
+export function updateEmployee(id, values) {
+  return adminRequest(`users/${id}`, {
     method: 'PUT',
     body: employeePayload(values, false)
   });
 }
 
 
-export function setEmployeeStatus(token, id, isActive) {
-  return adminRequest(`users/${id}/status`, token, {
+export function setEmployeeStatus(id, isActive) {
+  return adminRequest(`users/${id}/status`, {
     method: 'PUT',
     body: { isActive }
   });
 }
 
-export function deleteEmployee(token, id) {
-  return adminRequest(`users/${id}`, token, { method: 'DELETE' });
+export function deleteEmployee(id) {
+  return adminRequest(`users/${id}`, { method: 'DELETE' });
 }

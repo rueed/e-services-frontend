@@ -1,4 +1,4 @@
-import { assertActiveTab } from '../auth/activeTab.js';
+import { cookieFetch } from './cookieFetch.js';
 
 export class AuthApiError extends Error {
   constructor(message, status = 0) {
@@ -38,15 +38,14 @@ async function passwordSetupError(path, response) {
   return 'The request could not be completed. Check your details and try again.';
 }
 
-async function request(path, { token, body, signal, method = body ? 'POST' : 'GET' } = {}) {
-  assertActiveTab();
+async function request(path, { sessionId, body, signal, method = body ? 'POST' : 'GET' } = {}) {
   const baseUrl = (import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL)?.replace(/\/+$/, '');
   if (!baseUrl) throw new AuthApiError('The API address is not configured. Contact your administrator.');
   let response;
   try {
-    response = await fetch(`${baseUrl}/api/auth/${path}`, {
+    response = await cookieFetch(`${baseUrl}/api/auth/${path}`, {
       method,
-      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(sessionId ? { 'X-Session-Id': sessionId } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: signal ?? AbortSignal.timeout(15000),
     });
@@ -59,28 +58,46 @@ async function request(path, { token, body, signal, method = body ? 'POST' : 'GE
   }
   if (response.status === 401) throw new AuthApiError(path === 'login' ? 'The email or password is incorrect.' : 'Your session has expired. Please log in again.', 401);
   if (response.status === 403) throw new AuthApiError('Access denied. Contact your administrator.', 403);
+  if (path === 'browser-session-group' && response.status === 204) return null;
   if (!response.ok) throw new AuthApiError(response.status >= 500 ? 'The server is temporarily unavailable. Please try again.' : 'The request could not be completed. Please try again.', response.status);
   if (path === 'logout') {
     if (response.status === 204) return;
     throw new AuthApiError('The server did not confirm logout. Please try again.');
   }
-  try { return await response.json(); }
+  try {
+    const data = await response.json();
+    return path === 'me' ? { user: data, sessionId: response.headers.get('X-Session-Id') } : data;
+  }
   catch { throw new AuthApiError('The server returned an unexpected response. Please try again.'); }
 }
 
 export async function loginRequest(email, password) {
   const data = await request('login', { body: { email, password } });
-  if (typeof data?.token !== 'string' || !data.token.trim()) throw new AuthApiError('The server did not return a valid session. Please try again.');
-  return { token: data.token, user: validateUser(data.user) };
+  return validateSession(data);
 }
 
-export async function getCurrentUser(token, signal) {
-  const data = await request('me', { token, signal });
-  return validateUser(data?.user ?? data);
+export function bootstrapBrowserSessionGroup() {
+  return request('browser-session-group', { method: 'POST' });
 }
 
-export function logoutRequest(token) {
-  return request('logout', { token, method: 'POST' });
+function validateSession(data) {
+  if (typeof data?.sessionId !== 'string' || !data.sessionId.trim()) throw new AuthApiError('The server did not return a valid session. Please try again.');
+  return { sessionId: data.sessionId, user: validateUser(data.user) };
+}
+
+export async function getCurrentUser(sessionId, signal) {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+    throw new AuthApiError('Your session has expired. Please log in again.', 401);
+  }
+  const result = await request('me', { sessionId, signal });
+  if (result?.sessionId !== sessionId) {
+    throw new AuthApiError('The server did not confirm the selected browser session. Please log in again.', 401);
+  }
+  return { sessionId, user: validateUser(result.user) };
+}
+
+export function logoutRequest(sessionId) {
+  return request('logout', { sessionId, method: 'POST' });
 }
 
 export function requestPasswordSetupOtp(email, signal) {

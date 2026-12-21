@@ -1,13 +1,11 @@
-import { reportUnauthorized } from '../auth/session.js';
-import { assertActiveTab } from '../auth/activeTab.js';
+import { getSelectedSessionId, reportUnauthorized } from '../auth/session.js';
+import { cookieFetch } from './cookieFetch.js';
 
 // Send API requests to the Backend
 export async function adminRequest(
   path,
-  token,
   { method = 'GET', body, signal, csv = false } = {}
 ) {
-  assertActiveTab();
 
   // 1. Get Backend URL
   const base = (import.meta.env?.VITE_API_URL || globalThis.process?.env?.VITE_API_URL)?.replace(/\/+$/, '');
@@ -17,17 +15,18 @@ export async function adminRequest(
   }
 
   let response;
+  const sessionId = getSelectedSessionId();
 
   // 2. Send Request
   try {
-    response = await fetch(`${base}/api/${path}`, {
+    response = await cookieFetch(`${base}/api/${path}`, {
       method,
 
       signal: signal ?? AbortSignal.timeout(15000),
 
       headers: {
         Accept: csv ? 'text/csv' : 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...(sessionId ? { 'X-Session-Id': sessionId } : {}),
 
         ...(body
           ? { 'Content-Type': 'application/json' }
@@ -57,7 +56,7 @@ export async function adminRequest(
     let message = 'The request could not be completed.';
 
     if (response.status === 401) {
-      reportUnauthorized(token);
+      reportUnauthorized(sessionId);
       message = 'Your session has expired. Please log in again.';
 
     } else if (response.status === 403) {

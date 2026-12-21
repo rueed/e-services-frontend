@@ -11,7 +11,7 @@ test('login slide cancels short drags, reveals the form and supports keyboard ac
   const {act, createElement:h} = await import('react');
   const {createRoot} = await import('react-dom/client');
   const {MemoryRouter} = await import('react-router-dom');
-  const vite = await createServer({server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true},appType:'custom'});
+  const vite = await createServer({ mode: 'test', server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true},appType:'custom'});
   const root = createRoot(document.getElementById('root'));
   try {
     const {default:Login} = await vite.ssrLoadModule('/src/pages/auth/LoginPage.jsx');

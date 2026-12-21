@@ -134,7 +134,7 @@ export default function AppLayout() {
       {/* Main Page Content */}
       <main className="hub-main">
         {logoutError && <p className="error-text" role="alert">{logoutError}</p>}
-        <ErrorBoundary key={pathname}>
+        <ErrorBoundary resetKey={pathname}>
           <Outlet context={{ displayRole }} />
         </ErrorBoundary>
       </main>
