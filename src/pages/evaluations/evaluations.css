@@ -124,7 +124,7 @@
   margin: 4px 0;
 }
 .eval-note.error-text {
-  color: var(--danger, #dc2626);
+  color: var(--danger, #b9545e);
 }
 .eval-batch-comment {
   background: var(--primary-soft);

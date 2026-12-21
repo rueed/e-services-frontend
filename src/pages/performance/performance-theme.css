@@ -189,7 +189,7 @@
 .dash-todo a:hover { text-decoration: underline; }
 
 .deadline { margin: 0; font-size: 13px; color: var(--text-muted); }
-.deadline-soon { color: #a77a1c; }
+.deadline-soon { color: #0b3a78; }
 .deadline-late { color: #b8434d; font-weight: 600; }
 
 /* Panels use the same white card style as the User Management panel. */

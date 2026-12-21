@@ -65,10 +65,10 @@
   white-space: nowrap;
 }
 
-.status-PendingApproval { background: #d99a1a; }
+.status-PendingApproval { background: var(--warning); }
 .status-Approved,
-.status-Completed { background: #1f9d55; }
-.status-Rejected { background: #d64545; }
+.status-Completed { background: var(--success); }
+.status-Rejected { background: var(--danger); }
 .status-Draft { background: #6b7280; }
 
 .popup-actions button {
@@ -83,15 +83,15 @@
 }
 
 .popup-actions .btn-approve {
-  background: #1f9d55;
+  background: var(--primary);
 }
 
 .popup-actions .btn-approve:hover {
-  background: #17804a;
+  background: var(--primary-hover);
 }
 
 .popup-actions .btn-danger {
-  background: #d64545;
+  background: var(--danger);
 }
 
 .popup-actions .btn-danger:hover {
@@ -140,10 +140,10 @@
 .popup-objective p {
   margin: 2px 0 0;
 }
-.status-PendingApproval { background: #d9961a; }
+.status-PendingApproval { background: var(--warning); }
 .status-Approved,
-.status-Completed { background: #3a9e6b; }
-.status-Rejected { background: #b3262f; }
+.status-Completed { background: var(--success); }
+.status-Rejected { background: var(--danger); }
 .status-Draft { background: #98aed0; }
 .status-NotSubmitted { background: #98aed0; }
 

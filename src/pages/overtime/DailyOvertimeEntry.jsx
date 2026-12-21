@@ -264,7 +264,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
         <dialog
           ref={submissionDialog}
-          className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius) border border-(--border) bg-(--surface) p-6 text-(color:--text) backdrop:bg-black/40"
+          className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-(--radius) border border-(--border) bg-(--surface) p-6 text-(color:--text) backdrop:bg-[color-mix(in_srgb,var(--text)_40%,transparent)]"
           aria-labelledby="overtime-submit-title"
         >
           <h2 id="overtime-submit-title" className={styles.dialogHeading}>

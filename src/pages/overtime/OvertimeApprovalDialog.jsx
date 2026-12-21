@@ -31,7 +31,7 @@ export default function OvertimeApprovalDialog({
     <dialog
       ref={dialog}
       aria-labelledby="overtime-confirm-title"
-      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[480px] rounded-(--radius) border border-(--border) bg-(--surface) p-6 text-(color:--text) backdrop:bg-black/40 ot-card"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-[480px] rounded-(--radius) border border-(--border) bg-(--surface) p-6 text-(color:--text) backdrop:bg-[color-mix(in_srgb,var(--text)_40%,transparent)] ot-card"
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

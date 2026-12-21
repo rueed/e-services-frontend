@@ -46,7 +46,8 @@ function GroupLabel({ data }) {
 }
 
 const nodeTypes = { employee: EmployeeCard, hierarchyLabel: GroupLabel };
-const colors = ['#7951ce', '#1177bc', '#00877e', '#c05d25', '#b44782'];
+// one navy scale, like the dashboard charts (chartTheme.js)
+const colors = ['#2f5e9e', '#6b93c9', '#062e66', '#8a9ab3', '#4a77b4'];
 const branchColor = index => index < 0 ? '#164993' : colors[index % colors.length];
 const fitOptions = { padding: 0.055, maxZoom: 1, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250 };
 
