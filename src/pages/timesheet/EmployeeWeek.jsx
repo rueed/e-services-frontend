@@ -23,8 +23,6 @@ export default function EmployeeWeek({ submission, employeeName, onBack }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
     api(`/manager/week?employeeId=${employeeId}&weekStart=${weekStartDate}`)
       .then((data) => {
         if (!cancelled) setWeek(data);
@@ -100,7 +98,11 @@ export default function EmployeeWeek({ submission, employeeName, onBack }) {
           <button
             disabled={busy}
             className="btn btn-secondary btn-sm"
-            onClick={() => setRefresh((n) => n + 1)}
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              setRefresh((n) => n + 1);
+            }}
           >
             Refresh
           </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./timesheetApi";
 import {
   dateKey,
@@ -13,6 +13,33 @@ import {
   statusClass,
   statusLabel,
 } from "./helpers";
+
+function cellTime(cell, edits) {
+  return (
+    edits[cell.entryId] || {
+      hours: Math.floor(cell.minutes / 60),
+      minutes: cell.minutes % 60,
+    }
+  );
+}
+
+function validNumber(value, max) {
+  const number = Number(value);
+  return (
+    value !== "" && Number.isInteger(number) && number >= 0 && number <= max
+  );
+}
+
+function validTime(value) {
+  return validNumber(value.hours, 24) && validNumber(value.minutes, 59);
+}
+
+function displayedMinutes(cell, edits) {
+  const value = cellTime(cell, edits);
+  return validTime(value)
+    ? Number(value.hours) * 60 + Number(value.minutes)
+    : 0;
+}
 
 export default function MyTasks({ onUnsavedChange }) {
   const today = dateKey(new Date());
@@ -37,16 +64,12 @@ export default function MyTasks({ onUnsavedChange }) {
   const [tasksError, setTasksError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const saveController = useRef(null);
-  const days = weekDays(start);
+  const days = useMemo(() => weekDays(start), [start]);
 
   // Read the week whenever its start date changes. Ignore older responses.
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-
-    setLoading(true);
-    setError("");
-    setWeek(null);
 
     api(`/week?weekStart=${start}`, "GET", undefined, controller.signal)
       .then((data) => {
@@ -67,10 +90,6 @@ export default function MyTasks({ onUnsavedChange }) {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-
-    setTasksLoading(true);
-    setTasks([]);
-    setTasksError("");
 
     api(`/my-tasks?workDate=${selectedDay}`, "GET", undefined, controller.signal)
       .then((data) => {
@@ -95,7 +114,7 @@ export default function MyTasks({ onUnsavedChange }) {
     [],
   );
 
-  const rows = week?.rows || [];
+  const rows = useMemo(() => week?.rows ?? [], [week]);
   const locked = !week || !["Draft", "Rejected"].includes(week.status);
 
   const hasEdits = Object.keys(edits).length > 0;
@@ -108,37 +127,15 @@ export default function MyTasks({ onUnsavedChange }) {
     }
   }, [hasEdits, saving, onUnsavedChange]);
 
-  function cellTime(cell) {
-    return (
-      edits[cell.entryId] || {
-        hours: Math.floor(cell.minutes / 60),
-        minutes: cell.minutes % 60,
-      }
-    );
-  }
-  function validNumber(value, max) {
-    const number = Number(value);
-    return (
-      value !== "" && Number.isInteger(number) && number >= 0 && number <= max
-    );
-  }
-  function validTime(value) {
-    return validNumber(value.hours, 24) && validNumber(value.minutes, 59);
-  }
-  function displayedMinutes(cell) {
-    const value = cellTime(cell);
-    return validTime(value)
-      ? Number(value.hours) * 60 + Number(value.minutes)
-      : 0;
-  }
-
-  const displayRows = rows.map((row) => ({
-    ...row,
-    cells: row.cells.map((cell) => ({
-      ...cell,
-      minutes: displayedMinutes(cell),
-    })),
-  }));
+  const displayRows = useMemo(() => {
+    return rows.map((row) => ({
+      ...row,
+      cells: row.cells.map((cell) => ({
+        ...cell,
+        minutes: displayedMinutes(cell, edits),
+      })),
+    }));
+  }, [rows, edits]);
 
   const dailyTotals = days.map((day) => ({
     day,
@@ -157,12 +154,31 @@ export default function MyTasks({ onUnsavedChange }) {
   function changeTime(cell, field, value) {
     setEdits((previous) => ({
       ...previous,
-      [cell.entryId]: { ...cellTime(cell), [field]: value },
+      [cell.entryId]: { ...cellTime(cell, previous), [field]: value },
     }));
     setMessage("");
     setError("");
     setSaveFailed(false);
   }
+
+  function selectDay(day) {
+    if (day === selectedDay) return;
+    setSelectedDay(day);
+    setTasksLoading(true);
+    setTasks([]);
+    setTasksError("");
+  }
+
+  function reloadWeek() {
+    setLoading(true);
+    setWeek(null);
+    setError("");
+    setTasksLoading(true);
+    setTasks([]);
+    setTasksError("");
+    setRefresh((n) => n + 1);
+  }
+
   function moveWeek(amount) {
     if (saving) return;
     if (hasEdits && !window.confirm("Discard unsaved changes?")) return;
@@ -170,10 +186,11 @@ export default function MyTasks({ onUnsavedChange }) {
     const next = addDays(start, amount * 7);
     setEdits({});
     setSaveFailed(false);
+    setLoading(true);
     setWeek(null);
-    setTasks([]);
+    setError("");
     setStart(next);
-    setSelectedDay(next);
+    selectDay(next);
     setMessage("");
   }
   async function runAction(action, success) {
@@ -183,9 +200,7 @@ export default function MyTasks({ onUnsavedChange }) {
     try {
       const result = await action();
       setMessage(typeof result === "string" ? result : success);
-      setLoading(true);
-      setTasksLoading(true);
-      setRefresh((n) => n + 1);
+      reloadWeek();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -253,7 +268,7 @@ useEffect(() => {
     //  validate hours and minutes
     for (const change of changes) {
       for (const cell of change.cells) {
-        if (!validTime(cellTime(cell))) {
+        if (!validTime(cellTime(cell, edits))) {
           setError("Enter whole hours (0–24) and minutes (0–59).");
           return;
         }
@@ -282,10 +297,11 @@ useEffect(() => {
         let entries = [];
 
         for (const cell of change.cells) {
+          const time = cellTime(cell, edits);
           entries.push({
             entryId: cell.entryId,
-            hours: Number(cellTime(cell).hours),
-            minutes: Number(cellTime(cell).minutes)
+            hours: Number(time.hours),
+            minutes: Number(time.minutes)
           });
         }
 
@@ -374,7 +390,7 @@ useEffect(() => {
   // cancel timer if dependencies change
   return () => clearTimeout(timer);
 
-}, [edits, week, start, busy, saving, loading, saveFailed]);
+}, [edits, rows, days, displayRows, hasEdits, locked, busy, saving, loading, saveFailed]);
 
   async function submitWeek() {
     if (!canSubmit) return;
@@ -399,7 +415,7 @@ useEffect(() => {
         max={max}
         step="1"
         disabled={busy}
-        value={cellTime(cell)[field]}
+        value={cellTime(cell, edits)[field]}
         onChange={(e) => changeTime(cell, field, e.target.value)}
       />
     );
@@ -560,7 +576,7 @@ useEffect(() => {
         {!loading && !week && (
           <button
             className="btn btn-secondary"
-            onClick={() => setRefresh((n) => n + 1)}
+            onClick={reloadWeek}
           >
             Retry loading
           </button>
@@ -583,7 +599,7 @@ useEffect(() => {
                           <button
                             className="ts-day-button"
                             disabled={busy}
-                            onClick={() => setSelectedDay(day)}
+                            onClick={() => selectDay(day)}
                           >
                             {dayLabel(day)}
                             {day === selectedDay && <small>Selected</small>}
@@ -607,7 +623,7 @@ useEffect(() => {
                       let sum = 0;
 
                       for (const cell of row.cells) {
-                        sum = sum + displayedMinutes(cell);
+                        sum = sum + displayedMinutes(cell, edits);
                       }
 
                       return (
@@ -657,7 +673,7 @@ useEffect(() => {
                                 }
                                 onClick={() => {
                                   if (!busy) {
-                                    setSelectedDay(day);
+                                    selectDay(day);
                                   }
                                 }}
                               >

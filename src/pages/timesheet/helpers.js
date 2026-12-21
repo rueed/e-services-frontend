@@ -1,3 +1,17 @@
+export function dateRangeError(startDate, endDate, today, project) {
+  if (!startDate) return "Select a start date.";
+  if (startDate < today) return "Start date must be today or later.";
+  if (!endDate) return "Select an end date.";
+  if (endDate <= startDate) return "End date must be after the start date.";
+  if (project && (!project.startDate || !project.endDate)) {
+    return "The project needs start and end dates before tasks can be created.";
+  }
+  if (project && (startDate < project.startDate || endDate > project.endDate)) {
+    return "Task dates must be within the project's start and end dates.";
+  }
+  return "";
+}
+
 export function dateKey(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -17,7 +31,7 @@ export function addDays(key, count) {
 
 export function sunday(key) {
   const date = new Date(`${key}T12:00:00`);
-  const day = date.getDay();//get the day of the week 0-4
+  const day = date.getDay(); //get the day of the week 0-4
 
   return addDays(key, -day);
 }

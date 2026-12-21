@@ -13,8 +13,6 @@ export default function History({ onClose }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
     const params = new URLSearchParams();
     if (query.from) params.set("fromDate", query.from);
     if (query.to) params.set("toDate", query.to);
@@ -42,6 +40,8 @@ export default function History({ onClose }) {
       setError("From date cannot be after To date.");
       return;
     }
+    setLoading(true);
+    setError("");
     setQuery({ from, to });
   }
   const records = weeks
