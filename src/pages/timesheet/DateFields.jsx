@@ -1,19 +1,5 @@
 import { addDays } from "./helpers";
 
-export function dateRangeError(startDate, endDate, today, project) {
-  if (!startDate) return "Select a start date.";
-  if (startDate < today) return "Start date must be today or later.";
-  if (!endDate) return "Select an end date.";
-  if (endDate <= startDate) return "End date must be after the start date.";
-  if (project && (!project.startDate || !project.endDate)) {
-    return "The project needs start and end dates before tasks can be created.";
-  }
-  if (project && (startDate < project.startDate || endDate > project.endDate)) {
-    return "Task dates must be within the project's start and end dates.";
-  }
-  return "";
-}
-
 export default function DateFields({
   today,
   earliestDate = today,

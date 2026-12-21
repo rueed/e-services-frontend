@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import DateFields, { dateRangeError } from "./DateFields";
+import DateFields from "./DateFields";
 import { api } from "./timesheetApi";
-import { addDays, dateKey, shortDate } from "./helpers";
+import { addDays, dateKey, dateRangeError, shortDate } from "./helpers";
 
 export default function AddTask() {
   const today = dateKey(new Date());
@@ -26,7 +26,7 @@ export default function AddTask() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingTasks, setLoadingTasks] = useState(false);
-  const [loadingAssigned, setLoadingAssigned] = useState(false);
+  const [waitingForAssignments, setWaitingForAssignments] = useState(false);
   const [loadedTask, setLoadedTask] = useState(null);
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -46,6 +46,8 @@ export default function AddTask() {
   const assignableTaskId =
     chosenTask && taskStatus(chosenTask) === "Active" ? chosenTask.id : null;
 
+  const loadingAssigned = assignableTaskId !== null && waitingForAssignments;
+
   // Determine task status
 
   function taskStatus(task) {
@@ -62,9 +64,6 @@ export default function AddTask() {
 
   useEffect(() => {
     let cancelled = false;
-
-    setLoading(true);
-    setError("");
 
     Promise.all([
       api("/manager/employees"),
@@ -92,7 +91,6 @@ export default function AddTask() {
     if (!selectedProject) return;
 
     let cancelled = false;
-    setLoadingTasks(true);
 
     api(`/manager/tasks?projectId=${selectedProject}`)
       .then((taskList) => {
@@ -118,16 +116,7 @@ export default function AddTask() {
   useEffect(() => {
     let cancelled = false;
 
-    setAssignedEmployees([]);
-    setSelectedEmployees([]);
-    setLoadedTask(null);
-
-    if (assignableTaskId === null) {
-      setLoadingAssigned(false);
-      return;
-    }
-
-    setLoadingAssigned(true);
+    if (assignableTaskId === null) return;
 
     api(`/manager/tasks/${assignableTaskId}/employees`)
       .then((employeeIds) => {
@@ -141,7 +130,7 @@ export default function AddTask() {
         if (!cancelled) setError(e.message);
       })
       .finally(() => {
-        if (!cancelled) setLoadingAssigned(false);
+        if (!cancelled) setWaitingForAssignments(false);
       });
 
     return () => {
@@ -186,8 +175,7 @@ export default function AddTask() {
         projectId: project.id,
       });
 
-      selectTask(task.startDate <= today ? task.id : null);
-      setRefresh((value) => value + 1);
+      reloadLists(task.startDate <= today ? task.id : null);
 
       setName("");
       setDescription("");
@@ -202,12 +190,21 @@ export default function AddTask() {
     }
   }
 
+  function reloadLists(id) {
+    setLoading(true);
+    setError("");
+    setLoadingTasks(Boolean(selectedProject));
+    selectTask(id);
+    setRefresh((value) => value + 1);
+  }
+
   // Select a task and clear the previous employee checks until its assignments load
 
   function selectTask(id) {
     setAssignedEmployees([]);
     setSelectedEmployees([]);
     setLoadedTask(null);
+    setWaitingForAssignments(id !== null);
     setSelectedTask(id);
   }
 
@@ -280,8 +277,7 @@ export default function AddTask() {
       setTasks((previous) => previous.map((item) =>
         item.id === task.id ? { ...item, isActive: false } : item,
       ));
-      if (selectedTask === task.id) selectTask(null);
-      setRefresh((value) => value + 1);
+      reloadLists(selectedTask === task.id ? null : selectedTask);
       setMessage("Task deleted successfully.");
     } catch (e) {
       setError(e.message);
@@ -307,10 +303,7 @@ export default function AddTask() {
           <button
             className="btn btn-secondary btn-sm"
             disabled={busy || loading || loadingTasks || loadingAssigned}
-            onClick={() => {
-              setLoadedTask(null);
-              setRefresh((n) => n + 1);
-            }}
+            onClick={() => reloadLists(selectedTask)}
           >
             Reload lists
           </button>
@@ -342,7 +335,7 @@ export default function AddTask() {
                 }}
                 disabled={busy || loading}
               >
-                <option value="">Select a project</option>
+                <option value="">Select an active project assigned to you</option>
 
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
@@ -360,8 +353,8 @@ export default function AddTask() {
               )}
             </div>
 
-            {!loading && projects.length === 0 && (
-              <small className="error-text">No projects assigned to you.</small>
+            {!loading && !error && projects.length === 0 && (
+              <small className="error-text">No active projects assigned to you.</small>
             )}
 
             {/* Task name */}

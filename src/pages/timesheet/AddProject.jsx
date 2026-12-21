@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import DateFields, { dateRangeError } from "./DateFields";
+import DateFields from "./DateFields";
 import { api } from "./timesheetApi";
 
-import { dateKey, shortDate } from "./helpers";
+import { dateKey, dateRangeError, shortDate } from "./helpers";
 
 export default function AddProject() {
   const today = dateKey(new Date());
@@ -32,9 +32,6 @@ export default function AddProject() {
   useEffect(() => {
     let cancelled = false;
 
-    setLoading(true);
-    setError("");
-
     Promise.all([
       api("/projectmanager/projects"),
       api("/projectmanager/managers"),
@@ -62,16 +59,7 @@ export default function AddProject() {
   useEffect(() => {
     let cancelled = false;
 
-    setAssignedManagers([]);
-    setSelectedManagers([]);
-    setLoadedProject(null);
-
-    if (selectedProject === null) {
-      setLoadingAssigned(false);
-      return;
-    }
-
-    setLoadingAssigned(true);
+    if (selectedProject === null) return;
 
     api(`/projectmanager/projects/${selectedProject}/managers`)
       .then((managerIds) => {
@@ -149,12 +137,20 @@ export default function AddProject() {
     }
   }
 
+  function reloadLists(id) {
+    setLoading(true);
+    setError("");
+    selectProject(id);
+    setRefresh((value) => value + 1);
+  }
+
   // Select a project
 
   function selectProject(id) {
     setAssignedManagers([]);
     setSelectedManagers([]);
     setLoadedProject(null);
+    setLoadingAssigned(id !== null);
     setSelectedProject(id);
   }
 
@@ -258,8 +254,7 @@ export default function AddProject() {
       await api(`/projectmanager/projects/${project.id}`, "DELETE");
 
       setProjects((previous) => previous.filter(({ id }) => id !== project.id));
-      if (selectedProject === project.id) cancelSelection();
-      setRefresh((value) => value + 1);
+      reloadLists(selectedProject === project.id ? null : selectedProject);
       setMessage("Project deleted successfully.");
     } catch (e) {
       setError(e.message);
@@ -271,10 +266,7 @@ export default function AddProject() {
   // Cancel selection
 
   function cancelSelection() {
-    setSelectedProject(null);
-    setSelectedManagers([]);
-    setAssignedManagers([]);
-    setLoadedProject(null);
+    selectProject(null);
   }
 
   return (
@@ -293,10 +285,7 @@ export default function AddProject() {
           <button
             className="btn btn-secondary btn-sm"
             disabled={busy || loading || loadingAssigned}
-            onClick={() => {
-              setLoadedProject(null);
-              setRefresh((n) => n + 1);
-            }}
+            onClick={() => reloadLists(selectedProject)}
           >
             Reload lists
           </button>
