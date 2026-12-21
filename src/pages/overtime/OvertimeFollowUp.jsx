@@ -8,6 +8,7 @@ import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
 import { styles } from "./OvertimeStyles";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 const statusLabels = {
   ReturnedByProjectManager: "Returned by Project Manager",
@@ -35,9 +36,9 @@ function canReview(request) {
 
 export default function OvertimeFollowUp() {
   const { user } = useAuth();
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [decisions, setDecisions] = useState({});
-  const [bulkAction, setBulkAction] = useState("");
+  const [selectedIds, setSelectedIds] = useKeptState('overtime.followUp.selectedIds', []);
+  const [decisions, setDecisions] = useKeptState('overtime.followUp.decisions', {});
+  const [bulkAction, setBulkAction] = useKeptState('overtime.followUp.bulkAction', "");
   const [returnTargets, setReturnTargets] = useState([]);
   const [viewedRequest, setViewedRequest] = useState(null);
   const [confirmation, setConfirmation] = useState({
@@ -102,11 +103,15 @@ export default function OvertimeFollowUp() {
       return;
     }
     saveDecision(targets, action);
+    // a completed decision is selected for submission, as in Employees Overtime
+    if (action) for (const request of targets) toggleRequest(request.id, true);
   }
 
   function toggleRequest(id, checked) {
     setSelectedIds((previous) =>
-      checked ? [...previous, id] : previous.filter((item) => item !== id),
+      checked
+        ? previous.includes(id) ? previous : [...previous, id]
+        : previous.filter((item) => item !== id),
     );
   }
 
@@ -332,7 +337,7 @@ export default function OvertimeFollowUp() {
                   </td>
                   <td className={styles.tableCell}>
                     <span
-                      className={`rounded-full px-3 py-1 text-[12px] font-medium ${
+                      className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
                         canReview(request)
                           ? "bg-[#f7e9eb] text-[#a3404a]"
                           : "bg-(--bg)"
@@ -436,6 +441,7 @@ export default function OvertimeFollowUp() {
             onClose={() => setReturnTargets([])}
             onConfirm={(reason) => {
               saveDecision(returnTargets, "Return", reason);
+              for (const request of returnTargets) toggleRequest(request.id, true);
               setReturnTargets([]);
             }}
           />

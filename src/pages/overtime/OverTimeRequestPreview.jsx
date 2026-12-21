@@ -169,7 +169,7 @@ export default function OvertimeRequestPreview({ request, historyPath, onClose }
 
         {/* Total Duration */}
         <div className="flex items-center justify-between rounded-(--radius-sm) bg-(--primary-soft) px-4 py-4 mb-6">
-          <span className="font-medium text-(color:--primary)">
+          <span className="font-semibold text-(color:--primary)">
             Total Overtime Duration
           </span>
 
@@ -215,7 +215,7 @@ export default function OvertimeRequestPreview({ request, historyPath, onClose }
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-(--radius-sm) bg-(--primary) px-6 py-2.5 text-[14px] font-medium text-white hover:bg-(--primary-hover)"
+            className="cursor-pointer rounded-(--radius-sm) bg-(--primary) px-6 py-2.5 text-[14px] font-semibold text-white hover:bg-(--primary-hover)"
           >
             Close
           </button>

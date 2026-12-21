@@ -9,6 +9,7 @@ import PeopleCharts from './PeopleCharts';
 import { Avatar } from '../dashboard/DashParts';
 import { ChevronRight, Download } from 'lucide-react';
 import { downloadCsv } from '../../utils/exportCsv';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 // the tabs above the table: All + one tab per status
 const TABS = [{ key: 'All', name: 'All' }, ...PERSON_STATUSES];
@@ -46,13 +47,13 @@ function EmployeesTable({
   tab: tabProp,
   onTabChange,
 }) {
-  const [search, setSearch] = useState('');
-  const [tabState, setTabState] = useState('All');
+  const [search, setSearch] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.search`, '');
+  const [tabState, setTabState] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.tabState`, 'All');
   // the tab can be controlled by the page (My team's banner) or kept here
   const tab = tabProp ?? tabState;
   const setTab = onTabChange ?? setTabState;
-  const [department, setDepartment] = useState('All'); // HR only
-  const [sortBy, setSortBy] = useState('name'); // HR only
+  const [department, setDepartment] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.department`, 'All'); // HR only
+  const [sortBy, setSortBy] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.sortBy`, 'name'); // HR only
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
 
     // freeze the page behind the popup so it can't be scrolled while it's open

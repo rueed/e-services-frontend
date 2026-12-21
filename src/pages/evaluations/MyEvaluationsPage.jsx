@@ -16,6 +16,7 @@ import PageSkeleton from '../../components/feedback/Skeleton';
 import { useToast } from '../../components/feedback/toastContext';
 import './evaluations.css';
 import '../objectives/objectives.css';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 const MIN_OBJECTIVES = 3;
 
@@ -28,12 +29,12 @@ function MyEvaluationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [picks, setPicks] = useState({}); // { [objectiveId]: number } picked but not sent yet
+  const [picks, setPicks] = useKeptState('evaluations.mine.picks', {}); // { [objectiveId]: number } picked but not sent yet
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState(null); // { text, isError }
 
-  const [asking, setAsking] = useState(false); // "Ask for review" message box open
-  const [reviewMessage, setReviewMessage] = useState('');
+  const [asking, setAsking] = useKeptState('evaluations.mine.asking', false); // "Ask for review" message box open
+  const [reviewMessage, setReviewMessage] = useKeptState('evaluations.mine.reviewMessage', '');
   const [responding, setResponding] = useState(false); // sign-off/ask-for-review in flight
   const toast = useToast();
 

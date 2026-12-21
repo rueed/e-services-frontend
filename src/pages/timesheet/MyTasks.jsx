@@ -23,6 +23,7 @@ import {
   statusClass,
   statusLabel,
 } from "./helpers";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 function cellTime(cell, edits) {
   return (
@@ -54,14 +55,14 @@ function displayedMinutes(cell, edits) {
 export default function MyTasks({ onUnsavedChange }) {
   const today = dateKey(new Date());
   const firstDay = sunday(today);
-  const [start, setStart] = useState(firstDay);
-  const [selectedDay, setSelectedDay] = useState(
+  const [start, setStart] = useKeptState('timesheet.myTasks.start', firstDay);
+  const [selectedDay, setSelectedDay] = useKeptState('timesheet.myTasks.selectedDay', 
     weekDays(firstDay).includes(today) ? today : firstDay,
   );
   const [week, setWeek] = useState(null);
   const [tasks, setTasks] = useState([]);
-  const [edits, setEdits] = useState({});
-  const [search, setSearch] = useState("");
+  const [edits, setEdits] = useKeptState('timesheet.myTasks.edits', {});
+  const [search, setSearch] = useKeptState('timesheet.myTasks.search', "");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -400,7 +401,7 @@ useEffect(() => {
   // cancel timer if dependencies change
   return () => clearTimeout(timer);
 
-}, [edits, rows, days, displayRows, hasEdits, locked, busy, saving, loading, saveFailed]);
+}, [edits, rows, days, displayRows, hasEdits, locked, busy, saving, loading, saveFailed, setEdits]);
 
   async function submitWeek() {
     if (!canSubmit) return;

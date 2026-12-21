@@ -1,3 +1,4 @@
+import { notifyServicesChanged } from '../../components/servicesEvents';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
@@ -7,6 +8,8 @@ import {
 } from '../../api/servicePermissionsApi';
 import './services-management.css';
 import './admin.css';
+import { useKeptState } from '../../hooks/useKeptState.js';
+import { X } from 'lucide-react';
 
 const serviceIdOf = service => service?.serviceId ?? service?.name;
 const accessFor = (employee, serviceId) => employee.services?.find(item => serviceIdOf(item) === serviceId);
@@ -16,20 +19,20 @@ const validDisplayName = displayName => displayName.length > 0 && displayName.le
 
 export default function ServicesManagementPage() {
   const [data, setData] = useState(null);
-  const [selectedServiceId, setSelectedServiceId] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [accessFilter, setAccessFilter] = useState('all');
+  const [selectedServiceId, setSelectedServiceId] = useKeptState('admin.services.selectedServiceId', '');
+  const [drawerOpen, setDrawerOpen] = useKeptState('admin.services.drawerOpen', false);
+  const [search, setSearch] = useKeptState('admin.services.search', '');
+  const [accessFilter, setAccessFilter] = useKeptState('admin.services.accessFilter', 'all');
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [pendingEmployeeKeys, setPendingEmployeeKeys] = useState([]);
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState('');
+  const [adding, setAdding] = useKeptState('admin.services.adding', false);
+  const [newName, setNewName] = useKeptState('admin.services.newName', '');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
-  const [editingName, setEditingName] = useState(false);
-  const [draftDisplayName, setDraftDisplayName] = useState('');
+  const [editingName, setEditingName] = useKeptState('admin.services.editingName', false);
+  const [draftDisplayName, setDraftDisplayName] = useKeptState('admin.services.draftDisplayName', '');
   const [renameError, setRenameError] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
@@ -55,14 +58,14 @@ export default function ServicesManagementPage() {
       if (!controller.signal.aborted && error.status !== 401) setLoadError(error.message);
     });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, setSelectedServiceId]);
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
     const closeOnEscape = event => { if (event.key === 'Escape') setDrawerOpen(false); };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [drawerOpen]);
+  }, [drawerOpen, setDrawerOpen]);
 
   const services = data?.services ?? [];
   const currentService = services.find(item => serviceIdOf(item) === selectedServiceId);
@@ -114,6 +117,7 @@ export default function ServicesManagementPage() {
       selectedEmployeeCount: Math.max(0, (item.selectedEmployeeCount ?? 0) + (isSelected ? 1 : -1)) }));
     try {
       const response = await updateServicePermission(employee.employeeCode, serviceId, isSelected);
+      notifyServicesChanged();
       if (requestSequence.current.get(key) !== sequence) return;
       updateEmployeeState(employee.employeeCode, serviceId, item => ({ ...item,
         isSelected: response?.isSelected ?? isSelected,
@@ -149,6 +153,7 @@ export default function ServicesManagementPage() {
     })) }));
     try {
       const response = await updateServiceRestriction(serviceId, restricted);
+      notifyServicesChanged();
       if (typeof response?.selectedEmployeeCount === 'number') updateService(serviceId, item => ({ ...item,
         selectedEmployeeCount: response.selectedEmployeeCount }));
     } catch (error) {
@@ -173,6 +178,7 @@ export default function ServicesManagementPage() {
     })) }));
     try {
       const response = await updateServiceAvailability(serviceId, isEnabled);
+      notifyServicesChanged();
       if (typeof response?.isEnabled === 'boolean' && response.isEnabled !== isEnabled) {
         updateService(serviceId, item => ({ ...item, isEnabled: response.isEnabled }));
       }
@@ -198,6 +204,7 @@ export default function ServicesManagementPage() {
     pendingRename.current = true; setRenaming(true); setRenameError('');
     try {
       const renamed = await renameService(serviceId, displayName);
+      notifyServicesChanged();
       const name = renamed?.displayName || displayName;
       setData(previous => ({ ...previous,
         services: previous.services.map(item => serviceIdOf(item) === serviceId ? { ...item, displayName: name } : item),
@@ -215,6 +222,7 @@ export default function ServicesManagementPage() {
     setDeleting(true); setDeleteError('');
     try {
       await deleteService(removedId);
+      notifyServicesChanged();
       setDeleteConfirmation(null); setDrawerOpen(false); setLoadError('');
       setData(null);
       setSelectedServiceId('');
@@ -231,6 +239,7 @@ export default function ServicesManagementPage() {
     setCreating(true); setCreateError('');
     try {
       const created = await createService(name);
+      notifyServicesChanged();
       const service = { ...created, serviceId: created.serviceId ?? created.name ?? name,
         name: created.name ?? created.serviceId ?? name, displayName: created.displayName ?? name };
       setData(previous => ({ ...previous, services: [...previous.services, service],
@@ -303,8 +312,9 @@ export default function ServicesManagementPage() {
       <button type="button" className={`drawer-scrim${drawerOpen ? ' visible' : ''}`} aria-label="Close service settings"
         aria-hidden={!drawerOpen} tabIndex={drawerOpen ? 0 : -1} onClick={() => setDrawerOpen(false)} />
       <aside className={`service-drawer${drawerOpen ? ' open' : ''}`} aria-labelledby="drawer-title" aria-label={`${currentDisplayName} settings`} aria-hidden={!drawerOpen} inert={!drawerOpen}>
-        <header><div><p className="drawer-eyebrow">SERVICE SETTINGS</p><h2 id="drawer-title">{currentDisplayName}</h2></div>
-          <button type="button" className="drawer-close" aria-label="Close settings" onClick={() => setDrawerOpen(false)}>×</button></header>
+        <div className="history-drawer-head"><div><p className="page-eyebrow">Service settings</p><h2 id="drawer-title">{currentDisplayName}</h2>
+          <p className="muted-text">Access, availability and name of this service.</p></div>
+          <button type="button" className="drawer-close history-drawer-close" aria-label="Close settings" onClick={() => setDrawerOpen(false)}><X size={20} /></button></div>
         {editingName ? <form className="rename-form" onSubmit={saveDisplayName}>
           <label htmlFor="service-display-name">Service display name</label>
           <input id="service-display-name" className="input" autoFocus maxLength={100} value={draftDisplayName}
@@ -316,16 +326,19 @@ export default function ServicesManagementPage() {
           setDraftDisplayName(currentDisplayName); setRenameError(''); setEditingName(true);
         }}>Edit Name</button>}
         {!editingName && <>
-          <div className="drawer-mode"><span>Current access mode</span><strong>{!currentService.isEnabled ? 'Disabled' : currentService.restricted ? 'Restricted' : 'Open to everyone'}</strong>
-            <small>{!currentService.isEnabled ? 'Nobody can access this service while it is disabled.' : currentService.restricted
-              ? 'Only selected eligible employees can access.' : 'All eligible employees can access.'}</small></div>
-          <div className="drawer-count"><strong>{currentService.selectedEmployeeCount ?? 0}</strong><span>selected employees</span></div>
-          <label className="service-switch-row"><span><strong>Restricted Access</strong><small>Only selected employees can access when enabled.</small></span>
+          <div className="history-stats service-drawer-stats">
+            <div className="drawer-mode"><strong>{!currentService.isEnabled ? 'Disabled' : currentService.restricted ? 'Restricted' : 'Open to everyone'}</strong><span>Current access mode</span></div>
+            <div className="drawer-count"><strong>{currentService.selectedEmployeeCount ?? 0}</strong><span>selected employees</span></div>
+          </div>
+          <p className="drawer-mode-note muted-text">{!currentService.isEnabled ? 'Nobody can access this service while it is disabled.' : currentService.restricted
+            ? 'Only selected eligible employees can access.' : 'All eligible employees can access.'}</p>
+          <h3 className="history-day-title service-drawer-section">Settings</h3>
+          <div className="drawer-card service-drawer-card"><label className="service-switch-row"><span><strong>Restricted Access</strong><small>Only selected employees can access when enabled.</small></span>
             <input role="switch" type="checkbox" checked={currentService.restricted === true} disabled={saving || updatingAvailability || renaming || deleting}
               onChange={event => changeRestriction(event.target.checked)} /></label>
           <label className="service-switch-row"><span><strong>Service Availability</strong><small>{currentService.isEnabled ? 'Service is enabled.' : 'Disabled: nobody can access.'}</small></span>
             <input role="switch" type="checkbox" checked={currentService.isEnabled === true} disabled={saving || updatingAvailability || renaming || deleting}
-              onChange={event => changeAvailability(event.target.checked)} /></label>
+              onChange={event => changeAvailability(event.target.checked)} /></label></div>
           <p className="save-feedback" role="status" aria-live="polite">{saving || updatingAvailability ? 'Saving…' : saveError ? 'Not saved' : 'Saved'}</p>
           {deleteError && <p className="admin-error" role="alert">{deleteError}</p>}
           {protectedService(selectedServiceId) ? <p className="protected-service-note">Built-in services cannot be deleted.</p>

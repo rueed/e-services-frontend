@@ -5,6 +5,7 @@ import * as Yup from "yup";
 import { useForm, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { styles } from "./OvertimeStyles";
+import { readKept, writeKept } from "../../hooks/useKeptState.js";
 
 // Compare Jordan wall times without applying the browser's time zone.
 function calculateTotalMinutes(start, end) {
@@ -118,19 +119,25 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
   } = useForm({
     resolver: yupResolver(overtimeSchema),
 
-    defaultValues: {
-      overtimeType: request?.overtimeType ?? "",
-      projectId: request?.projectId?.toString() ?? "",
-      startDateTime: request?.startDateTime.slice(0, 16) ?? "",
-      endDateTime: request?.endDateTime.slice(0, 16) ?? "",
-      reason: request?.reason ?? "",
-    },
+    // a new request starts from what the employee last typed here (kept between pages)
+    defaultValues: editing ? {
+      overtimeType: request.overtimeType ?? "",
+      projectId: request.projectId?.toString() ?? "",
+      startDateTime: request.startDateTime.slice(0, 16),
+      endDateTime: request.endDateTime.slice(0, 16),
+      reason: request.reason ?? "",
+    } : readKept("overtime.newRequest", {
+      overtimeType: "", projectId: "", startDateTime: "", endDateTime: "", reason: "",
+    }),
   });
 
-  const [overtimeType, startDateTime, endDateTime, reason] = useWatch({
+  const [overtimeType, projectId, startDateTime, endDateTime, reason] = useWatch({
     control,
-    name: ["overtimeType", "startDateTime", "endDateTime", "reason"],
+    name: ["overtimeType", "projectId", "startDateTime", "endDateTime", "reason"],
   });
+  useEffect(() => {
+    if (!editing) writeKept("overtime.newRequest", { overtimeType, projectId, startDateTime, endDateTime, reason });
+  }, [editing, overtimeType, projectId, startDateTime, endDateTime, reason]);
   const totalMinutes = calculateTotalMinutes(startDateTime, endDateTime);
   const isProject = overtimeType === "Project";
 
@@ -210,7 +217,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
   // Reset editable fields and their validation errors.
   function handleClear() {
-    reset();
+    reset({ overtimeType: "", projectId: "", startDateTime: "", endDateTime: "", reason: "" });
     clearFeedback();
   }
 
@@ -241,6 +248,8 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
         projectId: data.overtimeType === "Project" ? Number(data.projectId) : null,
       });
       submissionDialog.current?.showModal();
+      // a submitted request is no longer unsaved typing: the next visit starts with an empty form
+      writeKept("overtime.newRequest", undefined);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -461,7 +470,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
               {/* Automatically Calculated Duration */}
               <div className="flex items-center justify-between gap-4 rounded-[8px] border border-(--border) bg-(--primary-soft) px-5 py-4">
-                <span className="text-[15px] font-medium text-(color:--primary)">
+                <span className="text-[15px] font-semibold text-(color:--primary)">
                   Total Overtime Duration
                 </span>
 

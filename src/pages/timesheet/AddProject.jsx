@@ -3,14 +3,15 @@ import DateFields from "./DateFields";
 import { api } from "./timesheetApi";
 
 import { dateKey, dateRangeError, shortDate } from "./helpers";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 export default function AddProject() {
   const today = dateKey(new Date());
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [totalHours, setTotalHours] = useState("");
+  const [startDate, setStartDate] = useKeptState('timesheet.addProject.startDate', "");
+  const [endDate, setEndDate] = useKeptState('timesheet.addProject.endDate', "");
+  const [name, setName] = useKeptState('timesheet.addProject.name', "");
+  const [description, setDescription] = useKeptState('timesheet.addProject.description', "");
+  const [totalHours, setTotalHours] = useKeptState('timesheet.addProject.totalHours', "");
 
   const [projects, setProjects] = useState([]);
   const [managers, setManagers] = useState([]);

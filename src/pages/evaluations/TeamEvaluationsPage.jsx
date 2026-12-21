@@ -18,6 +18,7 @@ import { Users, PenLine, Hourglass, CheckCircle2, Star, BellRing, ChevronRight, 
 import { downloadCsv } from '../../utils/exportCsv';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { useToast } from '../../components/feedback/toastContext';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 
 
@@ -52,9 +53,9 @@ function tabOf(row) {
 // - "resolved": done (approved, or employee signed off).
 function TeamMemberEvaluations({ employee, objectives, onChanged }) {
   // hooks first, always — even for the "not enough objectives yet" early return below
-  const [reEvaluating, setReEvaluating] = useState(false);
-  const [picks, setPicks] = useState({}); // { [objectiveId]: number } manager's new rating
-  const [reEvalComment, setReEvalComment] = useState(''); // one shared comment for the whole batch
+  const [reEvaluating, setReEvaluating] = useKeptState(`evaluations.member.${employee.id}.reEvaluating`, false);
+  const [picks, setPicks] = useKeptState(`evaluations.member.${employee.id}.picks`, {}); // { [objectiveId]: number } manager's new rating
+  const [reEvalComment, setReEvalComment] = useKeptState(`evaluations.member.${employee.id}.reEvalComment`, ''); // one shared comment for the whole batch
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
   const toast = useToast();
@@ -328,8 +329,8 @@ function TeamEvaluationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
-  const [search, setSearch] = useState(''); // filters the table by name or email
-  const [tab, setTab] = useState('All');
+  const [search, setSearch] = useKeptState('evaluations.team.search', ''); // filters the table by name or email
+  const [tab, setTab] = useKeptState('evaluations.team.tab', 'All');
 
   // freeze the page behind the popup so it can't be scrolled while it's open
   useEffect(() => {

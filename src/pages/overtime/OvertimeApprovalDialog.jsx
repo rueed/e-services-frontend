@@ -79,7 +79,7 @@ export default function OvertimeApprovalDialog({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className="cursor-pointer rounded-(--radius-sm) bg-(--success) px-5 py-2.5 text-[14px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="cursor-pointer rounded-(--radius-sm) bg-(--success) px-5 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy ? "Submitting…" : "Confirm & Submit"}
         </button>

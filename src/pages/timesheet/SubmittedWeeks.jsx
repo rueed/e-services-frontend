@@ -9,13 +9,14 @@ import {
   statusLabel,
 } from "./helpers";
 import EmployeeWeek from "./EmployeeWeek";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 export default function SubmittedWeeks() {
   // State declarations
   const [weeks, setWeeks] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [search, setSearch] = useState("");
-  const [weekFilter, setWeekFilter] = useState("");
+  const [search, setSearch] = useKeptState('timesheet.submittedWeeks.search', "");
+  const [weekFilter, setWeekFilter] = useKeptState('timesheet.submittedWeeks.weekFilter', "");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

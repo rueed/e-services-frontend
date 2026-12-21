@@ -27,6 +27,8 @@
 .hub-footer { max-width: 1240px; width: 100%; margin: auto; padding: var(--space-5) var(--space-6); color: var(--text-muted); border-top: 1px solid var(--border); font-size: 12px; display: flex; justify-content: space-between; }
 .hub-app :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .hub-modal { width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-5); box-shadow: var(--shadow); }
+/* Tailwind resets every margin to 0, which pins native dialogs to the top-left; restore centering. */
+.hub-modal[open] { position: fixed; inset: 0; margin: auto; }
 .hub-modal::backdrop { background: color-mix(in srgb, var(--text) 40%, transparent); }
 .hub-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
 .hub-modal-heading h2 { margin: 0; }

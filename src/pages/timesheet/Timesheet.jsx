@@ -32,8 +32,7 @@ function TimesheetWorkspace({ user }) {
   function changePage(path) {
     if (path === location.pathname) return;
     if (unsaved === "saving") return;
-    if (unsaved && !window.confirm("Discard unsaved timesheet changes?"))
-      return;
+    // unsaved hours are kept and saved when the employee comes back to My Tasks
 
     setUnsaved(false);
     setShowHistory(false);

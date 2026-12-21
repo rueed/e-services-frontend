@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "./timesheetApi";
 import { timeLabel, statusClass } from "./helpers";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 export default function History({ onClose }) {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useKeptState('timesheet.history.from', "");
+  const [to, setTo] = useKeptState('timesheet.history.to', "");
 
   const [weeks, setWeeks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState({ from: "", to: "" });
+  const [query, setQuery] = useKeptState('timesheet.history.query', { from: "", to: "" });
 
   useEffect(() => {
     let cancelled = false;

@@ -12,6 +12,7 @@ import PageSkeleton from '../../components/feedback/Skeleton';
 import { useToast } from '../../components/feedback/toastContext';
 import { personStatus } from '../dashboard/dashboardData';
 import { Users, Clock, CheckCircle2, FileX, BellRing } from 'lucide-react';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 // Manager page: "My team". Hover an employee to see objectives and approve / reject.
 function TeamPage() {
@@ -19,7 +20,7 @@ function TeamPage() {
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('All');
+  const [tab, setTab] = useKeptState('team.tab', 'All');
   const toast = useToast(); // the status tab of the table (the banner can switch it)
 
   async function load() {

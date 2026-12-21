@@ -6,6 +6,7 @@ import OvertimeRequestPreview from "./OverTimeRequestPreview";
 import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import { styles } from "./OvertimeStyles";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 export default function ManagerOvertime() {
   // States
@@ -16,12 +17,12 @@ export default function ManagerOvertime() {
   const [message, setMessage] = useState("");
   const reviewInProgress = useRef(false);
 
-  const [requestDecisions, setRequestDecisions] = useState({});
+  const [requestDecisions, setRequestDecisions] = useKeptState('overtime.manager.requestDecisions', {});
   const [returnTargets, setReturnTargets] = useState([]);
-  const [bulkDecision, setBulkDecision] = useState("");
-  const [bulkCompensation, setBulkCompensation] = useState("");
+  const [bulkDecision, setBulkDecision] = useKeptState('overtime.manager.bulkDecision', "");
+  const [bulkCompensation, setBulkCompensation] = useKeptState('overtime.manager.bulkCompensation', "");
 
-  const [selectedIds, setSelectedIds] = useState([]); // the manager selected using the checkbox
+  const [selectedIds, setSelectedIds] = useKeptState('overtime.manager.selectedIds', []); // the manager selected using the checkbox
   const [viewedRequest, setViewedRequest] = useState(null);
 
   function clearSelection() {
@@ -88,6 +89,8 @@ export default function ManagerOvertime() {
 
   function handleReturnRequests(reason) {
     saveDraft(returnTargets, "Return", "", reason.trim());
+    // a completed return is selected for submission, like a completed approval
+    for (const request of returnTargets) handleSelectRequest(request.id, true);
     handleCloseDialog();
   }
 
@@ -288,7 +291,7 @@ export default function ManagerOvertime() {
             <strong>{selectedRequests.length}</strong> requests selected
           </span>
 
-          <span className="text-[14px] font-medium text-(color:--warning)">
+          <span className="text-[14px] font-semibold text-(color:--warning)">
             {pendingCount} pending review
           </span>
         </div>
@@ -365,7 +368,7 @@ export default function ManagerOvertime() {
 
                     <td className={styles.tableCell}>
                       <span
-                        className="rounded-full px-3 py-1 text-[12px] font-medium bg-[#dbe6f5] text-[#0b3a78]"
+                        className="rounded-full px-3 py-1 text-[12px] font-semibold bg-[#dbe6f5] text-[#0b3a78]"
                       >
                         {request.status}
                       </span>

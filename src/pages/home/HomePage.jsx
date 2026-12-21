@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { isAdmin } from '../../auth/access';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
+import { ADMIN_LINKS } from '../../components/adminLinks';
 import './home.css';
 
 const serviceCards = [
@@ -91,16 +92,13 @@ export default function HomePage() {
     <>
       <nav className="workspace-nav" aria-label="Main navigation">
         <NavLink to="/"><Icon name="home" />Home</NavLink>
-        {services.filter(item => item.destination).map(item =>
-          <NavLink key={item.destination} to={item.destination}><Icon name={item.icon} />{item.name}</NavLink>
+        {services.map(item => item.destination
+          ? <NavLink key={item.destination} to={item.destination}><Icon name={item.icon} />{item.name}</NavLink>
+          : <button type="button" key={item.name} onClick={() => setSelectedService(item.name)}><Icon name={item.icon} />{item.name}</button>
         )}
         {isAdmin(user) && <details>
           <summary><Icon name="layers" />Administration<Icon name="down" size={18} /></summary>
-          <NavLink to="/admin/users"><Icon name="users" />User Management</NavLink>
-          <NavLink to="/admin/departments"><Icon name="building" />Department Management</NavLink>
-          <NavLink to="/admin/activity-logs"><Icon name="time" />Activity Log</NavLink>
-          <NavLink to="/admin/services"><Icon name="layers" />Admin Services</NavLink>
-          <NavLink to="/admin/administrators"><Icon name="employee" />Admin Management</NavLink>
+          {ADMIN_LINKS.map(link => <NavLink key={link.to} to={link.to}><Icon name={link.icon} />{link.label}</NavLink>)}
         </details>}
       </nav>
       <section className="home-welcome">

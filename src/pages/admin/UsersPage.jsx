@@ -1,6 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saveDepartment } from '../../api/departmentsApi';
 import { createEmployee, deleteEmployee, setEmployeeStatus, updateEmployee } from '../../api/usersApi';
 import { isAdmin } from '../../auth/access';
 import Icon from '../../components/Icon';
@@ -9,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import useAdminData from './useAdminData';
 import './admin.css';
 import './employee-hierarchy.css';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 const EmployeeHierarchy = lazy(() => import('./EmployeeHierarchy.jsx'));
 
@@ -20,12 +20,11 @@ export default function UsersPage() {
   const { user, returnToLogin } = useAuth();
   const navigate = useNavigate();
   const pending = useRef(false);
-  const [view, setView] = useState('hierarchy');
-  const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(initial);
+  const [view, setView] = useKeptState('admin.users.view', 'hierarchy');
+  const [search, setSearch] = useKeptState('admin.users.search', '');
+  const [editing, setEditing] = useKeptState('admin.users.editing', null);
+  const [form, setForm] = useKeptState('admin.users.form', initial);
   const [confirmation, setConfirmation] = useState(null);
-  const [newDepartment, setNewDepartment] = useState(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [success, setSuccess] = useState('');
@@ -66,24 +65,6 @@ export default function UsersPage() {
       pending.current = false;
       setBusy(false);
     }
-  }
-
-  function submitDepartment(event) {
-    event.preventDefault();
-    const name = newDepartment.trim();
-    if (!name) {
-      setFormError('Enter a department name.');
-      return;
-    }
-    if (departments.some(item => item.name.trim().toLowerCase() === name.toLowerCase())) {
-      setFormError('A department with this name already exists.');
-      return;
-    }
-    mutate(() => saveDepartment(null, name), () => {
-      setNewDepartment(null);
-      setSuccess('Department created.');
-      reload();
-    });
   }
 
   function submitEmployee(event) {
@@ -146,7 +127,6 @@ export default function UsersPage() {
     <div className="admin-heading">
       <div><p className="hub-eyebrow">ADMINISTRATION</p><h1>User Management</h1><p className="muted-text">Support your people, manage access, and keep team information up to date.</p></div>
       <div className="admin-heading-actions">
-        <button className="btn btn-secondary" disabled={loading || !!error} onClick={() => { setNewDepartment(''); setFormError(''); }}>+ Add Department</button>
         <button className="btn" disabled={loading || !!error} onClick={() => openEditor()}>+ Add Employee</button>
       </div>
     </div>
@@ -197,19 +177,6 @@ export default function UsersPage() {
       </div>)}
       </>}
     </section>
-    {newDepartment !== null && <Modal title="Add Department" onClose={() => setNewDepartment(null)} busy={busy}>
-      <form className="admin-form add-department-form" onSubmit={submitDepartment} aria-busy={busy}>
-        <div className="field">
-          <label htmlFor="new-department-name">Department Name</label>
-          <input autoFocus className="input" id="new-department-name" required value={newDepartment} onChange={event => setNewDepartment(event.target.value)} disabled={busy} />
-        </div>
-        {errorMessage}
-        <div className="admin-form-actions">
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setNewDepartment(null)}>Cancel</button>
-          <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-        </div>
-      </form>
-    </Modal>}
     {editing && <Modal title={creating ? 'Add Employee' : 'Edit Employee'} onClose={() => setEditing(null)} busy={busy}>
       <form className="admin-form" onSubmit={submitEmployee} aria-busy={busy}>
         <div className="field"><label htmlFor="employeeCode">Employee code</label><input className="input" id="employeeCode" name="employeeCode" required maxLength={50} value={form.employeeCode} onChange={change} readOnly={!creating} disabled={busy} /></div>

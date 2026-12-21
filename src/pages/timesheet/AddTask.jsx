@@ -3,20 +3,21 @@ import { useEffect, useState } from "react";
 import DateFields from "./DateFields";
 import { api } from "./timesheetApi";
 import { addDays, dateKey, dateRangeError, shortDate } from "./helpers";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 export default function AddTask() {
   const today = dateKey(new Date());
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [name, setName] = useKeptState('timesheet.addTask.name', "");
+  const [description, setDescription] = useKeptState('timesheet.addTask.description', "");
+  const [startDate, setStartDate] = useKeptState('timesheet.addTask.startDate', "");
+  const [endDate, setEndDate] = useKeptState('timesheet.addTask.endDate', "");
 
   const [projects, setProjects] = useState([]);
-  const [selectedProject, setSelectedProject] = useState("");
+  const [selectedProject, setSelectedProject] = useKeptState('timesheet.addTask.selectedProject', "");
 
   const [tasks, setTasks] = useState([]);
-  const [showMyTasks, setShowMyTasks] = useState(false);
+  const [showMyTasks, setShowMyTasks] = useKeptState('timesheet.addTask.showMyTasks', false);
   const [employees, setEmployees] = useState([]);
 
   const [selectedTask, setSelectedTask] = useState(null);

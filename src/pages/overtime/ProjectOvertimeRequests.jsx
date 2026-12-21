@@ -6,6 +6,7 @@ import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
 import { styles } from "./OvertimeStyles";
+import { useKeptState } from "../../hooks/useKeptState.js";
 
 const statusLabels = {
   ApprovedByManager: "Approved by Manager",
@@ -25,12 +26,12 @@ function getStatusStyle(status) {
 
 export default function ProjectOvertimeRequests() {
   //- review: manages the approval process.
-  const [review, setReview] = useState({
+  const [review, setReview] = useKeptState('overtime.pmRequests.review', {
     selectedIds: [],
     requestDecisions: {}, // sorts the decision made for each request
     busy: false, // whether the decisions are beign submitted or not
     submissionError: "",
-  });
+  }, (kept) => ({ ...kept, busy: false, submissionError: "" }));
   // - dialogs: manages the pop-up windows.
   const [dialogs, setDialogs] = useState({
     viewedRequest: null,
@@ -357,7 +358,7 @@ export default function ProjectOvertimeRequests() {
                   </td>
                   <td className={styles.tableCell}>
                     <span
-                      className={`rounded-full px-3 py-1 text-[12px] font-medium ${getStatusStyle(request.status)}`}
+                      className={`rounded-full px-3 py-1 text-[12px] font-semibold ${getStatusStyle(request.status)}`}
                     >
                       {statusLabels[request.status]}
                     </span>

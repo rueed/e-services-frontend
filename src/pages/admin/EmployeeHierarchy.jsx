@@ -3,8 +3,9 @@ import { Controls, Handle, Position, ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { isAdmin } from '../../auth/access';
 import Icon from '../../components/Icon';
-import Modal from '../../components/Modal';
+import SideDrawer, { DrawerCard, DrawerFields, DrawerSection, DrawerStats } from '../../components/SideDrawer';
 import { buildHierarchy, initialBranches, layoutHierarchy, matchingEmployees, reportingPath } from './employeeHierarchy.js';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 function EmployeeCard({ data }) {
   const { employee, reportCount, collapsed, highlighted, department, onOpen, onToggle } = data;
@@ -64,28 +65,32 @@ function EmployeeDetails({ employee, hierarchy, department, onClose, onEdit }) {
     ['Position', employee.position],
     ['Department', department],
     ['Reports to', reportsTo],
-    ['Assigned role', isAdmin(employee) ? 'Admin' : 'No Role'],
-    ['Account status', employee.isActive ? 'Active' : 'Inactive'],
-    ['Number of direct reports', reports.length],
   ];
 
-  return <Modal title="Employee Details" onClose={onClose}>
-    <dl className="hub-account hierarchy-details">
-      {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '–'}</dd></div>)}
-    </dl>
-    <h3 className="hierarchy-report-heading">Direct reports</h3>
-    {reports.length ? <ul className="hierarchy-report-list">
-      {reports.map(code => <li key={code}><strong>{hierarchy.byCode.get(code).fullName}</strong><span>{code}</span></li>)}
-    </ul> : <p className="muted-text">No direct reports.</p>}
-    <div className="admin-form-actions">
+  return <SideDrawer eyebrow="User Management" title={employee.fullName}
+    subtitle={[employee.position, department].filter(Boolean).join(' · ') || 'Employee details'} onClose={onClose}>
+    <DrawerStats items={[
+      { value: reports.length, label: 'Direct reports' },
+      { value: employee.isActive ? 'Active' : 'Inactive', label: 'Account status' },
+      { value: isAdmin(employee) ? 'Admin' : 'No role', label: 'Assigned role' },
+    ]} />
+    <DrawerSection title="Details">
+      <DrawerCard><DrawerFields fields={fields} /></DrawerCard>
+    </DrawerSection>
+    <DrawerSection title={`Direct reports (${reports.length})`}>
+      {reports.length ? <DrawerCard><ul className="drawer-list">
+        {reports.map(code => <li key={code}><strong>{hierarchy.byCode.get(code).fullName}</strong><span>{code}</span></li>)}
+      </ul></DrawerCard> : <p className="history-empty">No direct reports.</p>}
+    </DrawerSection>
+    <div className="drawer-actions">
       <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
       <button type="button" className="btn" onClick={() => onEdit(employee)}>Edit Employee</button>
     </div>
-  </Modal>;
+  </SideDrawer>;
 }
 
 export default function EmployeeHierarchy({ employees, departments, switcher, onEdit }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKeptState('admin.hierarchy.query', '');
   const [manualBranches, setCollapsed] = useState(null);
   const [hovered, setHovered] = useState(null);
   const [focused, setFocused] = useState(null);

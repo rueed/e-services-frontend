@@ -182,3 +182,103 @@
 .hub-app.has-sidebar .history-drawer .history-toolbar .history-order {
   white-space: nowrap;
 }
+
+/* ================= ONE drawer design for the whole hub =================
+   Reference: the Performance history drawer. Full-height panel sliding in
+   from the right over a navy scrim, light canvas, white header with a small
+   navy eyebrow, a bold title and a square close button.
+   Applies to: .history-drawer (Performance), .ts-drawer (Timesheet history),
+   .audit-drawer (Activity Log), .service-drawer (Service Management). */
+@keyframes hub-drawer-in { from { transform: translateX(100%); } }
+@keyframes hub-scrim-in { from { opacity: 0; } }
+
+/* scrims */
+.hub-app :is(.history-overlay, .ts .ts-overlay, .audit-backdrop, .service-page .drawer-scrim) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  border: 0;
+  padding: 0;
+  background: rgba(12, 28, 58, 0.42);
+}
+.hub-app :is(.ts .ts-overlay, .audit-backdrop) { animation: hub-scrim-in 0.15s ease; }
+
+/* panels */
+.hub-app :is(.history-drawer, .ts .ts-drawer, .audit-drawer, .service-page .service-drawer) {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1001;
+  width: min(480px, 100%);
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0;
+  background: #f7f9fd;
+  box-shadow: -8px 0 24px rgba(19, 44, 80, 0.18);
+  color: var(--text);
+  text-align: left;
+}
+.hub-app :is(.history-drawer, .ts .ts-drawer, .audit-drawer) { animation: hub-drawer-in 0.2s ease; }
+.hub-app .audit-drawer { width: min(600px, 100%); }          /* wider for the before/after table */
+.hub-app :is(.history-drawer, .ts .ts-drawer, .service-page .service-drawer) { padding: 22px 22px 28px; }
+.hub-app .service-page .service-drawer:not(.open) { visibility: hidden; }
+
+/* headers */
+.hub-app :is(.ts .ts-drawer > .row:first-child, .audit-drawer > header, .service-page .service-drawer > header) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0 0 16px;
+  border-bottom: 1px solid #e3e9f2;
+  background: transparent;
+}
+.hub-app .audit-drawer > header { margin: 0; padding: 22px 22px 16px; }
+.hub-app :is(.history-drawer-head h2, .ts .ts-drawer h2, .audit-drawer h2, .service-page .service-drawer > header h2) {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #0c1c3a;
+}
+.hub-app :is(.history-drawer-head .page-eyebrow, .audit-drawer header p, .service-page .drawer-eyebrow) {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #062e66;
+}
+/* close buttons */
+.hub-app :is(.history-drawer-close, .ts .ts-drawer > .row:first-child .btn, .audit-close, .service-page .drawer-close) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #dbe4f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #062e66;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hub-app :is(.audit-close, .service-page .drawer-close, .history-drawer-close) { width: 36px; padding: 0; font-size: 20px; }
+.hub-app :is(.history-drawer-close, .ts .ts-drawer > .row:first-child .btn, .audit-close, .service-page .drawer-close):hover {
+  background: #e8eef7;
+}
+/* white content cards inside drawers */
+.hub-app :is(.ts .ts-drawer .card, .audit-summary, .audit-diff-scroll) {
+  background: #fff;
+  border: 1px solid #e3e9f2;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.hub-app .audit-detail-content { padding: 18px 22px 28px; }

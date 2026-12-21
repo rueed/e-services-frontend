@@ -5,6 +5,7 @@ import {
   removeLegacyAuth, setSelectedSessionId, withSessionLock,
 } from '../auth/session';
 import { AuthContext } from './AuthContext';
+import { clearKeptState } from '../hooks/useKeptState';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -21,7 +22,10 @@ export function AuthProvider({ children }) {
     generation.current++;
     if (next?.sessionId) setSelectedSessionId(next.sessionId);
     else clearSelectedSessionId();
-    if (current.current?.sessionId !== next?.sessionId) setLogoutError('');
+    if (current.current?.sessionId !== next?.sessionId) {
+      setLogoutError('');
+      clearKeptState(); // nothing typed in one session shows in the next
+    }
     current.current = next;
     setSession(next);
     setSessionError('');

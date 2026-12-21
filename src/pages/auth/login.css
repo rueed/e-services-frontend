@@ -1,7 +1,7 @@
 .login-page { min-height: 100dvh; display: grid; place-items: center; padding: 48px var(--space-4); background: radial-gradient(ellipse at 0% 0%, var(--primary-soft), transparent 55%), var(--bg); }
 .login-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); color: var(--primary); background: var(--primary-soft); }
 .login-card { padding: 40px; border-radius: 18px; box-shadow: 0 15px 45px color-mix(in srgb, var(--text) 5%, transparent); }
-.login-form-brand { display: flex; align-items: center; gap: var(--space-3); font-weight: 650; font-size: 14px; margin-bottom: var(--space-6); }
+.login-form-brand { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; font-size: 14px; margin-bottom: var(--space-6); }
 .login-form-brand .login-mark { width: 32px; height: 32px; }
 .login-card h2 { font-size: 26px; margin-bottom: var(--space-2); }
 .login-card > .muted-text { margin-top: 0; }
@@ -86,7 +86,7 @@
   background: linear-gradient(110deg,#115aec,#146ec3);
   box-shadow: 0 12px 36px #000c2540;
   color: white;
-  font: 650 18px var(--font);
+  font: 600 18px var(--font);
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -127,7 +127,7 @@
   align-items: center;
   gap: 12px;
   font-size: clamp(24px,2vw,36px);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -.035em;
 }
 .login-brand svg { width: 1.46em; fill: #1383ff; }
@@ -137,7 +137,7 @@
   color: inherit;
   letter-spacing: -.045em;
   line-height: 1.04;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0;
 }
 .login-intro-copy h1 span { color: #61bdff; }
@@ -158,7 +158,7 @@
   font-size: clamp(16px,1.25vw,21px);
 }
 .login-split .login-card h2 {
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(36px,min(3.65vw,6.6vh),60px);
   letter-spacing: -.04em;
   line-height: 1.15;

@@ -52,7 +52,7 @@ function EmployeeSubmissions({ employeeId }) {
       <h2 className="m-0! text-[26px]! font-semibold">My Submissions</h2>
       <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
       <p className={styles.mutedText}>
-        Returned and submitted requests stay visible in every month. Approved requests use the work month.
+        Showing the requests you worked in this month.
       </p>
       {newApprovals > 0 && (
         <p role="status" className="text-(color:--success)">
@@ -156,15 +156,15 @@ function EmployeeSubmissions({ employeeId }) {
                 <td className={styles.tableCell}>{(request.totalMinutes / 60).toFixed(2)}</td>
                 <td className={styles.tableCell}>
                   {request.status === "ReturnedByManager" ? (
-                    <span className="rounded-full bg-[#f7e9eb] px-3 py-1 text-[12px] font-medium text-[#a3404a]">
+                    <span className="rounded-full bg-[#f7e9eb] px-3 py-1 text-[12px] font-semibold text-[#a3404a]">
                       Returned
                     </span>
                   ) : request.status === "Approved" ? (
-                    <span className="rounded-full bg-(--success)/10 px-3 py-1 text-[12px] font-medium text-(color:--success)">
+                    <span className="rounded-full bg-(--success)/10 px-3 py-1 text-[12px] font-semibold text-(color:--success)">
                       Approved
                     </span>
                   ) : (
-                    <span className="rounded-full bg-(--primary-soft) px-3 py-1 text-[12px] font-medium text-(color:--primary)">
+                    <span className="rounded-full bg-(--primary-soft) px-3 py-1 text-[12px] font-semibold text-(color:--primary)">
                       {employeeStatus[request.status]}
                     </span>
                   )}

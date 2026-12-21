@@ -113,7 +113,7 @@ export default function OvertimeRejection({
 
           <button
             type="submit"
-            className="cursor-pointer rounded-(--radius-sm) bg-(--danger) px-5 py-2.5 text-[14px] font-medium text-white"
+            className="cursor-pointer rounded-(--radius-sm) bg-(--danger) px-5 py-2.5 text-[14px] font-semibold text-white"
           >
             Save Decision
           </button>

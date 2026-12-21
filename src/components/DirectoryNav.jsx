@@ -6,6 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../auth/access';
 import Icon from './Icon';
 import { HistoryDrawer } from '../pages/evaluations/HistoryDrawer';
+import { listMyConfiguredServices } from '../api/servicePermissionsApi';
+import Modal from './Modal';
+import { ADMIN_LINKS } from './adminLinks';
+import { SERVICES_CHANGED } from './servicesEvents';
 import './directory.css';
 
 // Main sidebar, shown on every page except Home (which has its own).
@@ -13,16 +17,30 @@ export default function DirectoryNav() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const [services, setServices] = useState([]);
+  const [configured, setConfigured] = useState([]);
+  const [selectedService, setSelectedService] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const denied = pathname.startsWith('/admin/') && !isAdmin(user);
+  // Reload when an admin changes services, so a new one shows up right away.
+  useEffect(() => {
+    const reload = () => setReloadKey(value => value + 1);
+    window.addEventListener(SERVICES_CHANGED, reload);
+    return () => window.removeEventListener(SERVICES_CHANGED, reload);
+  }, []);
+
+  // Same sources as the Home page: built-in services and configured services.
   useEffect(() => {
     if (denied) return;
     const controller = new AbortController();
     adminRequest('services', { signal: controller.signal })
-      .then(data => setServices(requireList(data).map(item => item.name)))
-      .catch(() => setServices([]));
+      .then(data => { if (!controller.signal.aborted) setServices(requireList(data).map(item => item.name)); })
+      .catch(() => { if (!controller.signal.aborted) setServices([]); });
+    listMyConfiguredServices(controller.signal)
+      .then(list => { if (!controller.signal.aborted) setConfigured(list); })
+      .catch(() => { if (!controller.signal.aborted) setConfigured([]); });
     return () => controller.abort();
-  }, [denied]);
+  }, [denied, reloadKey]);
 
   return <nav className="directory-nav" aria-label="Main navigation">
     <Link className="directory-brand" to="/">
@@ -51,14 +69,16 @@ export default function DirectoryNav() {
       {user.isProjectManager === true && <NavLink to="/overtime/project-overtime-requests">Project Requests</NavLink>}
       {user.isProjectManager === true && <NavLink to="/overtime/project-overtime-history">Approval History</NavLink>}
     </details>}
+    {configured.map(service => <button type="button" key={service.name} onClick={() => setSelectedService(service.name)}>
+      <Icon name="building" />{service.name}
+    </button>)}
     {isAdmin(user) && <details open={pathname.startsWith('/admin')} className="directory-admin">
       <summary><Icon name="settings" />Administration<Icon name="down" size={18} /></summary>
-      <NavLink to="/admin/users"><Icon name="employee" />User Management</NavLink>
-      <NavLink to="/admin/administrators"><Icon name="employee" />Admin Management</NavLink>
-      <NavLink to="/admin/services"><Icon name="sliders" />Service Management</NavLink>
-      <NavLink to="/admin/departments"><Icon name="building" />Departments</NavLink>
-      <NavLink to="/admin/activity-logs"><Icon name="time" />Activity Log</NavLink>
+      {ADMIN_LINKS.map(link => <NavLink key={link.to} to={link.to}><Icon name={link.icon} />{link.label}</NavLink>)}
     </details>}
     {historyOpen && <HistoryDrawer onClose={() => setHistoryOpen(false)} />}
+    {selectedService && <Modal title={selectedService} onClose={() => setSelectedService(null)}>
+      <p>This service has been configured but is not available yet.</p>
+    </Modal>}
   </nav>;
 }

@@ -4,11 +4,12 @@ import Modal from '../../components/Modal';
 import useAdminData from './useAdminData';
 import './admin.css';
 import AdminList from './AdminList';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 export default function DepartmentsPage() {
   const { departments, loading, error, handleError, reload } = useAdminData();
-  const [editing, setEditing] = useState(null);
-  const [name, setName] = useState('');
+  const [editing, setEditing] = useKeptState('admin.departments.editing', null);
+  const [name, setName] = useKeptState('admin.departments.name', '');
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [success, setSuccess] = useState('');

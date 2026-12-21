@@ -1,0 +1,40 @@
+/* Cards inside SideDrawer, matching the Performance history drawer (evaluations.css). */
+.history-drawer .drawer-section .history-day-title { position: static; background: none; }
+.history-drawer .drawer-card {
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e3eaf4;
+  border-radius: 12px;
+  color: #0c1c3a;
+}
+.history-drawer .drawer-card + .drawer-card { margin-top: 8px; }
+.history-drawer .drawer-fields { margin: 0; display: grid; gap: 0; }
+.history-drawer .drawer-fields > div {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef2f8;
+}
+.history-drawer .drawer-fields > div:first-child { padding-top: 0; }
+.history-drawer .drawer-fields > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.history-drawer .drawer-fields dt { font-size: 13px; font-weight: 600; color: #5b6b84; }
+.history-drawer .drawer-fields dd { margin: 0; font-size: 14px; color: #0c1c3a; overflow-wrap: anywhere; }
+.history-drawer .drawer-fields dd small { display: block; font-size: 12px; color: #6b7a92; }
+.history-drawer .drawer-list { list-style: none; margin: 0; padding: 0; }
+.history-drawer .drawer-list li {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid #eef2f8; font-size: 14px;
+}
+.history-drawer .drawer-list li:first-child { padding-top: 0; }
+.history-drawer .drawer-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+.history-drawer .drawer-list li span { color: #6b7a92; font-size: 13px; }
+.history-drawer .drawer-actions {
+  display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;
+}
+@media (max-width: 520px) {
+  .history-drawer .drawer-fields > div { grid-template-columns: 1fr; gap: 2px; }
+}
+/* Audit Trail: the before/after table sits flush inside its card */
+.history-drawer .audit-diff-card { padding: 0; overflow: hidden; }
+.history-drawer .audit-diff-card .audit-diff { margin: 0; border: 0; border-radius: 0; }

@@ -62,7 +62,7 @@
   padding: 24px 28px;
   margin-bottom: 20px;
 }
-.perf-hero h1 { color: var(--text); margin: 0 0 6px; font-size: clamp(26px, 2.6vw, 33px); font-weight: 800; letter-spacing: -0.03em; }
+.perf-hero h1 { color: var(--text); margin: 0 0 6px; font-size: clamp(26px, 2.6vw, 33px); font-weight: 700; letter-spacing: -0.03em; }
 .perf-hero p { margin: 0; color: var(--text-muted); font-size: 16px; }
 
 .perf-section-title { font-size: 18px; font-weight: 700; margin: 8px 0 14px; }
@@ -304,7 +304,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.dash-bar-top .muted-text { font-weight: 500; }
+.dash-bar-top .muted-text { font-weight: 600; }
 
 .donut-total { font-size: 26px; font-weight: 700; fill: #0c1c3a; }
 .donut-label { font-size: 12px; fill: #6b7a92; }

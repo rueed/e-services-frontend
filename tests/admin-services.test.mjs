@@ -11,7 +11,7 @@ window.HTMLDialogElement.prototype.close = function () { this.open = false; };
 const { act, createElement: h, StrictMode } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { MemoryRouter } = await import('react-router-dom');
-let vite, App, AuthContext, root;
+let vite, App, AuthContext, clearKeptState, root;
 const original = globalThis.fetch;
 const el = selector => document.querySelector(selector);
 const text = () => document.body.textContent;
@@ -25,8 +25,10 @@ before(async () => {
   vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
   ({ default: App } = await vite.ssrLoadModule('/src/App.jsx'));
   ({ AuthContext } = await vite.ssrLoadModule('/src/context/AuthContext.js'));
+  ({ clearKeptState } = await vite.ssrLoadModule('/src/hooks/useKeptState.js'));
 });
-afterEach(async () => { await act(() => root.unmount()); });
+// each test starts like a fresh login: nothing kept from the previous page
+afterEach(async () => { await act(() => root.unmount()); clearKeptState(); });
 after(async () => { globalThis.fetch = original; await vite.close(); dom.window.close(); });
 
 async function render({ role = 'Admin', empty = false, permissionStatus = 200, restrictionStatus = 200, availabilityStatus = 200,
@@ -279,14 +281,15 @@ test('service cards, drawer and employee table reflow across desktop, tablet and
   document.head.append(style);
   style.textContent = readFileSync(new URL('../src/pages/admin/services-management.css', import.meta.url), 'utf8');
   const currentRules = [...style.sheet.cssRules];
-  for (const [width, top] of [[1280, 73], [900, 73], [390, 65]]) {
+  // the drawer uses the Performance history drawer look: full height, soft background
+  for (const [width, top] of [[1280, 0], [900, 0], [390, 0]]) {
     style.textContent = currentRules.map(rule => {
       if (!rule.media) return rule.cssText;
       const max = /max-width:\s*(\d+)px/.exec(rule.conditionText);
       return max && width <= Number(max[1]) ? [...rule.cssRules].map(item => item.cssText).join(' ') : '';
     }).join('\n');
     assert.equal(window.getComputedStyle(el('.service-drawer')).position, 'fixed');
-    assert.equal(window.getComputedStyle(el('.service-drawer')).backgroundColor, 'rgb(255, 255, 255)');
+    assert.equal(window.getComputedStyle(el('.service-drawer')).backgroundColor, 'rgb(247, 249, 253)');
     assert.equal(parseFloat(window.getComputedStyle(el('.service-drawer')).top), top);
     assert.equal(parseFloat(window.getComputedStyle(el('.service-drawer')).bottom), 0);
     assert.match(readFileSync(new URL('../src/pages/admin/services-management.css', import.meta.url), 'utf8'), /transition: transform 240ms ease,visibility 240ms/);

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAuditLog, listAuditLogs, auditActions } from '../../api/auditLogsApi.js';
 import { pageNumbers } from './activityLog.js';
+import { useKeptState } from '../../hooks/useKeptState.js';
+import SideDrawer, { DrawerCard, DrawerFields, DrawerSection } from '../../components/SideDrawer';
 
 const entities = ['Employee', 'Service', 'Department'];
 const pagesizes = [25, 50, 100];
@@ -62,40 +64,38 @@ function DetailsDrawer({ record, onClose }) {
   const before = fields(detail.oldValues);
   const after = fields(detail.newValues);
   const keys = changedKeys(detail);
-  return <>
-    <button className="audit-backdrop" aria-label="Close audit details" onClick={onClose} />
-    <aside className="audit-drawer" role="dialog" aria-modal="true" aria-label="Audit record details">
-      <header><div><p>ADMINISTRATIVE AUDIT</p><h2>Record details</h2></div><button className="audit-close" onClick={onClose} aria-label="Close">×</button></header>
+  return <SideDrawer eyebrow="Administrative audit" title="Record details"
+    subtitle={[detail.action, detail.entityName || detail.entityId].filter(Boolean).join(' · ')} onClose={onClose}>
       {state !== 'ready' && <p className={state === 'loading' ? 'audit-drawer-status' : 'audit-drawer-error'} role={state === 'loading' ? 'status' : 'alert'}>
         {state === 'loading' ? 'Loading record details…' : state}
         {state !== 'loading' && <button onClick={() => { setState('loading'); getAuditLog(record.id).then(setDetail).then(() => setState('ready')).catch(error => setState(errorText(error))); }}>Retry</button>}
       </p>}
-      <div className="audit-detail-content">
-        <dl className="audit-summary">
-          <dt>Administrator</dt><dd>{detail.performedByName || '—'}{detail.performedByEmployeeCode && <small>{detail.performedByEmployeeCode}</small>}</dd>
-          <dt>Action</dt><dd><span className={`audit-badge audit-${tone(detail.action)}`}>{detail.action || '—'}</span></dd>
-          <dt>Entity type</dt><dd>{detail.entityType || '—'}</dd>
-          <dt>Affected entity</dt><dd>{detail.entityName || detail.entityId || '—'}{detail.entityName && detail.entityId && detail.entityName !== detail.entityId && <small>ID: {detail.entityId}</small>}</dd>
-          <dt>Date &amp; time</dt><dd>{formatDate(detail.occurredAt)}</dd>
-          <dt>Result</dt><dd>{detail.result || '—'}</dd>
-          <dt>Additional details</dt><dd>{detail.details ? valueText(detail.details) : '—'}</dd>
-        </dl>
-        <h3>Before / After</h3>
-        <div className="audit-diff-scroll"><table className="audit-diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+      <DrawerSection title="Details">
+        <DrawerCard><DrawerFields fields={[
+          ['Administrator', <>{detail.performedByName || '—'}{detail.performedByEmployeeCode && <small>{detail.performedByEmployeeCode}</small>}</>],
+          ['Action', <span className={`audit-badge audit-${tone(detail.action)}`}>{detail.action || '—'}</span>],
+          ['Entity type', detail.entityType || '—'],
+          ['Affected entity', <>{detail.entityName || detail.entityId || '—'}{detail.entityName && detail.entityId && detail.entityName !== detail.entityId && <small>ID: {detail.entityId}</small>}</>],
+          ['Date & time', formatDate(detail.occurredAt)],
+          ['Result', detail.result || '—'],
+          ['Additional details', detail.details ? valueText(detail.details) : '—'],
+        ]} /></DrawerCard>
+      </DrawerSection>
+      <DrawerSection title="Before / After">
+        <DrawerCard className="audit-diff-card"><div className="audit-diff-scroll"><table className="audit-diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
           <tbody>{keys.length ? keys.map(key => <tr key={key}><th scope="row">{key}</th>
             <td className={detail.oldValues == null ? '' : 'audit-changed'}><pre>{detail.oldValues == null ? '—' : fieldText(before, key)}</pre></td>
             <td className="audit-changed"><pre>{fieldText(after, key)}</pre></td></tr>) : <tr><td colSpan="3">No before or after values were recorded.</td></tr>}</tbody>
-        </table></div>
-      </div>
-    </aside>
-  </>;
+        </table></div></DrawerCard>
+      </DrawerSection>
+  </SideDrawer>;
 }
 
 export default function AuditTrail() {
-  const [draft, setDraft] = useState({ search: '', action: '', entityType: '', fromDate: '', toDate: '' });
-  const [filters, setFilters] = useState(draft);
-  const [pageSize, setPageSize] = useState(25);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useKeptState('admin.audit.draft', { search: '', action: '', entityType: '', fromDate: '', toDate: '' });
+  const [filters, setFilters] = useKeptState('admin.audit.filters', draft);
+  const [pageSize, setPageSize] = useKeptState('admin.audit.pageSize', 25);
+  const [page, setPage] = useKeptState('admin.audit.page', 1);
   const [response, setResponse] = useState(null);
   const [selected, setSelected] = useState(null);
   const [retry, setRetry] = useState(0);

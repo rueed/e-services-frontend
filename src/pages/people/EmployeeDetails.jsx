@@ -7,6 +7,7 @@ import '../evaluations/evaluations.css';
 import { Avatar } from '../dashboard/DashParts';
 import { durationText, formatDate, toDateInput } from '../objectives/objectiveRules';
 import { CalendarDays, Clock, Check, X, AlertCircle } from 'lucide-react';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 
 
@@ -18,8 +19,8 @@ import { CalendarDays, Clock, Check, X, AlertCircle } from 'lucide-react';
 // For the admin view (showEvaluation) it also shows the combined evaluation
 // status and each approved objective's self/manager rating, read-only.
 function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onApprove, onReject }) {
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState('');
+  const [rejecting, setRejecting] = useKeptState(`people.details.${employee.id}.rejecting`, false);
+  const [reason, setReason] = useKeptState(`people.details.${employee.id}.reason`, '');
   const [error, setError] = useState('');
 
   const status = personStatus(objectives);

@@ -3,10 +3,11 @@ import { listUsers } from '../../api/usersApi';
 import { listServiceManagement } from '../../api/servicePermissionsApi';
 import { listActivities, exportActivities } from '../../api/activityLogApi';
 import Icon from '../../components/Icon';
-import Modal from '../../components/Modal';
+import SideDrawer, { DrawerCard, DrawerFields, DrawerSection } from '../../components/SideDrawer';
 import { emptyFilters, localTime, pageNumbers, resolveFilters, results, safeText, types } from './activityLog';
 import './activity-log.css';
 import AuditTrail from './AuditTrail.jsx';
+import { useKeptState } from '../../hooks/useKeptState.js';
 
 const icons = {
   'Login Attempt': 'arrow', 'Login Success': 'check', 'Login Failed': 'failed', Logout: 'exit',
@@ -105,11 +106,13 @@ export function ActivityTable({ data, filtered, go }) {
         <button aria-label="Next page" disabled={currentPage >= totalPages} onClick={() => go(currentPage+1)}>›</button>
       </nav>
     </footer> : <footer>0 activities</footer>}
-    {selected && <Modal title="Activity Details" onClose={() => select(null)}>
-      <dl className="log-fields">{displayRow(selected).map((value,i) => <Fragment key={labels[i]}>
-        <dt>{labels[i]}</dt><dd>{value}{i === 0 && selected.employeeCode && ' · ' + safeText(selected.employeeCode)}</dd>
-      </Fragment>)}</dl>
-    </Modal>}
+    {selected && <SideDrawer eyebrow="Activity Log" title="Activity details"
+      subtitle={displayRow(selected)[0]} onClose={() => select(null)}>
+      <DrawerSection title="Details">
+        <DrawerCard><DrawerFields fields={displayRow(selected).map((value, i) =>
+          [labels[i], i === 0 && selected.employeeCode ? <>{value}<small>{safeText(selected.employeeCode)}</small></> : value])} /></DrawerCard>
+      </DrawerSection>
+    </SideDrawer>}
   </>;
 }
 
@@ -124,8 +127,8 @@ function UserActivity() {
   const [users, setUsers] = useState([]);
   const [services, setServices] = useState(['Performance','Timesheet']);
   const [lookupError, setLookupError] = useState('');
-  const [draft, setDraft] = useState(emptyFilters);
-  const [request, setRequest] = useState({ filters: {}, page: 1 });
+  const [draft, setDraft] = useKeptState('admin.activity.draft', emptyFilters);
+  const [request, setRequest] = useKeptState('admin.activity.request', { filters: {}, page: 1 });
   const [response, setResponse] = useState(null);
   const [notice, setNotice] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -203,7 +206,7 @@ function UserActivity() {
 }
 
 export default function ActivityLogPage() {
-  const [tab, setTab] = useState('activity');
+  const [tab, setTab] = useKeptState('admin.activity.tab', 'activity');
   return <div className="activity-log-page">
     <nav className="activity-tabs" aria-label="Activity log sections" role="tablist">
       <button type="button" role="tab" aria-selected={tab === 'activity'} onClick={() => setTab('activity')}>User Activity</button>

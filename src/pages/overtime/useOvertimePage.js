@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./OvertimeApi";
+import { useKeptState } from "../../hooks/useKeptState";
 
 export function jordanMonth() {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -8,9 +9,10 @@ export function jordanMonth() {
 }
 
 export function useOvertimePage(path, defaults, clearSelection) {
-  const [filters, setFilters] = useState(defaults);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  // filters, month and page are kept per list while the user visits other pages
+  const [filters, setFilters] = useKeptState(`overtime${path}.filters`, defaults);
+  const [pageNumber, setPageNumber] = useKeptState(`overtime${path}.page`, 1);
+  const [pageSize, setPageSize] = useKeptState(`overtime${path}.pageSize`, 10);
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState(null);
   const refreshRequests = useCallback((background = false) => {
@@ -48,7 +50,7 @@ export function useOvertimePage(path, defaults, clearSelection) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [url, pageNumber, refresh, filters.email]);
+  }, [url, pageNumber, refresh, filters.email, setPageNumber]);
 
   function changeFilters(changes) {
     clearSelection?.();
