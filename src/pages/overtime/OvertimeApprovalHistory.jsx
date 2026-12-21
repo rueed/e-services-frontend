@@ -1,9 +1,9 @@
 import { styles } from "./OvertimeStyles";
 
 const workflowStages = {
-  Submitted: "Waiting for Engineering Manager approval",
+  Submitted: "Waiting for Manager approval",
   ApprovedByManager: "Waiting for Project Manager approval",
-  ReturnedByProjectManager: "Returned to Engineering Manager for review",
+  ReturnedByProjectManager: "Returned to Manager for review",
   ReturnedByManager: "Returned to employee for correction",
   Approved: "Approved",
   Rejected: "Rejected",
@@ -11,7 +11,7 @@ const workflowStages = {
 
 const positionLabels = {
   Employee: "Employee",
-  Manager: "Engineering Manager",
+  Manager: "Manager",
   ProjectManager: "Project Manager",
 };
 

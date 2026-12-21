@@ -11,7 +11,7 @@ import { styles } from "./OvertimeStyles";
 
 const statusLabels = {
   ReturnedByProjectManager: "Returned by Project Manager",
-  ApprovedByManager: "Approved by Engineering Manager",
+  ApprovedByManager: "Approved by Manager",
   Approved: "Approved by Project Manager",
 };
 

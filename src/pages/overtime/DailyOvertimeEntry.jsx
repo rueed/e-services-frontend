@@ -258,7 +258,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
         <p className="mb-6 text-(color:--text-muted)">
           {editing
-            ? <>Engineering Manager’s return reason: {request.rejectionReason ?? "—"}</>
+            ? <>Manager’s return reason: {request.rejectionReason ?? "—"}</>
             : "Submit a request to record your overtime work."}
         </p>
 

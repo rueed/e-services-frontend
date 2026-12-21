@@ -60,7 +60,7 @@ export default function OvertimeRejection({
           {returnToEmployee
             ? "Explain what the employee needs to correct in the selected overtime requests."
             : isReturn
-            ? "Explain why the Engineering Manager needs to review the selected overtime again."
+            ? "Explain why the Manager needs to review the selected overtime again."
             : "Enter a reason for rejecting these overtime requests."}
         </p>
         {/* Rejection Summary */}
