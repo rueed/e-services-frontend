@@ -48,12 +48,14 @@ function TeamPage() {
   async function handleApprove(userId) {
     await approveTeamMember(userId);
     toast('Objectives approved.');
+    toast('An email was sent to the employee.');
     await load();
   }
 
   async function handleReject(userId, reason) {
     await rejectTeamMember(userId, reason);
     toast('Objectives sent back to the employee.');
+    toast('An email was sent to the employee.');
     await load();
   }
   // one status per member, for the cards at the top
@@ -85,7 +87,7 @@ function TeamPage() {
               <span className="team-banner-icon"><BellRing size={20} /></span>
               <div>
                 <strong>{waiting} employee(s) are waiting for your decision.</strong>
-                <p>Open an employee to approve or reject all their objectives together.</p>
+                <p>Open an employee to approve or reject their objectives together.</p>
               </div>
               <button type="button" onClick={() => setTab('PendingApproval')}>Show them</button>
             </div>

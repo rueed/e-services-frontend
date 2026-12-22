@@ -61,7 +61,7 @@ function DashboardPage() {
       show: user.isManager,
     },
     {
-      title: 'All employees',
+      title: 'Employees',
       text: 'See every employee and the status of their objectives (read only).',
       to: '/performance/employees',
       icon: <Building2 size={20} />,

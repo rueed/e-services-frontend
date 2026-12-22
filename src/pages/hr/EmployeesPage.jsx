@@ -45,7 +45,7 @@ function EmployeesPage() {
 
   return (
     <div>
-      <PageHeader section="Performance" title="All employees" description="Objective status for every employee in the company." />
+      <PageHeader section="Performance" title="Employees" description="Objective status for every employee in the company." />
       {loading && <PageSkeleton cards={5} panels={1} />}
       {error && <p className="error">{error}</p>}
       {!loading && employees.length > 0 && (

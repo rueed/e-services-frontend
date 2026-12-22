@@ -143,6 +143,7 @@ function MyEvaluationsPage() {
       await Promise.all(notRated.map((o) => saveSelfEvaluation(o.id, picks[o.id])));
       setPicks({});
       toast('Your ratings were sent to your manager.');
+      toast('An email was sent to your manager.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -160,6 +161,7 @@ function MyEvaluationsPage() {
     try {
       await Promise.all(awaitingMyResponse.map((o) => signOffObjectiveRating(o.id)));
       toast('Signed off. Your evaluation is complete.');
+      toast('An email was sent to your manager.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -182,6 +184,7 @@ function MyEvaluationsPage() {
       setReviewMessage('');
       setAsking(false);
       toast('Sent back to your manager for another look.');
+      toast('An email was sent to your manager.');
       await load();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -199,7 +202,7 @@ function MyEvaluationsPage() {
       <EvaluationSteps current={currentStep} stats={stats} />
       <RatingGuide key={notRated.length > 0 ? 'open' : 'closed'} defaultOpen={notRated.length > 0} />
       {notRated.length > 0 && (
-        <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them all together.</p>
+        <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them together.</p>
       )}
 
       {error && <p className="error-text">{error}</p>}
@@ -207,7 +210,7 @@ function MyEvaluationsPage() {
 
       {notRated.length > 0 && (
         <>
-          <h3>Needs your rating ({notRated.length})</h3>
+          <h3>Needs your rating</h3>
           <div className="slots-grid">
             {notRated.map((o, i) => (
               <div key={o.id} className={`card objective-form eval-card-rate ${picks[o.id] ? 'is-picked' : ''}`}>
@@ -244,7 +247,7 @@ function MyEvaluationsPage() {
 
       {awaitingMyResponse.length > 0 && (
         <>
-          <h3>Waiting on your response ({awaitingMyResponse.length})</h3>
+          <h3>Waiting on your response</h3>
           {batchManagerComment && (
             <p className="eval-note eval-batch-comment">
               <strong>Manager's comment:</strong> {batchManagerComment}
@@ -280,7 +283,7 @@ function MyEvaluationsPage() {
                   disabled={responding}
                   onClick={handleSignOffAll}
                 >
-                  Sign off all ({awaitingMyResponse.length})
+                  Sign off
                 </button>
                 <button
                   className="btn-secondary"

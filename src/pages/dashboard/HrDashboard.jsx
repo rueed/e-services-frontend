@@ -130,7 +130,7 @@ export default function HrDashboard() {
 
         <div className="dash-panel">
           <PanelHead title="Not submitted yet" count={notSubmitted.length}>
-            <Link to="/performance/employees" className="dash-link">View all →</Link>
+            <Link to="/performance/employees" className="dash-link">View employees →</Link>
           </PanelHead>
           {notSubmitted.length === 0 && (
             <p className="muted-text">Everyone submitted their objectives.</p>

@@ -28,7 +28,7 @@ export default function PerformanceLayout() {
         {isAdmin(user) && (
           <>
             <span className="perf-nav-divider" aria-hidden="true" />
-            <NavLink to="/performance/employees">All employees</NavLink>
+            <NavLink to="/performance/employees">Employees</NavLink>
           </>
         )}
       </nav>

@@ -4,5 +4,12 @@
 export const SERVICES_CHANGED = 'hub:services-changed';
 
 export function notifyServicesChanged() {
-  window.dispatchEvent(new Event(SERVICES_CHANGED));
+  // Only a hint for the sidebar: it must never break the save that called it.
+  try {
+    const target = globalThis.window;
+    if (!target?.dispatchEvent) return;
+    target.dispatchEvent(new target.Event(SERVICES_CHANGED));
+  } catch {
+    // ignore
+  }
 }

@@ -1,0 +1,74 @@
+/* =====================================================================
+   One type scale for every page with the sidebar (everything except Home
+   and Login). Loaded last (main.jsx) and marked !important so a page's own
+   CSS, even one loaded later, cannot change it.
+   Weights: 400 text, 600 labels/buttons/tabs/sub-headings, 700 titles.
+   Drawers keep the Performance history drawer look (evaluations.css), and
+   the hierarchy chart keeps its own small card text.
+   ===================================================================== */
+
+/* small uppercase label above the page title */
+.hub-app.has-sidebar main :is(.page-eyebrow, .hub-eyebrow, .log-heading > div > p:first-child):not(.service-drawer *) {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--primary) !important;
+}
+
+/* page title */
+.hub-app.has-sidebar main :is(h1, .page-title) {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: var(--text) !important;
+}
+
+/* short description under the page title */
+.hub-app.has-sidebar main :is(.page-desc, .log-heading > div > span, .admin-heading > div > .muted-text) {
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  color: var(--text-muted) !important;
+}
+
+/* section / card headings (Overtime cards use their h2 as the page title, 26px) */
+.hub-app.has-sidebar main h2:not(.ot-card > h2, .service-drawer *, .react-flow *) {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: var(--text) !important;
+}
+.hub-app.has-sidebar main h3:not(.service-drawer *, .react-flow *) {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+
+/* tables */
+.hub-app.has-sidebar main thead th:not(.react-flow *) {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+.hub-app.has-sidebar main td:not(.react-flow *) {
+  font-size: 14px !important;
+}
+
+/* forms */
+.hub-app.has-sidebar main label:not(.service-drawer *, .react-flow *) {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.hub-app.has-sidebar main :is(input:not([type=checkbox], [type=radio]), select, textarea):not(.react-flow *) {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+/* buttons and tabs */
+.hub-app.has-sidebar main :is(.btn, .btn-secondary, .btn-danger):not(.history-icon-btn) {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+.hub-app.has-sidebar main :is([role=tab], .nav-tab, .perf-nav a) {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}

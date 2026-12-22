@@ -94,7 +94,7 @@ test('Activity Log tabs preserve User Activity and show dynamic Audit Trail deta
   assert.match(container.textContent,/false/);
   assert.match(container.textContent,/true/);
   assert.doesNotMatch(container.textContent,/hidden/);
-  await click('.audit-close');
+  await click('.history-drawer-close'); // the record opens in the shared side drawer (SideDrawer)
   assert.match(container.textContent,/matching records/);
   await click('[role=tab]:first-child');
   assert.match(container.textContent,/No activities recorded yet/);

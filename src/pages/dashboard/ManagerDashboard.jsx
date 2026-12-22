@@ -1,9 +1,9 @@
 import { evaluationStatus as evalStatusOf } from '../evaluations/evaluationStatus';
 import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
-import { Users, Clock, PenLine, Star } from 'lucide-react';
+import { Users, Clock, PenLine, Scale } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getTeamMembers, getTeamEvaluations } from '../../api/evaluationsApi';
+import { getTeamMembers, getTeamRatingGap } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
@@ -28,11 +28,23 @@ function countEvalStatus(statuses) {
   }));
 }
 
+// "Rating alignment" card: how far the manager's ratings are from the team's self-ratings
+// (average |self - manager| on the 1-5 scale; an accepted rating counts as 0).
+function ratingAlignment(gap) {
+  if (!gap || gap.objectiveCount === 0 || gap.averageGap == null)
+    return { value: '-', tone: 'primary', hint: 'Not enough data yet' };
+  const based = `${gap.objectiveCount} objective${gap.objectiveCount === 1 ? '' : 's'}`;
+  const value = <>{gap.averageGap.toFixed(1)}<span className="kpi-unit"> avg gap</span></>;
+  if (gap.averageGap < 0.5) return { value, tone: 'success', hint: `Team mostly agrees with self-ratings · ${based}` };
+  if (gap.averageGap < 1) return { value, tone: 'primary', hint: `Some ratings differ, worth a quick look · ${based}` };
+  return { value, tone: 'warning', hint: `Frequent re-evaluations, worth checking in with your team · ${based}` };
+}
+
 // Manager dashboard: "who needs a decision from me?"
 export default function ManagerDashboard() {
   const [members, setMembers] = useState([]);
   const [objectives, setObjectives] = useState([]); // my team, without drafts
-  const [evaluations, setEvaluations] = useState([]);
+  const [ratingGap, setRatingGap] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -40,15 +52,15 @@ export default function ManagerDashboard() {
   useEffect(() => {
     async function load() {
       try {
-        const [membersData, objectivesData, evaluationsData] = await Promise.all([
+        const [membersData, objectivesData, gapData] = await Promise.all([
           getTeamMembers(),
           getTeamObjectives(),
-          getTeamEvaluations(),
+          // only one card depends on it: if it fails, that card says "Not enough data yet"
+          getTeamRatingGap().catch(() => null),
         ]);
         setMembers(membersData);
         setObjectives(objectivesData.filter((o) => o.status !== 'Draft'));
-        // only my current team: I may have evaluated people who left it
-        setEvaluations(evaluationsData.filter((e) => membersData.some((m) => m.id === e.userId)));
+        setRatingGap(gapData);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -83,10 +95,7 @@ export default function ManagerDashboard() {
   const pendingApprovalPeople = rows.filter((r) => r.pendingCount > 0).length;
   const approvedCount = rows.filter((r) => r.status === 'Approved').length;
   const pendingReviewPeople = rows.filter((r) => r.pendingReview > 0).length;
-  const averageScore =
-    evaluations.length === 0
-      ? '-'
-      : (evaluations.reduce((sum, e) => sum + e.score, 0) / evaluations.length).toFixed(1);
+  const alignment = ratingAlignment(ratingGap);
 
   const evaluable = rows.filter((r) => r.evalStatus);
   const evaluationsDone = evaluable.filter((r) => ['Approved', 'Re-evaluated'].includes(r.evalStatus)).length;
@@ -120,8 +129,8 @@ export default function ManagerDashboard() {
           hint="employees with objectives to approve" />
         <KpiCard label="Ratings to review" value={pendingReviewPeople} icon={<PenLine size={20} />} tone="primary"
           hint="employees waiting for your review" />
-        <KpiCard label="Average team score" value={averageScore} icon={<Star size={20} />} tone="success"
-          hint={evaluations.length > 0 ? `out of 100 · ${evaluations.length} evaluation(s)` : 'no evaluations yet'} />
+        <KpiCard label="Rating alignment" value={alignment.value} icon={<Scale size={20} />} tone={alignment.tone}
+          hint={alignment.hint} />
       </div>
 
       <div className="dash-grid">

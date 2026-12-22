@@ -2,28 +2,17 @@
 
 import { apiRequest } from './client';
 
-// GET /api/evaluations/mine  (an employee sees their own period evaluations)
-export function getMyEvaluations() {
-  return apiRequest('/api/evaluations/mine');
-}
-
-// GET /api/evaluations/team  (Manager only: period evaluations I wrote)
-export function getTeamEvaluations() {
-  return apiRequest('/api/evaluations/team');
-}
-
-// GET /api/evaluations/team-members  (Manager only: people I can evaluate)
-// returns [{ id, fullName }]
+// GET /api/evaluations/team-members  (Manager only: my active team)
+// returns [{ id, fullName, email }]
 export function getTeamMembers() {
   return apiRequest('/api/evaluations/team-members');
 }
 
-// POST /api/evaluations  (Manager only, period evaluation: period + score + comment)
-export function createEvaluation(data) {
-  return apiRequest('/api/evaluations', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
+// GET /api/evaluations/team-rating-gap  (Manager only)
+// How far my ratings are from my team's self-ratings, over the objectives that have both:
+// returns { averageGap: number | null, objectiveCount }  (averageGap is null when the count is 0)
+export function getTeamRatingGap() {
+  return apiRequest('/api/evaluations/team-rating-gap');
 }
 
 // PUT /api/evaluations/objectives/{id}/self

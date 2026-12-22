@@ -53,6 +53,10 @@ export default function DirectoryNav() {
       <NavLink to="/performance/objectives">Objectives</NavLink>
       <NavLink to="/performance/evaluations">My Evaluations</NavLink>
       <button type="button" className={historyOpen ? 'active' : undefined} onClick={() => setHistoryOpen(true)}>My History</button>
+      {/* same rules as the Performance tabs: managers review their team, admins (HR) see everyone */}
+      {user.isManager && <NavLink to="/performance/my-team">My Team</NavLink>}
+      {user.isManager && <NavLink to="/performance/team-evaluations">Team Evaluations</NavLink>}
+      {isAdmin(user) && <NavLink to="/performance/employees">Employees</NavLink>}
     </details>}
     {services.includes('Timesheet') && <details open={pathname.startsWith('/timesheet')}>
       <summary><Icon name="calendar" />Timesheet<Icon name="down" size={18} /></summary>

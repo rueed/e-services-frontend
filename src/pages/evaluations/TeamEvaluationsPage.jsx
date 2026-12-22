@@ -109,6 +109,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     try {
       await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, null)));
       toast(`${employee.fullName}'s ratings approved.`);
+      toast('An email was sent to the employee.');
       await onChanged();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -142,6 +143,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
       setReEvalComment('');
       setReEvaluating(false);
       toast(`Re-evaluation sent to ${employee.fullName}.`);
+      toast('An email was sent to the employee.');
       await onChanged();
     } catch (err) {
       setNote({ text: err.message, isError: true });
@@ -225,15 +227,15 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
             <strong>Your decision</strong>
             <span className="muted">
               {reEvaluating
-                ? `Change the ratings you disagree with (${changedCount} different from the employee's), then explain why. All of them are sent together.`
-                : 'Approve the employee\'s ratings as they are, or re-evaluate them. It applies to all of them together.'}
+                ? `Change the ratings you disagree with (${changedCount} different from the employee's), then explain why. They are sent together.`
+                : 'Approve the employee\'s ratings as they are, or re-evaluate them. It applies to them together.'}
             </span>
           </p>
         <div className="eval-page-actions">
           {!reEvaluating && (
             <>
               <button className="btn-primary" type="button" disabled={saving} onClick={handleApproveAll}>
-                <Check size={16} /> Approve all as-is ({pending.length})
+                <Check size={16} /> Approve as-is
               </button>
               <button
                 className="btn-secondary"

@@ -38,7 +38,7 @@
 /* Sidebar is pinned to the viewport: it never scrolls with the page. */
 .directory-nav { position: fixed; inset: 0 auto 0 0; z-index: 20; width: var(--rail, 218px); overflow: auto; overscroll-behavior: contain; background: linear-gradient(110deg,#062245,#061e40); color: white; padding: 0 10px 30px 12px; }
 .directory-nav button { width: calc(100% - 13px); border: 0; background: none; text-align: left; font: inherit; }
-.directory-nav :is(a,summary,button) { display: flex; align-items: center; gap: 14px; min-height: 40px; cursor: pointer; color: inherit; text-decoration: none; font-size: 15px; font-weight: 550; padding: 0 13px; border-radius: 9px; margin: 7px 0; }
+.directory-nav :is(a,summary,button) { display: flex; align-items: center; gap: 14px; min-height: 40px; cursor: pointer; color: inherit; text-decoration: none; font-size: 15px; font-weight: 600; padding: 0 13px; border-radius: 9px; margin: 7px 0; }
 .directory-nav svg { flex: none; width: 22px; }
 .directory-nav .directory-brand { height: 72px; border-bottom: 1px solid #ffffff59; margin: 0 -10px 22px -12px; border-radius: 0; font-size: 22px; font-weight: 700; padding-left: 25px; gap: 11px; }
 .directory-brand .brand-mark { width: 40px; }

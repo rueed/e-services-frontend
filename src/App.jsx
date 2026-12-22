@@ -6,6 +6,7 @@ import CreatePasswordPage from './pages/auth/CreatePasswordPage';
 import HomePage from './pages/home/HomePage';
 import AppLayout from './components/AppLayout';
 import ActivityLogPage from './pages/admin/ActivityLogPage';
+import EmailLogPage from './pages/admin/EmailLogPage';
 import ServiceEntry, { ServicePage } from './components/ServiceEntry';
 import UsersPage from './pages/admin/UsersPage';
 import DepartmentsPage from './pages/admin/DepartmentsPage';
@@ -92,6 +93,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute canAccess={isAdmin} />}>
             <Route path="/admin/activity-logs" element={<ActivityLogPage />} />
+            <Route path="/admin/email-logs" element={<EmailLogPage />} />
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/admin/departments" element={<DepartmentsPage />} />
             <Route path="/admin/administrators" element={<AdministratorsPage />} />

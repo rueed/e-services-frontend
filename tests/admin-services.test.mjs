@@ -48,7 +48,10 @@ async function render({ role = 'Admin', empty = false, permissionStatus = 200, r
   globalThis.fetch = async (url, options) => {
     const path = new URL(url).pathname;
     const body = options.body && JSON.parse(options.body);
-    if (options.method !== 'GET') writes.push([options.method, path, body ?? null]);
+    // fetch() without a method is a GET (the sidebar reloads its service list after admin changes)
+    if ((options.method ?? 'GET') !== 'GET') writes.push([options.method, path, body ?? null]);
+    if (path === '/api/services') return Response.json([]);
+    if (path === '/api/services/configured') return Response.json({ services: [] });
     if (path === '/api/admin/service-permissions' && options.method === 'GET')
       return Response.json({ services, configuredServices: [], catalogReady: true, employees }, { status: 200 });
     if (path === '/api/admin/services/availability') {

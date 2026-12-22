@@ -17,8 +17,6 @@ export function ApprovalTracker({ status, objectives }) {
   // the whole period covered by the objectives
   const starts = objectives.map((o) => o.startDate).filter(Boolean).sort();
   const ends = objectives.map((o) => o.endDate).filter(Boolean).sort();
-  const today = new Date().toISOString().slice(0, 10);
-  const nextEnd = ends.find((e) => e.slice(0, 10) >= today);
 
   return (
     <div className="card obj-summary">
@@ -43,10 +41,6 @@ export function ApprovalTracker({ status, objectives }) {
             {starts.length ? `${formatDate(starts[0])} – ${formatDate(ends[ends.length - 1])}` : '-'}
           </span>
           <span className="obj-stat-label">Period</span>
-        </div>
-        <div>
-          <span className="obj-stat-value">{nextEnd ? formatDate(nextEnd) : '-'}</span>
-          <span className="obj-stat-label">Next deadline</span>
         </div>
       </div>
     </div>

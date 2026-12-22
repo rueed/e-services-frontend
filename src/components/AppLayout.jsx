@@ -18,7 +18,7 @@ const PAGE_TITLES = {
   '/performance/evaluations': 'My Evaluations · Performance',
   '/performance/my-team': 'My Team · Performance',
   '/performance/team-evaluations': 'Team Evaluations · Performance',
-  '/performance/employees': 'All Employees · Performance',
+  '/performance/employees': 'Employees · Performance',
   '/timesheet': 'My Tasks · Timesheet',
   '/timesheet/employees': 'Submitted Weeks · Timesheet',
   '/timesheet/add-task': 'Add Task · Timesheet',
@@ -33,6 +33,7 @@ const PAGE_TITLES = {
   '/admin/services': 'Service Management',
   '/admin/departments': 'Departments',
   '/admin/activity-logs': 'Activity Log',
+  '/admin/email-logs': 'Email Log',
 };
 
 export default function AppLayout() {

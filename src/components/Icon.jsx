@@ -27,6 +27,7 @@ const paths = {
   employee: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   table: 'M3 4h18v16H3zM3 9h18M9 9v11m6-11v11M3 14h18',
   hierarchy: 'M9 3h6v5H9zM3 16h5v5H3zM10 16h4v5h-4zM16 16h5v5h-5zM12 8v8m-7 0v-4h14v4',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
 };
 export default function Icon({ name, size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name] || paths.arrow} /></svg>;

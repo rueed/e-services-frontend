@@ -247,6 +247,7 @@ function ObjectivesPage() {
       await submitDrafts(ids);
       writeUnsaved(unsavedKey, null);
       toast('Objectives sent to your manager.');
+      toast('An email was sent to your manager.');
       await load();
     } catch (err) {
       setSlots(next);
@@ -275,7 +276,7 @@ function ObjectivesPage() {
 
     setConfirm({
       title: 'Resubmit your objectives?',
-      text: 'Send all your objectives to your manager again?',
+      text: 'Send your objectives to your manager again?',
       label: 'Resubmit',
       action: resubmitAll,
     });
@@ -291,6 +292,7 @@ function ObjectivesPage() {
       writeUnsaved(unsavedKey, null);
       setEditSlots(null);
       toast('Objectives sent to your manager again.');
+      toast('An email was sent to your manager.');
       await load();
     } catch (err) {
       setError(err.message || 'Could not resubmit your objectives.');
@@ -373,7 +375,7 @@ function ObjectivesPage() {
       {!loading && hasSubmitted && editSlots !== null && (
         <>
           <p className="muted">
-            Change what your manager asked for, then send all your objectives again together.
+            Change what your manager asked for, then send your objectives again together.
           </p>
           <div className="obj-layout">
           <div className="slots-grid">
@@ -414,7 +416,7 @@ function ObjectivesPage() {
       {!loading && !hasSubmitted && (
         <>
           <p className="muted">
-            Write at least {MIN_OBJECTIVES} objectives and send them all together for approval.
+            Write at least {MIN_OBJECTIVES} objectives and send them together for approval.
             You can save a draft and come back later.
           </p>
           <div className="obj-layout">

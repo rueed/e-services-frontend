@@ -122,7 +122,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
         <div className="popup-review">
           <p className="popup-review-title">
             <strong>Your decision</strong>
-            <span className="muted">All {pendingCount} objectives are approved or rejected together.</span>
+            <span className="muted">The {pendingCount} objectives are approved or rejected together.</span>
           </p>
           <div className="popup-actions">
             {rejecting ? (
@@ -145,7 +145,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
             ) : (
               <>
                 <button type="button" className="btn-approve" onClick={handleApprove}>
-                  <Check size={16} /> Approve all ({pendingCount})
+                  <Check size={16} /> Approve
                 </button>
                 <button
                   type="button"
@@ -156,7 +156,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
                     setError('');
                   }}
                 >
-                  Reject all
+                  Reject
                 </button>
               </>
             )}

@@ -16,11 +16,11 @@
 .workspace .brand-mark { width: 50px; flex: none; }
 .workspace .hub-header-actions { gap: 30px; }
 .workspace .hub-user small { color: var(--copy); }
-.home-service-action.btn { color: var(--blue); border-color: #8fb0da; font-weight: 650; border-radius: 10px; }
+.home-service-action.btn { color: var(--blue); border-color: #8fb0da; font-weight: 600; border-radius: 10px; }
 /* Sidebar is pinned to the viewport: it never scrolls with the page. */
 .workspace-nav {
   position: fixed; inset: 0 auto 0 0; width: var(--rail); padding: 119px 14px 24px;
-  overflow: auto; overscroll-behavior: contain; z-index: 2; color: white; font-weight: 500;
+  overflow: auto; overscroll-behavior: contain; z-index: 2; color: white; font-weight: 600;
   background: url('./waves.svg') left bottom / 100% auto no-repeat, radial-gradient(ellipse at bottom left,#163369,transparent 48%), linear-gradient(110deg,#062245,#061e40);
 }
 .workspace-nav :is(a,summary,button) {
@@ -44,7 +44,7 @@
 }
 .home-welcome > div { max-width: 65%; overflow-wrap: anywhere; }
 .home-eyebrow,.home-role { font-size: 16px; font-weight: 700; color: var(--blue); margin: 0; }
-.home-welcome h1,.home-section-heading h2,.home-service h3 { color: var(--ink); letter-spacing: -.032em; font-weight: 750; line-height: 1.22; }
+.home-welcome h1,.home-section-heading h2,.home-service h3 { color: var(--ink); letter-spacing: -.032em; font-weight: 700; line-height: 1.22; }
 .home-welcome h1 { margin: 17px 0 15px; font-size: clamp(34px,3vw,48px); }
 .workspace .muted-text { margin: 0; color: var(--copy); font-size: 20px; line-height: 1.4; }
 .home-role { display: inline-block; padding: 5px 16px; margin-top: 19px; border-radius: 24px; background: #dfebff; }
@@ -109,7 +109,7 @@
   .workspace .brand-mark { width: 40px; }
   .workspace-nav { padding: 87px 10px 30px 12px; }
   .workspace-nav::before { content: ''; position: absolute; top: 72px; left: 0; right: 0; border-top: 1px solid #ffffff59; }
-  .workspace-nav :is(a,summary) { height: 40px; gap: 14px; padding: 0 13px; margin: 7px 0; font-size: 15px; font-weight: 550; border-radius: 9px; }
+  .workspace-nav :is(a,summary) { height: 40px; gap: 14px; padding: 0 13px; margin: 7px 0; font-size: 15px; font-weight: 600; border-radius: 9px; }
   .workspace-nav svg { width: 22px; height: 22px; }
   .workspace-nav details a { min-height: 37px; font-size: 13px; }
 

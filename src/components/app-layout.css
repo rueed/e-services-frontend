@@ -4,7 +4,7 @@
    so the user avatar always sits in the same place: right edge, 32px in,
    vertically centred in a 72px bar. */
 .hub-header-inner { max-width: none; height: 72px; margin: auto; padding: 0 var(--space-6); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.hub-brand { display: flex; gap: var(--space-3); align-items: center; color: var(--text); font-size: 20px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.hub-brand { display: flex; gap: var(--space-3); align-items: center; color: var(--text); font-size: 20px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .hub-brand-mark { background: var(--primary); color: var(--surface); width: 40px; height: 40px; border-radius: var(--radius); display: grid; place-items: center; }
 .hub-brand-light { font-weight: 400; }
 .hub-header-actions, .hub-user { display: flex; align-items: center; gap: var(--space-4); }
@@ -13,7 +13,7 @@
 .hub-user small { color: var(--text-muted); font-size: 13px; }
 /* Shared avatar: identical shape, size and colour on every page.
    Do not override it in page/layout CSS. */
-.hub-avatar { background: #062e66; color: #fff; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 16px; font-weight: 650; line-height: 1; text-transform: uppercase; }
+.hub-avatar { background: #062e66; color: #fff; width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 16px; font-weight: 600; line-height: 1; text-transform: uppercase; }
 .hub-profile { position: relative; }
 .hub-profile summary { cursor: pointer; border-radius: var(--radius-sm); list-style: none; padding: 5px; }
 .hub-profile[open] summary svg { transform: rotate(180deg); }
