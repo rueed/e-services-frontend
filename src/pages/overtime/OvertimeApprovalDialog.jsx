@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { styles } from "./OvertimeStyles";
+import { formatApprovalError } from "./formatApprovalError";
 
 export default function OvertimeApprovalDialog({
   decisions,
@@ -64,7 +65,7 @@ export default function OvertimeApprovalDialog({
         </div>
       </div>
 
-      {error && <p role="alert" className={styles.fieldError}>{error}</p>}
+      {error && <p role="alert" className={styles.fieldError}>{formatApprovalError(error)}</p>}
 
       <div className={styles.dialogActions}>
         <button
