@@ -12,14 +12,14 @@ import { readKept } from "../../hooks/useKeptState";
 import { jordanMonth } from "./useOvertimePage";
 import "./overtime.css";
 
-// Use the same filters as each list, excluding sorting and pagination.
-function listFilters(path, monthly = false) {
+// Use the same filters as each list, excluding sorting.
+function listFilters(path) {
   const { month, projectId, email, status, overtimeType } = readKept(
     `overtime${path}.filters`,
     {},
   );
   return {
-    month: monthly ? month || jordanMonth() : undefined,
+    month: month || jordanMonth(),
     projectId: projectId ? Number(projectId) : undefined,
     email: email || undefined,
     status: status || undefined,
@@ -61,8 +61,8 @@ export default function OvertimeLayout() {
           path,
           "POST",
           {
-            submissionsFilters: listFilters("/requests/returned", true),
-            followUpFilters: listFilters("/manager/follow-up", true),
+            submissionsFilters: listFilters("/requests/returned"),
+            followUpFilters: listFilters("/manager/follow-up"),
             employeesFilters: listFilters("/manager/requests"),
             projectFilters: listFilters("/project-manager/requests"),
             submissions: seenApprovalIds(user.id, "submissionsSeen"),

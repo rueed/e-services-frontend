@@ -1,4 +1,4 @@
-import OvertimePagination from "./OvertimePagination";
+import { MonthNavigation } from "./MonthNavigation";
 import { useOvertimePage } from "./useOvertimePage";
 import { useRef, useState } from "react";
 import { api } from "./OvertimeApi";
@@ -48,7 +48,7 @@ export default function ProjectOvertimeRequests() {
 
   const defaults = { projectId: "", status: "", email: "", oldestFirst: true };
   const { requests: filteredRequests, projects, loading, error, filters, changeFilters,
-    pagination, refreshRequests } = useOvertimePage("/project-manager/requests", defaults, clearSelection,
+    refreshRequests } = useOvertimePage("/project-manager/requests", defaults, clearSelection,
       Boolean(viewedRequest || returnTargets.length || confirmOpen || busy ||
         selectedIds.length || Object.keys(requestDecisions).length));
   const { projectId, status, email, oldestFirst } = filters;
@@ -151,6 +151,7 @@ export default function ProjectOvertimeRequests() {
         <h2 className="m-0! text-[26px]! font-semibold">
           Project Overtime Requests
         </h2>
+        <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
         <p className={styles.mutedText}>
           View ongoing overtime requests for projects you created.
         </p>
@@ -228,8 +229,8 @@ export default function ProjectOvertimeRequests() {
               role="status"
               className={`mr-auto text-[14px] ${styles.mutedText}`}
             >
-              {pagination.totalCount} matching{" "}
-              {pagination.totalCount === 1 ? "request" : "requests"}
+              {filteredRequests.length} matching{" "}
+              {filteredRequests.length === 1 ? "request" : "requests"}
               {" · "}
               {selectedRequests.length} selected
             </span>
@@ -276,7 +277,7 @@ export default function ProjectOvertimeRequests() {
           </div>
         )}
 
-        <p className={styles.mutedText}>Select all applies only to eligible requests on this page. Changing pages or filters clears drafts.</p>
+        <p className={styles.mutedText}>Select all applies only to eligible requests in the filtered list. Changing the month or filters clears drafts.</p>
         <div className="w-full overflow-x-auto rounded-(--radius-sm) border border-(--border)">
           <table className="w-full min-w-[900px] border-collapse">
             <thead>
@@ -285,7 +286,7 @@ export default function ProjectOvertimeRequests() {
                   <input
                     type="checkbox"
                     className={styles.tableCheckbox}
-                    aria-label="Select all eligible requests on this page"
+                    aria-label="Select all eligible requests in the filtered list"
                     disabled={!eligibleRequests.length}
                     checked={allSelected}
                     onChange={(event) => handleSelectAll(event.target.checked)}
@@ -436,7 +437,6 @@ export default function ProjectOvertimeRequests() {
             </tbody>
           </table>
         </div>
-        <OvertimePagination {...pagination} />
 
         {confirmOpen && (
           <OvertimeApprovalDialog

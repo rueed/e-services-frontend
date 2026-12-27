@@ -9,10 +9,9 @@ export function jordanMonth() {
 }
 
 export function useOvertimePage(path, defaults, clearSelection, paused = false) {
-  // filters, month and page are kept per list while the user visits other pages
-  const [filters, setFilters] = useKeptState(`overtime${path}.filters`, defaults);
-  const [pageNumber, setPageNumber] = useKeptState(`overtime${path}.page`, 1);
-  const [pageSize, setPageSize] = useKeptState(`overtime${path}.pageSize`, 10);
+  const [filters, setFilters] = useKeptState(`overtime${path}.filters`, () => ({
+    ...defaults, month: jordanMonth(),
+  }));
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState(null);
   const refreshRequests = useCallback((background = false) => {
@@ -33,7 +32,7 @@ export function useOvertimePage(path, defaults, clearSelection, paused = false) 
     }
   }, [filters, hasBadge]);
 
-  const params = new URLSearchParams({ pageNumber, pageSize });
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== "") params.set(key, value);
   }
@@ -42,7 +41,6 @@ export function useOvertimePage(path, defaults, clearSelection, paused = false) 
   // Do not replace rows while the user is reviewing or editing them.
   const reviewing = useRef(paused);
   const deferred = useRef(null);
-  const correctedPage = useRef(null);
   useEffect(() => {
     reviewing.current = paused;
     if (!paused) deferred.current?.();
@@ -72,17 +70,8 @@ export function useOvertimePage(path, defaults, clearSelection, paused = false) 
           deferred.current = reload;
           return;
         }
-        if (!Array.isArray(data?.items) || !Number.isInteger(data.pageNumber)) {
-          throw new Error("Invalid overtime page response.");
-        }
-        // The last row on a page may have left this queue.
-        if (data.pageNumber !== pageNumber) {
-          const corrected = new URLSearchParams(url.slice(url.indexOf("?") + 1));
-          corrected.set("pageNumber", data.pageNumber);
-          correctedPage.current = `${path}?${corrected}`;
-          setResult({ ...data, url: correctedPage.current });
-          setPageNumber(data.pageNumber);
-          return;
+        if (!Array.isArray(data?.items)) {
+          throw new Error("Invalid overtime request list.");
         }
         const next = { ...data, url };
         setResult(previous => previous?.url === url && JSON.stringify(previous) === JSON.stringify(next)
@@ -93,11 +82,7 @@ export function useOvertimePage(path, defaults, clearSelection, paused = false) 
         else setResult({ url, error: error.message });
       }
     }
-    // The server already returned the last valid page with its corrected number.
-    if (correctedPage.current !== url) {
-      timer = window.setTimeout(() => load(false), filters.email ? 250 : 0);
-    }
-    correctedPage.current = null;
+    timer = window.setTimeout(() => load(false), filters.email ? 250 : 0);
     if (hasBadge) window.addEventListener(refreshOvertimeList, reload);
     return () => {
       deferred.current = null;
@@ -105,27 +90,19 @@ export function useOvertimePage(path, defaults, clearSelection, paused = false) 
       window.clearTimeout(timer);
       controller?.abort();
     };
-  }, [url, path, pageNumber, refresh, filters.email, setPageNumber, hasBadge]);
+  }, [url, refresh, filters.email, hasBadge]);
 
-  function changeFilters(changes, page = 1) {
+  function changeFilters(changes) {
     clearSelection?.();
-    setPageNumber(page);
     setFilters((previous) => ({ ...previous, ...changes }));
   }
 
-  function changePage(number, size = pageSize) {
-    clearSelection?.();
-    setPageNumber(number);
-    setPageSize(size);
-  }
-
   const loading = result?.url !== url;
-  const page = loading ? null : result;
+  const list = loading ? null : result;
   return {
     filters, changeFilters, refreshRequests, loading,
-    error: page?.error ?? "",
-    requests: page?.items ?? [],
+    error: list?.error ?? "",
+    requests: list?.items ?? [],
     projects: result?.projects ?? [],
-    pagination: { pageNumber, pageSize, totalCount: page?.totalCount ?? 0, changePage },
   };
 }

@@ -1,5 +1,5 @@
-import OvertimePagination, { MonthNavigation } from "./OvertimePagination";
-import { useOvertimePage, jordanMonth } from "./useOvertimePage";
+import { MonthNavigation } from "./MonthNavigation";
+import { useOvertimePage } from "./useOvertimePage";
 import { useEffect, useState } from "react";
 import Icon from "../../components/Icon";
 import { api } from "./OvertimeApi";
@@ -14,9 +14,9 @@ function formatDate(value) {
 
 export default function ProjectOvertimeHistory() {
   const [viewedRequest, setViewedRequest] = useState(null);
-  const { requests: filteredRequests, projects, filters, changeFilters, pagination, loading, error } =
+  const { requests: filteredRequests, projects, filters, changeFilters, loading, error } =
     useOvertimePage("/project-manager/history", {
-      month: jordanMonth(), projectId: "", email: "", oldestFirst: true,
+      projectId: "", email: "", oldestFirst: true,
     });
   const { projectId, email, month, oldestFirst } = filters;
   const [totals, setTotals] = useState(null);
@@ -189,7 +189,6 @@ export default function ProjectOvertimeHistory() {
             </tbody>
           </table>
         </div>
-        <OvertimePagination {...pagination} />
 
         {viewedRequest && (
           <OvertimeRequestPreview

@@ -1,5 +1,5 @@
-import OvertimePagination, { MonthNavigation } from "./OvertimePagination";
-import { useOvertimePage, jordanMonth } from "./useOvertimePage";
+import { MonthNavigation } from "./MonthNavigation";
+import { useOvertimePage } from "./useOvertimePage";
 import { useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import { useAuth } from "../../context/AuthContext";
@@ -55,8 +55,8 @@ export default function OvertimeFollowUp() {
 
   const paused = Boolean(viewedRequest || returnTargets.length || confirmation.open ||
     selectedIds.length || Object.keys(decisions).length);
-  const { requests: filteredRequests, projects, loading, error, filters, changeFilters, pagination,
-    refreshRequests } = useOvertimePage("/manager/follow-up", { ...defaultFilters, month: jordanMonth() }, clearSelection, paused);
+  const { requests: filteredRequests, projects, loading, error, filters, changeFilters,
+    refreshRequests } = useOvertimePage("/manager/follow-up", defaultFilters, clearSelection, paused);
 
   const newApprovals = useApprovalUpdates(
     user.id, "followUpSeen", filteredRequests, viewedRequest,
@@ -140,7 +140,7 @@ export default function OvertimeFollowUp() {
         <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
         {newApprovals > 0 && (
           <p role="status" className="text-(color:--success)">
-            {newApprovals} unread project {newApprovals === 1 ? "approval" : "approvals"} on this page.
+            {newApprovals} unread project {newApprovals === 1 ? "approval" : "approvals"} for the selected month.
           </p>
         )}
 
@@ -248,7 +248,7 @@ export default function OvertimeFollowUp() {
           </button>
         </div>
 
-        <p className={styles.mutedText}>Select all applies only to returned requests on this page. Changing pages or filters clears drafts.</p>
+        <p className={styles.mutedText}>Select all applies only to returned requests in the filtered list. Changing the month or filters clears drafts.</p>
         <div className="mt-5 w-full overflow-x-auto rounded-(--radius-sm) border border-(--border)">
           <table className="w-full min-w-[900px] border-collapse">
             <thead>
@@ -256,7 +256,7 @@ export default function OvertimeFollowUp() {
                 <th className={styles.tableHeader}>
                   <input
                     type="checkbox"
-                    aria-label="Select all returned requests on this page"
+                    aria-label="Select all returned requests in the filtered list"
                     className={styles.tableCheckbox}
                     disabled={!eligible.length}
                     checked={
@@ -420,7 +420,6 @@ export default function OvertimeFollowUp() {
             </tbody>
           </table>
         </div>
-        <OvertimePagination {...pagination} />
 
         {viewedRequest && (
           <OvertimeRequestPreview

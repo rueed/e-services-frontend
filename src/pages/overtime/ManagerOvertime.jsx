@@ -1,4 +1,4 @@
-import OvertimePagination from "./OvertimePagination";
+import { MonthNavigation } from "./MonthNavigation";
 import OvertimePeriodOverview from "../overtime-period/OvertimePeriodOverview";
 import { useOvertimePage } from "./useOvertimePage";
 import { useRef, useState } from "react";
@@ -34,11 +34,10 @@ export default function ManagerOvertime() {
     setError("");
   }
 
-  const { requests: filteredRequests, projects, loading, error: loadError, filters, changeFilters,
-    pagination } = useOvertimePage("/manager/requests", { projectId: "" }, clearSelection,
+  const { requests: filteredRequests, projects, loading, error: loadError, filters, changeFilters } =
+    useOvertimePage("/manager/requests", { projectId: "" }, clearSelection,
       Boolean(activeDialog || busy || selectedIds.length ||
         Object.values(requestDecisions).some(draft => draft.decision)));
-  const pendingCount = pagination.totalCount;
 
   // Get selected requests
   const selectedRequests = filteredRequests.filter((request) =>
@@ -192,6 +191,7 @@ export default function ManagerOvertime() {
         <h2 className="m-0! text-[26px]! font-semibold">
           Employees Overtime Requests
         </h2>
+        <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
 
         <p className={styles.mutedText}>
           Manage and review overtime requests submitted by your employees.
@@ -295,12 +295,12 @@ export default function ManagerOvertime() {
           </span>
 
           <span className="text-[14px] font-semibold text-(color:--warning)">
-            {pendingCount} pending review
+            {filteredRequests.length} pending review
           </span>
         </div>
 
         {/* Overtime Requests Table */}
-        <p className={styles.mutedText}>Select all applies only to eligible requests on this page. Changing pages or filters clears drafts.</p>
+        <p className={styles.mutedText}>Select all applies only to eligible requests in the filtered list. Changing the month or filters clears drafts.</p>
         <div className="w-full overflow-x-auto rounded-(--radius-sm) border border-(--border)">
           <table className="w-full min-w-[900px] border-collapse">
             {/* Table Header */}
@@ -310,7 +310,7 @@ export default function ManagerOvertime() {
                   <input
                     type="checkbox"
                     className={styles.tableCheckbox}
-                    aria-label="Select all requests on this page"
+                    aria-label="Select all requests in the filtered list"
                     onChange={handleSelectAll}
                     disabled={
                       busy || loading || filteredRequests.length === 0
@@ -442,7 +442,6 @@ export default function ManagerOvertime() {
             </tbody>
           </table>
         </div>
-        <OvertimePagination {...pagination} />
 
         {error && activeDialog !== "confirm" && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
