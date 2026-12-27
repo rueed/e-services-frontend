@@ -9,7 +9,7 @@ function readStorage(userId, tab) {
   }
 }
 
-// Keep the old timestamp as a fixed cutoff for approvals read before pagination.
+// Keep the old timestamp as a fixed cutoff for previously read approvals.
 export function lastApprovalSeen(userId, tab) {
   return readStorage(userId, tab);
 }
@@ -42,7 +42,7 @@ export function useApprovalUpdates(userId, tab, requests, viewedRequest) {
   const storedIds = useSyncExternalStore(subscribe, () => readStorage(userId, tab + ".ids"));
   const seen = new Set(parseIds(storedIds));
 
-  // A page load, a month change or a background refresh is not a read.
+  // A list load, a month change or a background refresh is not a read.
   useEffect(() => {
     if (viewedRequest?.status !== "Approved" || !(viewedRequest.reviewedAt > cutoff)) return;
     const ids = new Set(seenApprovalIds(userId, tab));

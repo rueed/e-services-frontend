@@ -1,5 +1,5 @@
-import OvertimePagination, { MonthNavigation } from "./OvertimePagination";
-import { useOvertimePage, jordanMonth } from "./useOvertimePage";
+import { MonthNavigation } from "./MonthNavigation";
+import { useOvertimePage } from "./useOvertimePage";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import DailyOvertimeEntry from "./DailyOvertimeEntry";
@@ -26,8 +26,8 @@ function EmployeeSubmissions({ employeeId }) {
   const [viewedRequest, setViewedRequest] = useState(null);
   const [editingRequest, setEditingRequest] = useState(null);
   const [message, setMessage] = useState("");
-  const { requests, projects, loading, error, filters, changeFilters, pagination, refreshRequests } =
-    useOvertimePage("/requests/returned", { ...defaultFilters, month: jordanMonth() }, undefined,
+  const { requests, projects, loading, error, filters, changeFilters, refreshRequests } =
+    useOvertimePage("/requests/returned", defaultFilters, undefined,
       Boolean(editingRequest || viewedRequest));
 
   const newApprovals = useApprovalUpdates(
@@ -56,7 +56,7 @@ function EmployeeSubmissions({ employeeId }) {
       </p>
       {newApprovals > 0 && (
         <p role="status" className="text-(color:--success)">
-          {newApprovals} unread {newApprovals === 1 ? "approval" : "approvals"} on this page.
+          {newApprovals} unread {newApprovals === 1 ? "approval" : "approvals"} for the selected month.
         </p>
       )}
       {message && (
@@ -226,7 +226,6 @@ function EmployeeSubmissions({ employeeId }) {
           </tbody>
         </table>
       </div>
-      <OvertimePagination {...pagination} />
 
       {viewedRequest && (
         <OvertimeRequestPreview

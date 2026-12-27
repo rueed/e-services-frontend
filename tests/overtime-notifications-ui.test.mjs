@@ -56,14 +56,10 @@ test("Overtime tab badges and request lists", async t => {
         if (tab === "projectRequests") return item.status === "ApprovedByManager";
         return item.status === returned || (item.status === "Approved" && !body[readKey].includes(item.id));
       }).length };
-    } else if (url.searchParams.has("pageNumber")) {
+    } else if (url.searchParams.has("month") && !url.pathname.endsWith("/project-totals")) {
       const params = Object.fromEntries(url.searchParams);
       requests.push(params);
-      const all = rows(params);
-      const size = Number(params.pageSize);
-      const pageNumber = Math.min(Number(params.pageNumber), Math.max(1, Math.ceil(all.length / size)));
-      const items = all.slice((pageNumber - 1) * size, pageNumber * size);
-      data = { items, projects: [{ id: 7, name: "Design" }], pageNumber, totalCount: all.length };
+      data = { items: rows(params), projects: [{ id: 7, name: "Design" }] };
     } else data = [];
     if (hold) await hold(config.signal);
     return { data, config, status: 200, headers: {} };
@@ -186,22 +182,39 @@ test("Overtime tab badges and request lists", async t => {
     });
   }
 
-  await t.test("emptying the last page uses the replacement page without a duplicate fetch", async () => {
-    tab = "projectRequests";
-    filterKey = "projectFilters";
-    const queue = Array.from({ length: 11 }, (_, index) => row(index + 1, "ApprovedByManager"));
-    rows = () => queue;
-    await mount("ProjectOvertimeRequests");
-    await click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Next"));
-    assert.match(document.querySelector("tbody").textContent, /Employee 11/);
-    queue.pop();
-    poll();
-    await settle();
-    assert.equal(badge(), 10);
-    assert.equal(document.querySelectorAll("tbody tr").length, 10);
-    assert.equal(requests.length, 3);
-    assert.equal(counts.length, 2);
-  });
+  for (const [file, field, filter, status] of [
+    ["ReturnedRequests", "mySubmissions", "submissionsFilters", "ReturnedByManager"],
+    ["ManagerOvertime", "employees", "employeesFilters", "Submitted"],
+    ["OvertimeFollowUp", "followUp", "followUpFilters", "ReturnedByProjectManager"],
+    ["ProjectOvertimeRequests", "projectRequests", "projectFilters", "ApprovedByManager"],
+    ["ProjectOvertimeHistory", null, null, "Approved"],
+  ]) {
+    await t.test(file + " shows the entire selected month in one table", async () => {
+      tab = field;
+      filterKey = filter;
+      let current;
+      rows = ({ month } = {}) => {
+        if (!month) return [];
+        current ??= month;
+        return month === current ? Array.from({ length: 55 }, (_, i) => row(i + 100, status)) : [];
+      };
+      await mount(file);
+      assert.equal(requests.length, 1);
+      assert.ok(requests[0].month);
+      assert.equal(document.querySelectorAll("tbody tr").length, 55);
+      assert.equal(document.querySelector('[aria-label="Request pages"]'), null);
+      assert.equal(document.querySelector('[aria-label="Next month"]').disabled, true);
+      if (field) assert.equal(badge(), 55);
+      await click(document.querySelector('[aria-label="Previous month"]'));
+      assert.equal(requests.length, 2);
+      assert.notEqual(requests[1].month, current);
+      assert.equal(document.querySelector("tbody button"), null);
+      if (field) assert.equal(badge(), 0);
+      await click(document.querySelector('[aria-label="Next month"]'));
+      assert.equal(requests.length, 3);
+      assert.equal(document.querySelectorAll("tbody tr").length, 55);
+    });
+  }
 
   await t.test("a final project approval stays unread after a successful status update", async () => {
     tab = "followUp";
