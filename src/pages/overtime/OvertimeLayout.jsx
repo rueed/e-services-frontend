@@ -116,7 +116,7 @@ export default function OvertimeLayout() {
         )}
       </nav>
 
-      <Outlet key={user.id} />
+      <Outlet key={user.id} context={counts} />
     </div>
   );
 }

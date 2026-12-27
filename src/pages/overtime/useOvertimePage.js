@@ -52,9 +52,9 @@ export function useOvertimePage(path, defaults, clearSelection) {
     };
   }, [url, pageNumber, refresh, filters.email, setPageNumber]);
 
-  function changeFilters(changes) {
+  function changeFilters(changes, page = 1) {
     clearSelection?.();
-    setPageNumber(1);
+    setPageNumber(page);
     setFilters((previous) => ({ ...previous, ...changes }));
   }
 
