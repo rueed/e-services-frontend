@@ -1,4 +1,5 @@
 import OvertimePagination from "./OvertimePagination";
+import OvertimePeriodOverview from "../overtime-period/OvertimePeriodOverview";
 import { useOvertimePage } from "./useOvertimePage";
 import { useRef, useState } from "react";
 import { api } from "./OvertimeApi";
@@ -184,6 +185,7 @@ export default function ManagerOvertime() {
   }
   return (
     <div className="w-full">
+      <OvertimePeriodOverview />
       <div className="rounded-(--radius) border border-(--border) bg-(--surface) p-6 ot-card">
         {/* Page Heading */}
         <h2 className="m-0! text-[26px]! font-semibold">

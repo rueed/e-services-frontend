@@ -3,7 +3,8 @@ import { adminRequest, requireList } from '../../api/adminRequest';
 import { listMyConfiguredServices } from '../../api/servicePermissionsApi';
 import { Link, NavLink, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { isAdmin } from '../../auth/access';
+import { canManageOvertimePeriods, isAdmin } from '../../auth/access';
+import { listDepartments } from '../../api/departmentsApi';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { ADMIN_LINKS } from '../../components/adminLinks';
@@ -42,9 +43,23 @@ export default function HomePage() {
   const [result, setResult] = useState(loadingServices);
   const [configured, setConfigured] = useState(loadingServices);
   const [selectedService, setSelectedService] = useState(null);
-
-
+  const [departments, setDepartments] = useState([]);
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (isAdmin(user) || !user.isManager) return;
+    const controller = new AbortController();
+    listDepartments(controller.signal)
+      .then(items => {
+        if (!controller.signal.aborted) setDepartments(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setDepartments([]);
+      });
+    return () => controller.abort();
+  }, [user, attempt]);
+
+
 
 
   useEffect(() => {   // هي يلي بتشغل عملية جلب الخدمات من ال backend
@@ -77,7 +92,15 @@ export default function HomePage() {
   }, [attempt]);
   const services = [
     ...serviceCards.filter(card => result.services.some(service => service.name === card.name)),
-    ...configured.services.map(service => ({ name: service.name, icon: 'building', description: 'Configured service' })),
+    ...(canManageOvertimePeriods(user, departments) ? [{
+      name: 'Overtime Period',
+      icon: 'calendar',
+      description: 'Set department overtime dates and allocate paid hours.',
+      destination: '/overtime-period',
+    }] : []),
+    ...configured.services
+      .filter(service => service.name.trim().toLowerCase() !== 'overtime period')
+      .map(service => ({ name: service.name, icon: 'building', description: 'Configured service' })),
   ];
 
   function retryServices() {

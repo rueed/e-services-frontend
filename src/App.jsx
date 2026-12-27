@@ -28,6 +28,7 @@ import OvertimeLayout from './pages/overtime/OvertimeLayout';
 import DailyOvertimeEntry from './pages/overtime/DailyOvertimeEntry';
 import ReturnedRequests from './pages/overtime/ReturnedRequests';
 import ManagerOvertime from './pages/overtime/ManagerOvertime';
+import OvertimePeriodPage from './pages/overtime-period/OvertimePeriodPage';
 import OvertimeFollowUp from './pages/overtime/OvertimeFollowUp';
 import ProjectOvertimeRequests from './pages/overtime/ProjectOvertimeRequests';
 import ProjectOvertimeHistory from './pages/overtime/ProjectOvertimeHistory';
@@ -39,6 +40,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/overtime-period" element={<OvertimePeriodPage />} />
           <Route path="/timesheet" element={<ServiceEntry key="Timesheet" name="Timesheet"><Timesheet /></ServiceEntry>}>
             <Route index element={<ServicePage><MyTasksRoute /></ServicePage>} />
             <Route element={<ProtectedRoute canAccess={(user) => user.isManager} />}>

@@ -84,6 +84,8 @@ const validationRules = {
 };
 const overtimeSchema = Yup.object(validationRules);
 
+const missingPeriod = "No overtime period has been configured for your department for the selected date. Please contact HR.";
+
 export default function DailyOvertimeEntry({ request, onCancel, onResubmitted }) {
   const { user, token } = useAuth();
 
@@ -147,6 +149,8 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
   const [projectRefresh, setProjectRefresh] = useState(0);
   const submissionDialog = useRef(null);
   const [submitting, setSubmitting] = useState(false);
+  const [invalidPeriod, setInvalidPeriod] = useState(null);
+  const periodBlocked = invalidPeriod !== null && invalidPeriod.start === startDateTime && invalidPeriod.end === endDateTime;
   const submissionInProgress = useRef(false);
 
   useEffect(() => {
@@ -222,7 +226,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
   }
 
   async function onSubmit(data) {
-    if (submissionInProgress.current) return; //Prevents duplicate submissions
+    if (submissionInProgress.current || periodBlocked) return;
 
     clearFeedback();
 
@@ -251,7 +255,12 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
       // a submitted request is no longer unsaved typing: the next visit starts with an empty form
       writeKept("overtime.newRequest", undefined);
     } catch (error) {
-      setError(error.message);
+      // Only a real submission response can block this worked interval.
+      if (error.message.startsWith("No overtime period has been configured for your department")) {
+        setInvalidPeriod({ start: details.startDateTime, end: details.endDateTime });
+      } else {
+        setError(error.message);
+      }
     } finally {
       submissionInProgress.current = false;
       setSubmitting(false);
@@ -506,9 +515,9 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
             </section>
 
             {/* API error */}
-            {error && (
+            {(periodBlocked || error) && (
               <p role="alert" className="text-[14px] text-(color:--danger)">
-                {error}
+                {periodBlocked ? missingPeriod : error}
               </p>
             )}
 
@@ -524,7 +533,7 @@ function OvertimeRequestForm({ token, request, onCancel, onResubmitted }) {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || periodBlocked}
                 className={`${styles.actionButton} w-auto border-none bg-(--primary) text-white [&:hover]:bg-(--primary-hover) disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 {editing ? "Resubmit Request" : "Submit Request"}
