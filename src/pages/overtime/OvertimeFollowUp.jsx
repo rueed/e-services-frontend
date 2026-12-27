@@ -1,11 +1,9 @@
 import OvertimePagination, { MonthNavigation } from "./OvertimePagination";
 import { useOvertimePage, jordanMonth } from "./useOvertimePage";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "./OvertimeApi";
 import { useAuth } from "../../context/AuthContext";
-import { findFollowUp } from "./findFollowUp.js";
-import { useOutletContext } from "react-router-dom";
-import { lastApprovalSeen, seenApprovalIds, useApprovalUpdates } from "./useApprovalUpdates";
+import { useApprovalUpdates } from "./useApprovalUpdates";
 import OvertimeApprovalDialog from "./OvertimeApprovalDialog";
 import OvertimeRejection from "./OvertimeRejection";
 import OvertimeRequestPreview from "./OverTimeRequestPreview";
@@ -55,46 +53,11 @@ export default function OvertimeFollowUp() {
     setDecisions({});
   }
 
-  const count = useOutletContext()?.followUp ?? 0;
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const [cursor, setCursor] = useState(null);
-  const [notificationId, setNotificationId] = useState(null);
-  const search = useRef(null);
   const { requests: filteredRequests, projects, loading, error, filters, changeFilters, pagination,
     refreshRequests } = useOvertimePage("/manager/follow-up", { ...defaultFilters, month: jordanMonth() }, clearSelection);
 
   const paused = Boolean(viewedRequest || returnTargets.length || confirmation.open ||
     selectedIds.length || Object.keys(decisions).length);
-  useEffect(() => () => search.current?.abort(), []);
-
-  async function showNotification() {
-    const controller = new AbortController();
-    search.current = controller;
-    setSearching(true);
-    setSearchError("");
-    try {
-      const result = await findFollowUp({
-        count, cursor, month: jordanMonth(), pageSize: pagination.pageSize,
-        readIds: seenApprovalIds(user.id, "followUpSeen"),
-        cutoff: lastApprovalSeen(user.id, "followUpSeen"),
-        get: params => api("/manager/follow-up?" + new URLSearchParams(params), "GET", undefined, controller.signal),
-      });
-      if (controller.signal.aborted) return;
-      setCursor(result.cursor ?? null);
-      if (result.status) {
-        setNotificationId(result.id);
-        changeFilters({ ...defaultFilters, status: result.status, month: result.month }, result.page);
-      } else if (!result.cursor) {
-        setSearchError("No matching notification found. Refreshing the list.");
-        refreshRequests();
-      }
-    } catch (failure) {
-      if (!controller.signal.aborted) setSearchError(failure.message);
-    } finally {
-      if (!controller.signal.aborted) setSearching(false);
-    }
-  }
 
   const newApprovals = useApprovalUpdates(
     user.id, "followUpSeen", filteredRequests,
@@ -179,26 +142,12 @@ export default function OvertimeFollowUp() {
       <div className="rounded-(--radius) border border-(--border) bg-(--surface) p-6 ot-card">
         <h2 className="m-0! text-[26px]! font-semibold">Overtime Follow-up</h2>
         <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
-        <p className={styles.mutedText}>
-          Review returned requests and track pending and final project approvals for your team.
-        </p>
-        {count > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <span>Notifications include returned requests and unread approvals across all months and pages.</span>
-            <button type="button" className={styles.viewButton} onClick={showNotification}
-              disabled={loading || searching || paused}>
-              {searching ? "Finding update…" : cursor ? "Continue searching" : "View notification"}
-            </button>
-            {searchError && <span role="alert" className={styles.fieldError}>{searchError}</span>}
-          </div>
-        )}
         {newApprovals > 0 && (
           <p role="status" className="text-(color:--success)">
             {newApprovals} new project {newApprovals === 1 ? "approval" : "approvals"} since your last visit.
           </p>
         )}
 
-        <fieldset disabled={searching} className="min-w-0">
         <div className="mt-6 flex flex-wrap items-end gap-3">
           <div className={`${styles.filterField} min-w-[150px] flex-1`}>
             <label className={styles.fieldLabel} htmlFor="project">
@@ -397,9 +346,6 @@ export default function OvertimeFollowUp() {
                     >
                       {statusLabels[request.status]}
                     </span>
-                    {request.id === notificationId && (
-                      <strong className="ml-2 text-xs text-(color:--primary)">Notification</strong>
-                    )}
                     {request.isLegacy && (
                       <div className={styles.mutedText}>Legacy · Approval history unavailable</div>
                     )}
@@ -479,7 +425,6 @@ export default function OvertimeFollowUp() {
           </table>
         </div>
         <OvertimePagination {...pagination} />
-        </fieldset>
 
         {viewedRequest && (
           <OvertimeRequestPreview

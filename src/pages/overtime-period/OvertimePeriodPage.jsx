@@ -208,12 +208,8 @@ function PeriodManagement({ departments }) {
           ? periods.map((p) => (p.id === saved.id ? saved : p))
           : [...periods, saved],
       );
-      const status = statusOf(saved, today);
       const successMessage =
-        (draft.id ? "Period updated." : "Period saved.") +
-        (status === "Current"
-          ? ""
-          : " " + status + " periods are outside the current list.");
+        (draft.id ? "Period updated." : "Period saved.");
       reset(blank);
       setNotification({ message: successMessage });
     } catch (failure) {
