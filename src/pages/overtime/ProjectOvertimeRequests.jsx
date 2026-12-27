@@ -48,7 +48,9 @@ export default function ProjectOvertimeRequests() {
 
   const defaults = { projectId: "", status: "", email: "", oldestFirst: true };
   const { requests: filteredRequests, projects, loading, error, filters, changeFilters,
-    pagination, refreshRequests } = useOvertimePage("/project-manager/requests", defaults, clearSelection);
+    pagination, refreshRequests } = useOvertimePage("/project-manager/requests", defaults, clearSelection,
+      Boolean(viewedRequest || returnTargets.length || confirmOpen || busy ||
+        selectedIds.length || Object.keys(requestDecisions).length));
   const { projectId, status, email, oldestFirst } = filters;
 
   const eligibleRequests = filteredRequests.filter(
@@ -118,7 +120,6 @@ export default function ProjectOvertimeRequests() {
       });
       setReview({ selectedIds: [], requestDecisions: {}, busy: false, submissionError: "" });
       setDialogs((previous) => ({ ...previous, confirmOpen: false }));
-      refreshRequests();
     } catch (error) {
       setReview((previous) => ({
         ...previous,

@@ -27,10 +27,11 @@ function EmployeeSubmissions({ employeeId }) {
   const [editingRequest, setEditingRequest] = useState(null);
   const [message, setMessage] = useState("");
   const { requests, projects, loading, error, filters, changeFilters, pagination, refreshRequests } =
-    useOvertimePage("/requests/returned", { ...defaultFilters, month: jordanMonth() });
+    useOvertimePage("/requests/returned", { ...defaultFilters, month: jordanMonth() }, undefined,
+      Boolean(editingRequest || viewedRequest));
 
   const newApprovals = useApprovalUpdates(
-    employeeId, "submissionsSeen", requests, Boolean(editingRequest || viewedRequest), refreshRequests,
+    employeeId, "submissionsSeen", requests, viewedRequest,
   );
 
   if (editingRequest) {
@@ -41,7 +42,6 @@ function EmployeeSubmissions({ employeeId }) {
         onResubmitted={(successMessage) => {
           setMessage(successMessage);
           setEditingRequest(null);
-          refreshRequests();
         }}
       />
     );
@@ -56,7 +56,7 @@ function EmployeeSubmissions({ employeeId }) {
       </p>
       {newApprovals > 0 && (
         <p role="status" className="text-(color:--success)">
-          {newApprovals} new {newApprovals === 1 ? "approval" : "approvals"} since your last visit.
+          {newApprovals} unread {newApprovals === 1 ? "approval" : "approvals"} on this page.
         </p>
       )}
       {message && (
