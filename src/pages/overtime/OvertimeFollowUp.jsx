@@ -53,16 +53,13 @@ export default function OvertimeFollowUp() {
     setDecisions({});
   }
 
-  const { requests: filteredRequests, projects, loading, error, filters, changeFilters, pagination,
-    refreshRequests } = useOvertimePage("/manager/follow-up", { ...defaultFilters, month: jordanMonth() }, clearSelection);
-
   const paused = Boolean(viewedRequest || returnTargets.length || confirmation.open ||
     selectedIds.length || Object.keys(decisions).length);
+  const { requests: filteredRequests, projects, loading, error, filters, changeFilters, pagination,
+    refreshRequests } = useOvertimePage("/manager/follow-up", { ...defaultFilters, month: jordanMonth() }, clearSelection, paused);
 
   const newApprovals = useApprovalUpdates(
-    user.id, "followUpSeen", filteredRequests,
-    paused,
-    refreshRequests,
+    user.id, "followUpSeen", filteredRequests, viewedRequest,
   );
 
   const eligible = filteredRequests.filter(canReview);
@@ -129,7 +126,6 @@ export default function OvertimeFollowUp() {
       });
       clearSelection();
       setConfirmation({ open: false, busy: false, error: "" });
-      refreshRequests();
     } catch (error) {
       setConfirmation({ open: true, busy: false, error: error.message });
     } finally {
@@ -144,7 +140,7 @@ export default function OvertimeFollowUp() {
         <MonthNavigation month={filters.month} onChange={(month) => changeFilters({ month })} />
         {newApprovals > 0 && (
           <p role="status" className="text-(color:--success)">
-            {newApprovals} new project {newApprovals === 1 ? "approval" : "approvals"} since your last visit.
+            {newApprovals} unread project {newApprovals === 1 ? "approval" : "approvals"} on this page.
           </p>
         )}
 

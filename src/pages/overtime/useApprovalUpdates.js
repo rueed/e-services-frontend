@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { overtimeChanged } from "./OvertimeApi";
+import { useEffect, useSyncExternalStore } from "react";
+import { countsChanged } from "./OvertimeApi";
 
-export function lastApprovalSeen(userId, tab) {
+function readStorage(userId, tab) {
   try {
     return localStorage.getItem(`overtime.${userId}.${tab}`) ?? "";
   } catch {
@@ -10,51 +10,53 @@ export function lastApprovalSeen(userId, tab) {
 }
 
 // Keep the old timestamp as a fixed cutoff for approvals read before pagination.
-export function seenApprovalIds(userId, tab) {
+export function lastApprovalSeen(userId, tab) {
+  return readStorage(userId, tab);
+}
+
+function parseIds(value) {
   try {
-    const ids = JSON.parse(localStorage.getItem(`overtime.${userId}.${tab}.ids`) ?? "[]");
+    const ids = JSON.parse(value || "[]");
     return Array.isArray(ids) ? ids.filter(Number.isInteger) : [];
   } catch {
     return [];
   }
 }
 
-export function useApprovalUpdates(userId, tab, requests, paused, refresh) {
-  const [seenOnEntry] = useState(() => new Set(seenApprovalIds(userId, tab)));
-  const cutoff = lastApprovalSeen(userId, tab);
+export function seenApprovalIds(userId, tab) {
+  return parseIds(readStorage(userId, tab + ".ids"));
+}
 
-  useEffect(() => {
-    if (paused) return;
-    function refreshList() {
-      if (!document.hidden) refresh(true);
-    }
-    window.addEventListener("focus", refreshList);
-    const timer = window.setInterval(refreshList, 30000);
-    return () => {
-      window.removeEventListener("focus", refreshList);
-      window.clearInterval(timer);
-    };
-  }, [paused, refresh]);
+function subscribe(listener) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(countsChanged, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(countsChanged, listener);
+  };
+}
 
+export function useApprovalUpdates(userId, tab, requests, viewedRequest) {
+  const key = `overtime.${userId}.${tab}`;
+  const cutoff = useSyncExternalStore(subscribe, () => lastApprovalSeen(userId, tab));
+  const storedIds = useSyncExternalStore(subscribe, () => readStorage(userId, tab + ".ids"));
+  const seen = new Set(parseIds(storedIds));
+
+  // A page load, a month change or a background refresh is not a read.
   useEffect(() => {
-    if (paused || document.hidden) return;
-    const seen = new Set(seenApprovalIds(userId, tab));
-    const before = seen.size;
-    for (const request of requests) {
-      if (request.status === "Approved" && request.reviewedAt > cutoff) {
-        seen.add(request.id);
-      }
-    }
-    if (before === seen.size) return;
+    if (viewedRequest?.status !== "Approved" || !(viewedRequest.reviewedAt > cutoff)) return;
+    const ids = new Set(seenApprovalIds(userId, tab));
+    if (ids.has(viewedRequest.id)) return;
+    ids.add(viewedRequest.id);
     try {
-      localStorage.setItem(`overtime.${userId}.${tab}.ids`, JSON.stringify([...seen]));
-      window.dispatchEvent(new Event(overtimeChanged));
+      localStorage.setItem(key + ".ids", JSON.stringify([...ids]));
     } catch {
-      // Keep the list usable when browser storage is disabled.
+      return;
     }
-  }, [paused, requests, tab, userId, cutoff]);
+    window.dispatchEvent(new Event(countsChanged));
+  }, [key, userId, tab, viewedRequest, cutoff]);
 
   return requests.filter(
-    (request) => request.status === "Approved" && request.reviewedAt > cutoff && !seenOnEntry.has(request.id),
+    request => request.status === "Approved" && request.reviewedAt > cutoff && !seen.has(request.id),
   ).length;
 }

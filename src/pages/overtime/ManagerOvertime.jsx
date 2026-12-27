@@ -35,7 +35,9 @@ export default function ManagerOvertime() {
   }
 
   const { requests: filteredRequests, projects, loading, error: loadError, filters, changeFilters,
-    pagination, refreshRequests } = useOvertimePage("/manager/requests", { projectId: "" }, clearSelection);
+    pagination } = useOvertimePage("/manager/requests", { projectId: "" }, clearSelection,
+      Boolean(activeDialog || busy || selectedIds.length ||
+        Object.values(requestDecisions).some(draft => draft.decision)));
   const pendingCount = pagination.totalCount;
 
   // Get selected requests
@@ -175,7 +177,6 @@ export default function ManagerOvertime() {
       setMessage(result.message);
       setActiveDialog(null);
       clearSelection();
-      refreshRequests();
     } catch (error) {
       setError(error.message);
     } finally {

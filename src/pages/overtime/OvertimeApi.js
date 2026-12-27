@@ -3,6 +3,8 @@ import { BASE_URL } from "../../api/client.js";
 import { getSelectedSessionId, reportUnauthorized } from "../../auth/session.js";
 
 export const overtimeChanged = "overtime:changed";
+export const countsChanged = "overtime:counts-changed";
+export const refreshOvertimeList = "overtime:refresh-list";
 
 //using create  we define commeon configuration 
 // The session lives in HttpOnly cookies: send them, plus this tab's session id (see client.js).

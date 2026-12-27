@@ -1,20 +1,36 @@
 import { useEffect, useState } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { api, overtimeChanged } from "./OvertimeApi";
+import {
+  api,
+  countsChanged,
+  overtimeChanged,
+  refreshOvertimeList,
+} from "./OvertimeApi";
 import { lastApprovalSeen, seenApprovalIds } from "./useApprovalUpdates";
+import { readKept } from "../../hooks/useKeptState";
+import { jordanMonth } from "./useOvertimePage";
 import "./overtime.css";
+
+// Use the same filters as each list, excluding sorting and pagination.
+function listFilters(path, monthly = false) {
+  const { month, projectId, email, status, overtimeType } = readKept(
+    `overtime${path}.filters`,
+    {},
+  );
+  return {
+    month: monthly ? month || jordanMonth() : undefined,
+    projectId: projectId ? Number(projectId) : undefined,
+    email: email || undefined,
+    status: status || undefined,
+    overtimeType: overtimeType || undefined,
+  };
+}
 
 function Badge({ count }) {
   if (!count) return null;
 
-  return (
-    <span
-      className="ot-tab-badge"
-    >
-      {count}
-    </span>
-  );
+  return <span className="ot-tab-badge">{count}</span>;
 }
 
 export default function OvertimeLayout() {
@@ -25,6 +41,8 @@ export default function OvertimeLayout() {
 
   useEffect(() => {
     let controller;
+    let pending;
+    let reloadList = false;
 
     async function refreshCounts() {
       controller?.abort();
@@ -36,31 +54,67 @@ export default function OvertimeLayout() {
           const seen = lastApprovalSeen(user.id, tab);
           if (seen) params.set(tab, seen);
         }
-        const path = params.size ? `/notification-counts?${params}` : "/notification-counts";
-        const data = await api(path, "POST", {
-          submissions: seenApprovalIds(user.id, "submissionsSeen"),
-          followUp: seenApprovalIds(user.id, "followUpSeen"),
-        }, signal);
-        if (!signal.aborted) setNotifications({ ...data, userId: user.id });
+        const path = params.size
+          ? `/notification-counts?${params}`
+          : "/notification-counts";
+        const data = await api(
+          path,
+          "POST",
+          {
+            submissionsFilters: listFilters("/requests/returned", true),
+            followUpFilters: listFilters("/manager/follow-up", true),
+            employeesFilters: listFilters("/manager/requests"),
+            projectFilters: listFilters("/project-manager/requests"),
+            submissions: seenApprovalIds(user.id, "submissionsSeen"),
+            followUp: seenApprovalIds(user.id, "followUpSeen"),
+          },
+          signal,
+        );
+        if (!signal.aborted) {
+          setNotifications((previous) =>
+            previous?.userId === user.id &&
+            Object.keys(data).every((key) => previous[key] === data[key])
+              ? previous
+              : { ...data, userId: user.id },
+          );
+        }
       } catch {
         if (!signal.aborted) setNotifications(null);
       }
     }
 
-    refreshCounts();
-    window.addEventListener(overtimeChanged, refreshCounts);
-    window.addEventListener("focus", refreshCounts);
-    window.addEventListener("storage", refreshCounts);
-    // Other employees and managers can change the counts while this tab is open.
+    // A status change can replace a row without changing the count.
+    function schedule(event) {
+      if (
+        event?.type === "storage" &&
+        event.key &&
+        !event.key.startsWith(`overtime.${user.id}.`)
+      )
+        return;
+      reloadList ||=
+        event?.type === overtimeChanged ||
+        event?.type === "focus" ||
+        event?.type === "poll";
+      controller?.abort();
+      window.clearTimeout(pending);
+      pending = window.setTimeout(() => {
+        if (reloadList) window.dispatchEvent(new Event(refreshOvertimeList));
+        reloadList = false;
+        refreshCounts();
+      }, event?.detail?.delay ?? 0);
+    }
+
+    schedule();
+    const events = [overtimeChanged, countsChanged, "focus", "storage"];
+    for (const event of events) window.addEventListener(event, schedule);
     const timer = window.setInterval(() => {
-      if (!document.hidden) refreshCounts();
+      if (!document.hidden) schedule({ type: "poll" });
     }, 30000);
 
     return () => {
-      controller.abort();
-      window.removeEventListener(overtimeChanged, refreshCounts);
-      window.removeEventListener("focus", refreshCounts);
-      window.removeEventListener("storage", refreshCounts);
+      controller?.abort();
+      window.clearTimeout(pending);
+      for (const event of events) window.removeEventListener(event, schedule);
       window.clearInterval(timer);
     };
   }, [pathname, user.id, token]);
@@ -73,11 +127,7 @@ export default function OvertimeLayout() {
     <div className="ot w-full box-border">
       {/* Navigation Tabs */}
       <nav className="ot-nav">
-        <NavLink
-          to="/overtime"
-          end
-          className={tabClassName}
-        >
+        <NavLink to="/overtime" end className={tabClassName}>
           My Overtime
         </NavLink>
         <NavLink to="/overtime/returned-requests" className={tabClassName}>
