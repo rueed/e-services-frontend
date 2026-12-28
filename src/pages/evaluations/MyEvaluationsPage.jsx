@@ -98,6 +98,13 @@ function MyEvaluationsPage() {
   // one shared manager comment for the whole "awaiting your response" batch
   // (a single Re-evaluate action applies the same comment to every objective in it)
   const batchManagerComment = awaitingMyResponse.find((o) => o.managerComment)?.managerComment;
+  // what the manager did last, so the employee knows what they are signing off on
+  const batchManagerReply = awaitingMyResponse.find((o) => o.managerReply)?.managerReply;
+  const managerDecision = batchManagerReply
+    ? 'Your manager replied to your review request and kept the rating. Sign off to finish, or ask for another review.'
+    : awaitingMyResponse.some((o) => o.managerAccepted === false)
+    ? 'Your manager re-evaluated your ratings. This rating is final: sign off to finish, or ask for another review.'
+    : 'Your manager approved your ratings as they are. Sign off to finish, or ask for another review.';
 
   // one combined status for everything together
   let overallStatus = { text: 'Needs rating', cls: 'badge-info' };
@@ -248,9 +255,15 @@ function MyEvaluationsPage() {
       {awaitingMyResponse.length > 0 && (
         <>
           <h3>Waiting on your response</h3>
+          <p className="muted-text">{managerDecision}</p>
           {batchManagerComment && (
             <p className="eval-note eval-batch-comment">
               <strong>Manager's comment:</strong> {batchManagerComment}
+            </p>
+          )}
+          {batchManagerReply && (
+            <p className="eval-note eval-batch-comment">
+              <strong>Manager's reply:</strong> {batchManagerReply}
             </p>
           )}
           <div className="slots-grid">

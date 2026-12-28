@@ -8,7 +8,7 @@ import './evaluations.css';
 import { LineSkeleton } from '../../components/feedback/Skeleton';
 
 const OBJECTIVE_ACTIONS = ['Created', 'Submitted', 'Approved', 'Rejected'];
-const EVAL_ACTIONS = ['SelfRated', 'ManagerApproved', 'ManagerReEvaluated', 'EmployeeSignedOff', 'EmployeeRequestedReview'];
+const EVAL_ACTIONS = ['SelfRated', 'ManagerApproved', 'ManagerReEvaluated', 'EmployeeSignedOff', 'EmployeeRequestedReview', 'ManagerReplied'];
 
 // title, icon and color for every kind of event
 const ACTIONS = {
@@ -18,6 +18,7 @@ const ACTIONS = {
   Rejected: { label: 'Objectives sent back', icon: XCircle, tone: 'rejected' },
   SelfRated: { label: 'Self-rated the objectives', icon: Star, tone: 'soft' },
   ManagerApproved: { label: 'Manager approved the rating', icon: ThumbsUp, tone: 'done' },
+  ManagerReplied: { label: 'Manager replied (rating unchanged)', icon: MessageSquare, tone: 'soft' },
   ManagerReEvaluated: { label: 'Manager re-evaluated', icon: RefreshCw, tone: 'mid' },
   EmployeeSignedOff: { label: 'Signed off', icon: PenLine, tone: 'done' },
   EmployeeRequestedReview: { label: 'Asked for another review', icon: MessageSquare, tone: 'mid' },
@@ -55,13 +56,25 @@ function sameDay(a, b) {
 
 // Objectives only ever move together (batches of 3+), so the same action on the same
 // day by the same actor is really ONE event, not one per objective — collapse those
-// into a single timeline step instead of repeating it 3 times.
+// into a single timeline step instead of repeating it 3 times. Different versions of the
+// objectives (Settings > Year Setup, "Revise") stay separate steps.
 function groupBatches(entries) {
+  // each objective's place = when it was created (its first entry), so every step lists
+  // the objectives in the same order the employee wrote them, whatever order the API used
+  const rank = new Map();
+  const keyOf = (e) => `${versionKey(e)}|${e.objectiveTitle}`;
+  const byId = [...entries].filter((e) => e.objectiveTitle).sort((x, y) => x.id - y.id);
+  // use the "Created" entry; an objective without one falls back to its first entry
+  [...byId.filter((e) => e.action === 'Created'), ...byId].forEach((e) => {
+    if (!rank.has(keyOf(e))) rank.set(keyOf(e), e.id);
+  });
+  const place = (e) => rank.get(keyOf(e)) ?? e.id;
   const groups = [];
   for (const e of entries) {
     const last = groups[groups.length - 1];
-    if (last && last.action === e.action && last.actorName === e.actorName && sameDay(last.createdAt, e.createdAt)) {
-      if (e.objectiveTitle) last.titles.push(e.objectiveTitle);
+    if (last && last.action === e.action && last.actorName === e.actorName && sameDay(last.createdAt, e.createdAt)
+        && last.version === e.version && last.yearName === e.yearName) {
+      if (e.objectiveTitle) last.items.push({ id: place(e), title: e.objectiveTitle });
       if (!last.note && e.note) last.note = e.note;
     } else {
       groups.push({
@@ -70,14 +83,56 @@ function groupBatches(entries) {
         actorIsSelf: e.actorIsSelf,
         createdAt: e.createdAt,
         note: e.note,
-        titles: e.objectiveTitle ? [e.objectiveTitle] : [],
+        yearName: e.yearName,
+        version: e.version,
+        items: e.objectiveTitle ? [{ id: place(e), title: e.objectiveTitle }] : [],
       });
     }
+  }
+  // list each step's objectives in that creation order
+  for (const g of groups) {
+    g.titles = g.items.sort((x, y) => x.id - y.id).map((x) => x.title);
+    delete g.items;
   }
   return groups;
 }
 
-function HistoryEvent({ group, userId }) {
+// Which version of the objectives a step belongs to. The API reads it from the entry's
+// objective (Objectives.Version + its PerformanceYear), so it never changes.
+function versionKey(item) {
+  return item.version == null ? 'none' : `${item.yearName ?? ''}|${item.version}`;
+}
+
+// Splits the (already ordered) steps into one section per year + version, each with
+// its own day headings. Sections follow the chosen order too: the newest version first
+// when "Newest first".
+function splitByVersion(groups, newestFirst) {
+  const sections = new Map();
+  for (const g of groups) {
+    const key = versionKey(g);
+    if (!sections.has(key)) {
+      sections.set(key, { key, yearName: g.yearName, version: g.version, items: [], start: g.createdAt });
+    }
+    const section = sections.get(key);
+    section.items.push(g);
+    if (new Date(g.createdAt) < new Date(section.start)) section.start = g.createdAt;
+  }
+  const list = [...sections.values()].sort((a, b) =>
+    newestFirst ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
+  for (const section of list) {
+    section.days = [];
+    section.items.forEach((g) => {
+      const title = dayTitle(g.createdAt);
+      if (section.days.length === 0 || section.days[section.days.length - 1].title !== title) {
+        section.days.push({ title, items: [] });
+      }
+      section.days[section.days.length - 1].items.push(g);
+    });
+  }
+  return list;
+}
+
+function HistoryEvent({ group, userId, showVersion }) {
   const meta = ACTIONS[group.action] || { label: group.action, icon: History, tone: 'soft' };
   const Icon = meta.icon;
   const time = new Date(group.createdAt);
@@ -93,7 +148,14 @@ function HistoryEvent({ group, userId }) {
             {time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </time>
         </div>
-        <div className="history-event-by">by {who}</div>
+        <div className="history-event-by">
+          by {who}
+          {showVersion && group.version != null && (
+            <span className="history-version" title="Performance year and version of the objectives">
+              {group.yearName ? `${group.yearName} · ` : ''}v{group.version}
+            </span>
+          )}
+        </div>
 
         {group.titles.length === 1 && <div className="history-objective">{group.titles[0]}</div>}
         {group.titles.length > 1 && (
@@ -153,12 +215,12 @@ export function HistoryDrawer({ userId, employeeName, onClose }) {
   // one timeline: pick a tab, pick the order, then split it by day
   const shown = (tab === 'objectives' ? objectiveGroups : tab === 'evaluation' ? evalGroups : [...objectiveGroups, ...evalGroups])
     .sort((a, b) => (newestFirst ? new Date(b.createdAt) - new Date(a.createdAt) : new Date(a.createdAt) - new Date(b.createdAt)));
-  const days = [];
-  shown.forEach((g) => {
-    const title = dayTitle(g.createdAt);
-    if (days.length === 0 || days[days.length - 1].title !== title) days.push({ title, items: [] });
-    days[days.length - 1].items.push(g);
-  });
+  // One section per objective version once the person has more than one (they revised,
+  // or a new year started). The newest one is the current version.
+  const versionKeys = [...new Set(entries.map(versionKey))];
+  const byVersion = versionKeys.length > 1;
+  const sections = splitByVersion(shown, newestFirst);
+  const latestKey = [...splitByVersion(groupBatches(entries), true)][0]?.key;
   const lastActivity = entries.length > 0
     ? entries.reduce((max, e) => (new Date(e.createdAt) > new Date(max) ? e.createdAt : max), entries[0].createdAt)
     : null;
@@ -223,15 +285,36 @@ export function HistoryDrawer({ userId, employeeName, onClose }) {
               </button>
             </div>
 
-            {days.length === 0 && <p className="history-empty">Nothing here yet.</p>}
-            {days.map((day) => (
-              <section key={day.title} className="history-day">
-                <h3 className="history-day-title">{day.title}</h3>
-                <ol className="history-events">
-                  {day.items.map((g, i) => <HistoryEvent key={i} group={g} userId={userId} />)}
-                </ol>
-              </section>
-            ))}
+            {shown.length === 0 && <p className="history-empty">Nothing here yet.</p>}
+            {sections.map((section) => {
+              const days = section.days.map((day) => (
+                <section key={day.title} className="history-day">
+                  <h3 className="history-day-title">{day.title}</h3>
+                  <ol className="history-events">
+                    {day.items.map((g, i) => <HistoryEvent key={i} group={g} userId={userId} showVersion={!byVersion} />)}
+                  </ol>
+                </section>
+              ));
+              if (!byVersion) return <div key={section.key}>{days}</div>;
+              const steps = section.items.length;
+              return (
+                <details key={section.key} className="history-version-section" open={section.key === latestKey}>
+                  <summary className="history-version-head">
+                    <span className="history-version-name">
+                      {section.version != null ? `Version ${section.version}` : 'Other activity'}
+                      {section.yearName && <small> · {section.yearName}</small>}
+                    </span>
+                    {section.key === latestKey
+                      ? <span className="badge badge-success">Current</span>
+                      : <span className="badge">Earlier version</span>}
+                    <span className="history-version-meta">
+                      {steps === 1 ? '1 step' : `${steps} steps`} · started {new Date(section.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                  </summary>
+                  <div className="history-version-body">{days}</div>
+                </details>
+              );
+            })}
           </>
         )}
       </aside>

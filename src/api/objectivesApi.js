@@ -8,6 +8,13 @@ export function getMyObjectives() {
   return apiRequest('/api/objectives/mine');
 }
 
+// GET /api/objectives/cycle
+// -> { year: { id, name, startDate, endDate } | null, version, canRevise }
+// The current performance year and which version of my objectives I am on.
+export function getObjectiveCycle() {
+  return apiRequest('/api/objectives/cycle');
+}
+
 // POST /api/objectives
 // data = { title, description, startDate, endDate }
 export function createObjective(data) {

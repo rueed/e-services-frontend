@@ -1,8 +1,5 @@
 import { CalendarDays, Clock } from 'lucide-react';
 import { durationText, formatDate, timeProgress, toDateInput } from './objectiveRules';
-// Evaluation is paused for this phase — keeping the import commented,
-// not deleted, so it's a one-line change to bring back.
-// import ObjectiveEvaluation from '../evaluations/ObjectiveEvaluation';
 
 // One submitted objective, read only (no greyed-out inputs).
 // The status is shown once, next to the page title.

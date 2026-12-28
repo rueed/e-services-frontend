@@ -6,11 +6,12 @@ import {
   updateObjective,
   submitDrafts,
   resubmitRejected,
+  getObjectiveCycle,
 } from '../../api/objectivesApi';
 import ObjectiveSlot from './ObjectiveSlot';
 import ObjectivesList from './ObjectivesList';
 import { ApprovalTracker, ConfirmDialog, WritingGuide } from './ObjectivesParts';
-import { AlertCircle, Plus, Save, Send, FileDown } from 'lucide-react';
+import { AlertCircle, Plus, Save, Send, FileDown, PenLine, CalendarRange } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { useToast } from '../../components/feedback/toastContext';
@@ -95,6 +96,9 @@ function ObjectivesPage() {
   const [notice, setNotice] = useState('');
   const [exporting, setExporting] = useState(false);
   const [confirm, setConfirm] = useState(null); // { title, text, label, action } while the popup is open
+  // { year: { id, name, startDate, endDate } | null, version, canRevise }
+  const [cycle, setCycle] = useState(null);
+  const [revising, setRevising] = useState(false); // writing the next version after "Revise"
 
   const hasSubmitted = objectives.some((o) => o.status !== 'Draft');
   const rejected = objectives.filter((o) => o.status === 'Rejected');
@@ -102,8 +106,9 @@ function ObjectivesPage() {
 
   async function load() {
     try {
-      const list = await getMyObjectives();
+      const [list, cycleInfo] = await Promise.all([getMyObjectives(), getObjectiveCycle()]);
       setObjectives(list);
+      setCycle(cycleInfo);
       const saved = readUnsaved(unsavedKey);
       const draftIds = list.filter((o) => o.status === 'Draft').map((o) => o.id);
       const rejectedIds = list.filter((o) => o.status === 'Rejected').map((o) => o.id);
@@ -113,7 +118,12 @@ function ObjectivesPage() {
       // (a card whose saved draft no longer exists becomes a new card)
       if (!submitted && saved?.slots?.length) {
         setSlots(saved.slots.map((slot) => (slot.id && !draftIds.includes(slot.id) ? { ...slot, id: null } : slot)));
+      } else if (submitted && saved?.revise && cycleInfo.canRevise) {
+        // was writing the next version: bring the new cards back
+        setRevising(true);
+        setSlots(saved.slots?.length ? saved.slots.map((slot) => ({ ...slot, id: null })) : buildSlots([]));
       } else {
+        setRevising(false);
         setSlots(buildSlots(list));
       }
 
@@ -134,8 +144,13 @@ function ObjectivesPage() {
   useEffect(() => {
     if (loading) return;
     const typedSomething = slots.some((slot) => !isBlank(slot));
-    writeUnsaved(unsavedKey, typedSomething || editSlots ? { slots: typedSomething ? slots : [], editSlots } : null);
-  }, [slots, editSlots, loading, unsavedKey]);
+    writeUnsaved(
+      unsavedKey,
+      typedSomething || editSlots || revising
+        ? { slots: typedSomething ? slots : [], editSlots, revise: revising || undefined }
+        : null,
+    );
+  }, [slots, editSlots, revising, loading, unsavedKey]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -174,7 +189,7 @@ function ObjectivesPage() {
 
   // Save Draft: saves every card that has something written, nothing is sent
   async function handleSaveDraft() {
-    setNotice('');
+    setNotice(''); 
     setError('');
 
     if (slots.every(isBlank)) {
@@ -246,6 +261,7 @@ function ObjectivesPage() {
       }
       await submitDrafts(ids);
       writeUnsaved(unsavedKey, null);
+      setRevising(false);
       toast('Objectives sent to your manager.');
       toast('An email was sent to your manager.');
       await load();
@@ -256,6 +272,34 @@ function ObjectivesPage() {
       setBusy(false);
       setConfirm(null);
     }
+  }
+
+  // after the manager approved: start writing the next version with empty cards.
+  // Nothing is saved until Save Draft / Submit; the approved version stays in the database.
+  function handleRevise() {
+    const next = (cycle?.version ?? 1) + 1;
+    setConfirm({
+      title: 'Revise your objectives?',
+      text: `You will write version ${next} of your ${cycle?.year?.name ?? ''} objectives and send it to your manager for approval. `
+        + `Version ${next - 1} stays saved in your history.`,
+      label: 'Revise',
+      action: () => {
+        setSlotErrors({});
+        setError('');
+        setSlots(buildSlots([]));
+        setRevising(true);
+        setConfirm(null);
+      },
+    });
+  }
+
+  // back to the approved version (cards already saved as drafts of the new version stay saved)
+  function cancelRevise() {
+    writeUnsaved(unsavedKey, null);
+    setRevising(false);
+    setSlotErrors({});
+    setLoading(true);
+    load();
   }
 
   function startEdit() {
@@ -328,17 +372,28 @@ function ObjectivesPage() {
 
   let title = 'Submit objectives';
   if (loading) title = 'Objectives';
+  else if (revising) title = 'Revise objectives';
   else if (hasSubmitted) title = 'My Objectives';
+
+  const noYear = !loading && cycle && !cycle.year;
+  const writing = !loading && !noYear && (!hasSubmitted || revising);
+  // the version shown in the header: the one being written while revising
+  const shownVersion = revising ? (cycle?.version ?? 1) + 1 : Math.max(cycle?.version ?? 1, 1);
 
   return (
     <div className="objectives-page">
       <PageHeader section="Performance" title={title}>
-        {!loading && editSlots === null && status && (
+        {!loading && cycle?.year && (
+          <span className="badge obj-version-chip" title={`${formatDate(cycle.year.startDate)} – ${formatDate(cycle.year.endDate)}`}>
+            <CalendarRange size={13} /> {cycle.year.name} · Version {shownVersion}
+          </span>
+        )}
+        {!loading && editSlots === null && !revising && status && (
           <span className={`badge badge-${status}`}>
             {STATUS_LABELS[status] || status}
           </span>
         )}
-        {!loading && hasSubmitted && editSlots === null && (
+        {!loading && hasSubmitted && editSlots === null && !revising && (
           <button type="button" className="btn-outline obj-export" onClick={handleExportPdf} disabled={exporting}>
             <FileDown size={16} /> {exporting ? 'Exporting...' : 'Export PDF'}
           </button>
@@ -349,10 +404,37 @@ function ObjectivesPage() {
       {notice && <p className="notice">{notice}</p>}
       {loading && <PageSkeleton cards={0} panels={1} />}
 
+      {/* 0) HR has not set up a year that contains today */}
+      {noYear && (
+        <div className="card revise-banner">
+          <span className="revise-icon"><CalendarRange size={20} /></span>
+          <div className="reject-text">
+            <strong>No performance year is open right now.</strong>
+            <p className="muted">HR has to set up the current year in Performance › Settings › Year Setup before you can write objectives.</p>
+          </div>
+        </div>
+      )}
+
       {/* 1) submitted: the list (and a banner when the manager rejected them) */}
-      {!loading && hasSubmitted && editSlots === null && (
+      {!loading && hasSubmitted && editSlots === null && !revising && (
         <>
           <ApprovalTracker status={status} objectives={objectives} />
+          {cycle?.canRevise && (
+            <div className="card revise-banner">
+              <span className="revise-icon"><PenLine size={20} /></span>
+              <div className="reject-text">
+                <strong>Your objectives are approved.</strong>
+                <p className="muted">
+                  Need to change them? You can write a new version (version {cycle.version + 1}) and send it
+                  for approval again, any time until {formatDate(cycle.year.endDate)}.
+                </p>
+              </div>
+              <button type="button" disabled={busy} onClick={handleRevise}>
+                <PenLine size={16} /> Revise
+              </button>
+            </div>
+          )}
+
           {rejected.length > 0 && (
             <div className="card reject-banner">
               <span className="reject-icon"><AlertCircle size={22} /></span>
@@ -412,12 +494,13 @@ function ObjectivesPage() {
         </>
       )}
 
-      {/* 3) not submitted yet: the cards + one bar with all the buttons */}
-      {!loading && !hasSubmitted && (
+      {/* 3) not submitted yet (or writing the next version): the cards + one bar with all the buttons */}
+      {writing && (
         <>
           <p className="muted">
-            Write at least {MIN_OBJECTIVES} objectives and send them together for approval.
-            You can save a draft and come back later.
+            {revising
+              ? `Write version ${shownVersion} of your objectives: at least ${MIN_OBJECTIVES}, sent together for approval. Version ${shownVersion - 1} stays saved in your history.`
+              : `Write at least ${MIN_OBJECTIVES} objectives and send them together for approval. You can save a draft and come back later.`}
           </p>
           <div className="obj-layout">
           <div className="slots-grid">
@@ -448,6 +531,11 @@ function ObjectivesPage() {
               {readyCount} of {slots.length} ready · at least {MIN_OBJECTIVES} needed
             </span>
             <div className="bar-buttons">
+              {revising && (
+                <button type="button" className="btn-outline" disabled={busy} onClick={cancelRevise}>
+                  Cancel
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-outline"

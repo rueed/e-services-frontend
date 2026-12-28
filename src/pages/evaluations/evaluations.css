@@ -685,3 +685,66 @@
 @media (max-width: 640px) {
   .team-eval-averages { grid-template-columns: 1fr; }
 }
+
+/* year + version of the objectives on a history step (Settings > Year Setup, "Revise") */
+.history-version {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e8eef8;
+  color: #062e66;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+/* one section per objective version (shown once someone has more than one) */
+.history-version-section {
+  margin-top: 14px;
+  padding: 10px 12px 4px;
+  border: 1px solid #e3eaf4;
+  border-radius: 14px;
+  background: #fbfcfe;
+}
+.history-version-section + .history-version-section { margin-top: 16px; }
+.history-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e3eaf4;
+}
+.history-version-name { font-size: 15px; font-weight: 700; color: #062e66; }
+.history-version-name small { font-size: 13px; font-weight: 600; color: #5b6b84; }
+.history-version-meta { width: 100%; font-size: 12px; color: #6b7a92; }
+.history-version-section .history-day-title { background: #fbfcfe; }
+
+/* versions are dropdowns: click a version header to open or close it (current one starts open) */
+details.history-version-section { padding-bottom: 10px; }
+details.history-version-section > summary.history-version-head {
+  list-style: none;
+  cursor: pointer;
+  position: relative;
+  padding-right: 34px;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+details.history-version-section > summary.history-version-head::-webkit-details-marker { display: none; }
+details.history-version-section > summary.history-version-head::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #062e66;
+  border-bottom: 2px solid #062e66;
+  transform: rotate(45deg);
+  transition: transform 160ms;
+}
+details.history-version-section[open] > summary.history-version-head::after { top: 10px; transform: rotate(-135deg); }
+details.history-version-section > summary.history-version-head:hover .history-version-name { text-decoration: underline; }
+details.history-version-section > summary.history-version-head:focus-visible { outline: 2px solid #062e66; outline-offset: 4px; border-radius: 8px; }
+details.history-version-section[open] > summary.history-version-head { padding-bottom: 8px; border-bottom: 1px solid #e3eaf4; }

@@ -42,8 +42,18 @@ export function reviewObjectiveRating(objectiveId, rating, comment) {
   });
 }
 
+// PUT /api/evaluations/objectives/{id}/reply
+// Manager only, after the rating is final (approved as-is or re-evaluated once) and the
+// employee asked for review: a message only. The rating does not change.
+export function replyToReview(objectiveId, message) {
+  return apiRequest(`/api/evaluations/objectives/${objectiveId}/reply`, {
+    method: 'PUT',
+    body: JSON.stringify({ message }),
+  });
+}
+
 // PUT /api/evaluations/objectives/{id}/signoff
-// The employee accepts the manager's re-evaluated rating as final.
+// The employee accepts the manager's final rating (approved as-is or re-evaluated).
 export function signOffObjectiveRating(objectiveId) {
   return apiRequest(`/api/evaluations/objectives/${objectiveId}/signoff`, {
     method: 'PUT',

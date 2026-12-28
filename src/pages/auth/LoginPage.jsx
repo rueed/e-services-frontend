@@ -51,10 +51,19 @@ function LoginSlide({ onOpen }) {
   </button>;
 }
 
+// Where to go after logging in: the page a link asked for (ProtectedRoute passes it), but
+// only a path inside this app ("/performance/..."), never "//other-site" or a full URL.
+function returnPath(state) {
+  const from = typeof state?.from === 'string' ? state.from : '';
+  return from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/\\') && from !== '/login' ? from : '/';
+}
+
 export default function LoginPage() {
   const { user, loading, sessionError, login, logoutError } = useAuth();
   const { state } = useLocation();
-  const [open, setOpen] = useState(Boolean(state?.passwordCreated || state?.adminRoleRemoved));
+  const target = returnPath(state);
+  // coming from a link (e.g. an email): show the login form straight away
+  const [open, setOpen] = useState(Boolean(state?.passwordCreated || state?.adminRoleRemoved || target !== '/'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -81,7 +90,7 @@ export default function LoginPage() {
   }
 
   if (loading || sessionError) return <SessionStatus />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={target} replace />;
   return <main className={open ? "login-split login-open" : "login-split"}>
     <section className="login-intro" aria-label="E-Services">
 

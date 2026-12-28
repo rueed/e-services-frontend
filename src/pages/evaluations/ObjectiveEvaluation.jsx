@@ -8,8 +8,9 @@ import './evaluations.css';
 // mode "manager": shows the employee's rating, and my own rating once I've reviewed it.
 // hideManagerComment: set true when the caller already shows the (shared, batch-level)
 // comment once above a list of cards, so it isn't repeated on every card.
+// hideManagerReply: the same for the manager's reply to a review request.
 // No overall status pill here — the combined status is shown once, at the page/popup level.
-export default function ObjectiveEvaluation({ objective, mode = 'employee', hideManagerComment = false }) {
+export default function ObjectiveEvaluation({ objective, mode = 'employee', hideManagerComment = false, hideManagerReply = false }) {
   const isManager = mode === 'manager';
   const status = objective.evaluationStatus;
 
@@ -61,6 +62,12 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee', hide
       {objective.employeeReviewMessage && (
         <p className="eval-note">
           <strong>Employee asked for review:</strong> {objective.employeeReviewMessage}
+        </p>
+      )}
+
+      {!hideManagerReply && objective.managerReply && (
+        <p className="eval-note">
+          <strong>{isManager ? 'Your reply' : "Manager's reply"}:</strong> {objective.managerReply}
         </p>
       )}
 

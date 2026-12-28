@@ -44,3 +44,16 @@
 @media (min-width: 761px) {
   .hub-header { position: sticky; top: 0; z-index: 15; }
 }
+
+/* Horizontal scroll everywhere: when the window is narrow, tables keep a usable
+   width and their box scrolls sideways instead of squeezing or clipping columns. */
+.hub-main { min-width: 0; }
+.hub-main :has(> table) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d2e6 transparent;
+}
+.hub-main :has(> table) > table { min-width: 680px; }
+.hub-main :has(> table)::-webkit-scrollbar { height: 8px; }
+.hub-main :has(> table)::-webkit-scrollbar-thumb { background: #c5d2e6; border-radius: 999px; }

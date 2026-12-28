@@ -17,6 +17,8 @@ const actions = {
   SelfRated: 'Self-rating sent',
   RatingsAccepted: 'Ratings accepted',
   RatingsReEvaluated: 'Ratings re-evaluated',
+  ManagerReplied: 'Manager replied',
+  RatingsKept: 'Manager replied', // older name of ManagerReplied
   SignedOff: 'Signed off',
   ReviewRequested: 'Review requested',
   PeriodEvaluationAdded: 'Period evaluation',

@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../auth/access';
 import Icon from './Icon';
 import { HistoryDrawer } from '../pages/evaluations/HistoryDrawer';
+import SettingsDrawer from '../pages/performance/SettingsDrawer';
 import { listMyConfiguredServices } from '../api/servicePermissionsApi';
 import Modal from './Modal';
 import { ADMIN_LINKS } from './adminLinks';
@@ -21,6 +22,7 @@ export default function DirectoryNav() {
   const [selectedService, setSelectedService] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false); // Performance settings (HR only)
   const denied = pathname.startsWith('/admin/') && !isAdmin(user);
   // Reload when an admin changes services, so a new one shows up right away.
   useEffect(() => {
@@ -57,6 +59,7 @@ export default function DirectoryNav() {
       {user.isManager && <NavLink to="/performance/my-team">My Team</NavLink>}
       {user.isManager && <NavLink to="/performance/team-evaluations">Team Evaluations</NavLink>}
       {isAdmin(user) && <NavLink to="/performance/employees">Employees</NavLink>}
+      {isAdmin(user) && <button type="button" className={settingsOpen ? 'active' : undefined} onClick={() => setSettingsOpen(true)}>Settings</button>}
     </details>}
     {services.includes('Timesheet') && <details open={pathname.startsWith('/timesheet')}>
       <summary><Icon name="calendar" />Timesheet<Icon name="down" size={18} /></summary>
@@ -81,6 +84,7 @@ export default function DirectoryNav() {
       {ADMIN_LINKS.map(link => <NavLink key={link.to} to={link.to}><Icon name={link.icon} />{link.label}</NavLink>)}
     </details>}
     {historyOpen && <HistoryDrawer onClose={() => setHistoryOpen(false)} />}
+    {settingsOpen && <SettingsDrawer onClose={() => setSettingsOpen(false)} />}
     {selectedService && <Modal title={selectedService} onClose={() => setSelectedService(null)}>
       <p>This service has been configured but is not available yet.</p>
     </Modal>}

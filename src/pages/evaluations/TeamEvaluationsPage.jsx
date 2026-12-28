@@ -3,7 +3,7 @@ import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getTeamMembers, reviewObjectiveRating } from '../../api/evaluationsApi';
+import { getTeamMembers, replyToReview, reviewObjectiveRating } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
@@ -14,7 +14,7 @@ import '../objectives/objectives.css';
 import KpiCard from '../performance/KpiCard';
 import { Avatar } from '../dashboard/DashParts';
 import { ratingLabel } from '../../components/ratingScale';
-import { Users, PenLine, Hourglass, CheckCircle2, Star, BellRing, ChevronRight, Check, RefreshCw, Download } from 'lucide-react';
+import { Users, PenLine, Hourglass, CheckCircle2, Star, BellRing, ChevronRight, Check, RefreshCw, Download, Send } from 'lucide-react';
 import { downloadCsv } from '../../utils/exportCsv';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { useToast } from '../../components/feedback/toastContext';
@@ -43,19 +43,28 @@ function tabOf(row) {
 }
 
 
+// when this person last did something: the newest change on any of their objectives
+function lastActivity(list) {
+  return list.reduce((max, o) => Math.max(max, new Date(o.updatedAt || o.createdAt).getTime() || 0), 0);
+}
+
 // Popup content: one employee's objectives.
 // - "pending": self-rated, waiting on the manager's review (first round, or after the
 //   employee asked for another look) — manager can Approve all, or Re-evaluate the whole
 //   batch at once with ONE shared comment (the same "treat it as one batch" rule used
 //   everywhere else: rate together, send together, approve together).
-// - "awaitingEmployee": manager already re-evaluated, waiting on the employee's sign-off
-//   or review request — read-only for the manager.
+//   The manager decides once: after approve or re-evaluate the rating is final. When the
+//   employee asks for review again, the manager can only reply with a message.
+//   (The backend refuses a second decision too.)
+// - "awaitingEmployee": manager approved or re-evaluated, waiting on the employee's
+//   sign-off or review request — read-only for the manager.
 // - "resolved": done (approved, or employee signed off).
 function TeamMemberEvaluations({ employee, objectives, onChanged }) {
   // hooks first, always — even for the "not enough objectives yet" early return below
   const [reEvaluating, setReEvaluating] = useKeptState(`evaluations.member.${employee.id}.reEvaluating`, false);
   const [picks, setPicks] = useKeptState(`evaluations.member.${employee.id}.picks`, {}); // { [objectiveId]: number } manager's new rating
   const [reEvalComment, setReEvalComment] = useKeptState(`evaluations.member.${employee.id}.reEvalComment`, ''); // one shared comment for the whole batch
+  const [reply, setReply] = useKeptState(`evaluations.member.${employee.id}.reply`, ''); // later rounds: reply to the review request
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
   const toast = useToast();
@@ -98,6 +107,10 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
   const selfAvg = average(objectives.map((o) => o.selfRating));
   const managerAvg = average(objectives.map((o) => o.managerRating));
   const changedCount = pending.filter((o) => picks[o.id] != null && picks[o.id] !== o.selfRating).length;
+  // the rating is final once the manager has decided: answer a review request with a reply
+  const isLaterRound = pending.some((o) => o.managerRating != null);
+  const batchReply = awaitingEmployee.find((o) => o.managerReply)?.managerReply;
+  const batchResolvedReply = resolved.find((o) => o.managerReply)?.managerReply;
 
   function pick(objectiveId, value) {
     setPicks((p) => ({ ...p, [objectiveId]: value }));
@@ -108,7 +121,29 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     setNote(null);
     try {
       await Promise.all(pending.map((o) => reviewObjectiveRating(o.id, null)));
-      toast(`${employee.fullName}'s ratings approved.`);
+      toast(`${employee.fullName}'s ratings approved. Waiting for them to sign off.`);
+      toast('An email was sent to the employee.');
+      await onChanged();
+    } catch (err) {
+      setNote({ text: err.message, isError: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // later rounds: keep the rating and reply to the employee's review request
+  async function handleKeepAndReply() {
+    const text = reply.trim();
+    if (!text) {
+      setNote({ text: 'Write a reply to the employee.', isError: true });
+      return;
+    }
+    setSaving(true);
+    setNote(null);
+    try {
+      await Promise.all(pending.map((o) => replyToReview(o.id, text)));
+      setReply('');
+      toast(`Reply sent to ${employee.fullName}. The ratings stay the same.`);
       toast('An email was sent to the employee.');
       await onChanged();
     } catch (err) {
@@ -206,6 +241,12 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
               <strong>Employee rating</strong>
               <RatingPicker value={o.selfRating} readOnly />
             </div>
+            {isLaterRound && o.managerRating != null && (
+              <div className="rating-row rating-final">
+                <strong>Your rating (final)</strong>
+                <RatingPicker value={o.managerRating} readOnly />
+              </div>
+            )}
             {reEvaluating && (
               <div className="rating-row">
                 <strong>New rating</strong>
@@ -226,13 +267,28 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
           <p className="popup-review-title">
             <strong>Your decision</strong>
             <span className="muted">
-              {reEvaluating
+              {isLaterRound
+                ? 'The employee asked for another review. Your rating is final, so you can only reply to them. It applies to them together.'
+                : reEvaluating
                 ? `Change the ratings you disagree with (${changedCount} different from the employee's), then explain why. They are sent together.`
                 : 'Approve the employee\'s ratings as they are, or re-evaluate them. It applies to them together.'}
             </span>
           </p>
         <div className="eval-page-actions">
-          {!reEvaluating && (
+          {isLaterRound && (
+            <>
+              <textarea
+                className="eval-comment-input"
+                placeholder="Reply to the employee (required, applies to the whole batch)"
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+              />
+              <button className="btn-primary" type="button" disabled={saving} onClick={handleKeepAndReply}>
+                <Send size={15} /> {saving ? 'Sending...' : 'Send reply'}
+              </button>
+            </>
+          )}
+          {!isLaterRound && !reEvaluating && (
             <>
               <button className="btn-primary" type="button" disabled={saving} onClick={handleApproveAll}>
                 <Check size={16} /> Approve as-is
@@ -247,7 +303,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
               </button>
             </>
           )}
-          {reEvaluating && (
+          {!isLaterRound && reEvaluating && (
             <>
               <textarea
                 className="eval-comment-input"
@@ -284,6 +340,11 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
               <strong>Manager's comment:</strong> {batchManagerComment}
             </p>
           )}
+          {batchReply && (
+            <p className="eval-note eval-batch-comment">
+              <strong>Your reply:</strong> {batchReply}
+            </p>
+          )}
           <div className="slots-grid">
             {awaitingEmployee.map((o, i) => (
               <div className="card objective-form popup-obj" key={o.id}>
@@ -292,7 +353,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
                   <h2>{o.title}</h2>
                 </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
-                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
+                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment hideManagerReply />
               </div>
             ))}
           </div>
@@ -306,6 +367,11 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
               <strong>Manager's comment:</strong> {batchResolvedComment}
             </p>
           )}
+          {batchResolvedReply && (
+            <p className="eval-note eval-batch-comment">
+              <strong>Your reply:</strong> {batchResolvedReply}
+            </p>
+          )}
           <div className="slots-grid">
             {resolved.map((o, i) => (
               <div className="card objective-form popup-obj" key={o.id}>
@@ -314,7 +380,7 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
                   <h2>{o.title}</h2>
                 </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
-                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment />
+                <ObjectiveEvaluation objective={o} mode="manager" hideManagerComment hideManagerReply />
               </div>
             ))}
           </div>
@@ -380,10 +446,14 @@ function TeamEvaluationsPage() {
 
   // one row per team member
   const rows = members.map((m) => {
-    const own = objectives.filter((o) => o.userId === m.id);
+    // keep the order the employee created them in (the API sends newest first)
+    const own = objectives
+      .filter((o) => o.userId === m.id)
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
     return {
       member: m,
       own,
+      latest: lastActivity(own),
       waiting: own.filter((o) => o.evaluationStatus === 'PendingManagerReview').length,
       evalStatus: evaluationStatus(own),
       selfAvg: average(own.map((o) => o.selfRating)),
@@ -396,8 +466,8 @@ function TeamEvaluationsPage() {
   const visibleRows = rows
     .filter((r) => tab === 'All' || tabOf(r) === tab)
     .filter((r) => !query || `${r.member.fullName || ''} ${r.member.email || ''}`.toLowerCase().includes(query))
-    // the people waiting for my review first
-    .sort((a, b) => (b.waiting > 0) - (a.waiting > 0));
+    // whoever did something most recently first
+    .sort((a, b) => b.latest - a.latest);
 
   function handleExport() {
     const fmt = (v) => (v != null ? v.toFixed(1) : '');

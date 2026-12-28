@@ -29,11 +29,17 @@ function exportCsv(rows, showOrg) {
 }
 
 const SORTS = {
+  recent: (a, b) => b.latest - a.latest,
   name: (a, b) => a.employee.fullName.localeCompare(b.employee.fullName),
   department: (a, b) => (a.employee.department || '').localeCompare(b.employee.department || ''),
   pending: (a, b) => b.pending - a.pending,
   objectives: (a, b) => b.list.length - a.list.length,
 };
+
+// when this person last did something: the newest change on any of their objectives
+function lastActivity(list) {
+  return list.reduce((max, o) => Math.max(max, new Date(o.updatedAt || o.createdAt).getTime() || 0), 0);
+}
 
 // Table of employees with a search box and status tabs.
 // Clicking a row opens their objectives in a popup.
@@ -53,7 +59,7 @@ function EmployeesTable({
   const tab = tabProp ?? tabState;
   const setTab = onTabChange ?? setTabState;
   const [department, setDepartment] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.department`, 'All'); // HR only
-  const [sortBy, setSortBy] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.sortBy`, 'name'); // HR only
+  const [sortBy, setSortBy] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.sortBy`, 'recent'); // HR only
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
 
     // freeze the page behind the popup so it can't be scrolled while it's open
@@ -72,10 +78,14 @@ function EmployeesTable({
 
   // one row per employee, with their objectives and their single status
   const rows = employees.map((employee) => {
-    const list = objectives.filter((o) => o.userId === employee.id);
+    // keep the order the employee created them in (the API sends newest first)
+    const list = objectives
+      .filter((o) => o.userId === employee.id)
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
     return {
       employee,
       list,
+      latest: lastActivity(list),
       status: personStatus(list),
       pending: list.filter((o) => o.status === 'PendingApproval').length,
       evalStatus: evaluationStatus(list),
@@ -95,9 +105,8 @@ function EmployeesTable({
       .includes(text);
     return matchesTab && matchesSearch && inDepartment(r);
   });
-  if (showOrg) visible.sort(SORTS[sortBy]);
-  // a manager sees the people waiting for a decision first
-  if (canReview) visible.sort((a, b) => (b.pending > 0) - (a.pending > 0));
+  // HR picks the order; a manager's team shows whoever did something most recently first
+  visible.sort(showOrg ? SORTS[sortBy] : SORTS.recent);
 
   const opened = rows.find((r) => r.employee.id === openId);
 
@@ -129,6 +138,7 @@ function EmployeesTable({
                 {departments.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
               <select className="people-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort by">
+                <option value="recent">Sort: Latest update</option>
                 <option value="name">Sort: Name</option>
                 <option value="department">Sort: Department</option>
                 <option value="pending">Sort: Most pending</option>

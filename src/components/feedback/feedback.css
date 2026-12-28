@@ -1,8 +1,8 @@
 /* ---------- toasts ---------- */
 .toasts {
   position: fixed;
+  top: 88px;
   right: 20px;
-  bottom: 20px;
   z-index: 2000;
   display: flex;
   flex-direction: column;
@@ -39,7 +39,7 @@
   cursor: pointer;
 }
 .toast button:hover { opacity: 1; background: #ffffff22; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } }
 
 /* ---------- loading placeholders ---------- */
 .skeleton {
@@ -97,3 +97,4 @@
   cursor: pointer;
 }
 .crash-card button:hover { background: #154887; }
+@media (max-width: 760px) { .toasts { top: 16px; right: 12px; left: 12px; } .toast { min-width: 0; max-width: none; } }

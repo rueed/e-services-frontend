@@ -1,0 +1,107 @@
+/* Performance > Settings drawer (SettingsDrawer.jsx). Cards come from side-drawer.css. */
+
+/* the "Settings" entry in the Performance menu: a button that looks like the menu links */
+.perf .perf-nav .perf-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.perf .perf-nav .perf-nav-button:hover { background: var(--primary-soft); color: var(--primary); }
+.perf .perf-nav .perf-nav-button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.history-drawer .settings-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 4px 8px 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-drawer .settings-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e3eaf4;
+  border-radius: 12px;
+  color: #0c1c3a;
+  text-align: left;
+  cursor: pointer;
+}
+.history-drawer .settings-item + .settings-item { margin-top: 8px; }
+.history-drawer .settings-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+.history-drawer .settings-item-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.history-drawer .settings-item-text { display: grid; gap: 2px; flex: 1; }
+.history-drawer .settings-item-text strong { font-size: 14px; }
+.history-drawer .settings-item-text small { font-size: 12px; color: #6b7a92; }
+
+.history-drawer .settings-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 10px;
+  border: 1px dashed #b9c7dc;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.history-drawer .settings-add:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+.history-drawer .settings-form { display: grid; gap: 10px; margin-bottom: 14px; }
+.history-drawer .settings-form h4 { margin: 0; font-size: 14px; }
+.history-drawer .settings-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: #5b6b84; }
+.history-drawer .settings-form-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.history-drawer .settings-form-actions,
+.history-drawer .settings-confirm { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.history-drawer .settings-confirm { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3eaf4; }
+.history-drawer .settings-confirm span { margin-right: auto; font-size: 13px; font-weight: 600; }
+
+.history-drawer .settings-year { display: grid; gap: 4px; }
+.history-drawer .settings-year-top { display: flex; align-items: center; gap: 8px; }
+.history-drawer .settings-year-top strong { font-size: 15px; }
+.history-drawer .settings-year-actions { margin-left: auto; display: flex; gap: 4px; }
+.history-drawer .settings-year-actions .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e3eaf4;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6b84;
+  cursor: pointer;
+}
+.history-drawer .settings-year-actions .icon-btn:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+.history-drawer .settings-year-actions .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.history-drawer .settings-year-dates { font-size: 14px; color: #0c1c3a; }

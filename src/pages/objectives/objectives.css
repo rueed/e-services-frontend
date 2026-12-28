@@ -637,3 +637,22 @@
 
 /* Export PDF button next to the page title */
 .objectives-page .obj-export { margin-left: auto; padding: 7px 14px; font-size: 14px; }
+
+/* ---- performance year + version (Settings > Year Setup, "Revise") ---- */
+.objectives-page .obj-version-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.objectives-page .revise-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-left: 4px solid var(--primary);
+  margin-bottom: var(--space-4);
+}
+.objectives-page .revise-banner p { margin: 2px 0 0; }
+.objectives-page .revise-banner button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.revise-icon { flex: none; color: var(--primary); display: grid; }
