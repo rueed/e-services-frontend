@@ -66,7 +66,7 @@ export function buildHierarchy(employees) {
       current = parents.get(current);
     }
 
-    if (path.has(current)) {     //هون اذا اكتشفنا حلقة في العلاقات الادارية
+    if (path.has(current)) {     
       let member = current;
 
       do {

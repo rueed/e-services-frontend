@@ -190,3 +190,57 @@
 @media(prefers-reduced-motion:reduce) {
   .service-page .service-drawer,.service-page .drawer-scrim,.service-page .service-switch-row input,.service-page .service-switch-row input::after { transition-duration: .01ms; }
 }
+/* Service header actions */
+.service-page .service-card header .service-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Both buttons */
+.service-page .service-header-actions .btn {
+  margin: 0;
+  width: auto;
+  white-space: nowrap;
+}
+
+/* Retrieve Services button */
+.service-page .service-card header .service-header-actions .btn-secondary {
+  color: #35658A;
+  background: #fff;
+  border: 1px solid #35658A;
+}
+
+.service-page .service-card header .service-header-actions .btn-secondary:hover {
+  background: #EAF2F8;
+}
+
+/* Responsive layout */
+@media (max-width: 760px) {
+  .service-page .service-card header .service-header-actions {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .service-page .service-header-actions .btn {
+    flex: 1;
+  }
+}
+.deleted-service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid #d4dee7;
+}
+
+.deleted-service-row strong {
+  color: #243B53;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

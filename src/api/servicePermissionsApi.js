@@ -63,3 +63,20 @@ export function renameService(serviceId, displayName) {
 export function deleteService(serviceId) {
   return adminRequest(`admin/services/${encodeURIComponent(serviceId)}`, { method: 'DELETE' });
 }
+
+// Get all deleted services
+export async function listDeletedServices(signal) {
+  const data = await adminRequest('admin/services/deleted', {
+    signal
+  });
+
+  return requireList(data?.services);
+}
+
+// Restore a deleted service
+export function restoreService(serviceId) {
+  return adminRequest(
+    `admin/services/${encodeURIComponent(serviceId)}/restore`,
+    { method: 'PUT' }
+  );
+}
