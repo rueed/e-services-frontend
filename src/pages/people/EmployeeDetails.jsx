@@ -8,6 +8,8 @@ import { Avatar } from '../dashboard/DashParts';
 import { durationText, formatDate, toDateInput } from '../objectives/objectiveRules';
 import { CalendarDays, Clock, Check, X, AlertCircle } from 'lucide-react';
 import { useKeptState } from '../../hooks/useKeptState.js';
+import VersionChip from '../performance/VersionChip';
+import { versionOf } from '../dashboard/dashboardData';
 
 
 
@@ -29,6 +31,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
     (o) => o.status === 'Rejected' && o.rejectionReason
   );
   const evalStatus = showEvaluation ? evaluationStatus(objectives) : null;
+  const revisedVersion = versionOf(objectives);
 
   // one shared manager comment / employee message for the whole approved batch —
   // a single re-evaluate / ask-for-review action applies to all of them together,
@@ -77,6 +80,7 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
           </div>
           <span className={`status-chip status-${status}`} title="Objectives status">Objectives: {personStatusName(status)}</span>
           {evalStatus && <span className={`badge ${evalStatus.cls}`} title="Evaluation status">Evaluation: {evalStatus.text}</span>}
+          <VersionChip objectives={objectives} />
           <HistoryButton userId={employee.id} employeeName={employee.fullName} style={{ marginLeft: 'auto' }} />
         </div>
       </div>
@@ -94,6 +98,13 @@ function EmployeeDetails({ employee, objectives, canReview, showEvaluation, onAp
             <p>{rejectedWithReason.rejectionReason}</p>
           </div>
         </div>
+      )}
+
+      {revisedVersion > 1 && pendingCount > 0 && (
+        <p className="version-note">
+          <strong>Revised objectives.</strong> This is version {revisedVersion}: the employee rewrote their approved
+          objectives. Version {revisedVersion - 1} stays in their history.
+        </p>
       )}
 
       {objectives.length === 0 && <p className="muted">No objectives yet.</p>}

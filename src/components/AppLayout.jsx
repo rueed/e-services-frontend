@@ -33,7 +33,6 @@ const PAGE_TITLES = {
   '/admin/services': 'Service Management',
   '/admin/departments': 'Departments',
   '/admin/activity-logs': 'Activity Log',
-  '/admin/email-logs': 'Email Log',
 };
 
 export default function AppLayout() {

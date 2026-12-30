@@ -748,3 +748,111 @@ details.history-version-section[open] > summary.history-version-head::after { to
 details.history-version-section > summary.history-version-head:hover .history-version-name { text-decoration: underline; }
 details.history-version-section > summary.history-version-head:focus-visible { outline: 2px solid #062e66; outline-offset: 4px; border-radius: 8px; }
 details.history-version-section[open] > summary.history-version-head { padding-bottom: 8px; border-bottom: 1px solid #e3eaf4; }
+
+/* HR's evaluation windows (EvaluationDeadlines.jsx) */
+.eval-windows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 14px 18px;
+}
+.eval-windows-year {
+  font-weight: 700;
+  color: var(--primary);
+  padding-right: 18px;
+  border-right: 1px solid var(--border);
+}
+.eval-window { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.eval-window-label { font-weight: 600; color: var(--text); }
+.eval-window-dates { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 14px; }
+.eval-missed-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7e9eb;
+  color: #a3404a;
+  font-weight: 600;
+  font-size: 14px;
+}
+.eval-missed-flag svg { flex-shrink: 0; margin-top: 2px; }
+
+/* status badge followed by the deadline badges (Team Evaluations) */
+.team-eval-page .badge + .badge,
+.people-popup .badge + .badge { margin-left: 6px; }
+
+/* ---- design polish for the evaluation windows / deadlines ---- */
+/* the windows banner: one tidy strip, each window as its own small card */
+.card.eval-windows {
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid #dbe4f0;
+  border-radius: 14px;
+  background: #f7f9fd;
+  box-shadow: none;
+}
+.eval-windows-year {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px 0 6px;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+.eval-windows .eval-window {
+  flex: 1 1 260px;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid #e3eaf4;
+  border-radius: 12px;
+  background: #fff;
+}
+.eval-windows .eval-window-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #5b6b84; width: 100%; }
+.eval-windows .eval-window-dates { font-size: 14px; font-weight: 600; color: #0c1c3a; }
+.eval-windows .eval-window-dates svg { color: var(--primary); }
+.eval-windows .eval-window .badge { margin-left: auto; }
+.eval-windows .eval-window:has(.badge-success) { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+@media (max-width: 640px) { .eval-windows-year { border-right: 0; padding: 0 6px; width: 100%; } }
+
+/* "did not self-rate before the deadline": a calm rose notice with an accent bar */
+.eval-missed-flag {
+  border-left: 3px solid #b9545e;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+}
+
+/* "Rate alone" heading in the Team Evaluations popup */
+.people-popup h3:has(+ .eval-missed-flag),
+h3:has(+ .eval-missed-flag) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 10px;
+  padding-top: 18px;
+  border-top: 1px solid #e3eaf4;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0c1c3a;
+}
+h3:has(+ .eval-missed-flag)::before {
+  content: '';
+  width: 4px;
+  height: 18px;
+  border-radius: 4px;
+  background: #b9545e;
+}
+
+/* "your window closed" line above the objectives */
+.eval-note.error-text {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 3px solid #b9545e;
+  background: #fbf3f4;
+  font-size: 13.5px;
+}

@@ -1,7 +1,8 @@
 // Settings > Year Setup (HR / Admin only). See docs/contract.md.
 import { apiRequest } from './client';
 
-// GET /api/performance-years -> [{ id, name, startDate, endDate, isCurrent, objectiveCount }]
+// GET /api/performance-years -> [{ id, name, startDate, endDate, isCurrent, objectiveCount,
+//   selfAssessmentStart, selfAssessmentEnd, managerAssessmentStart, managerAssessmentEnd, assessmentCount }]
 export function listPerformanceYears() {
   return apiRequest('/api/performance-years');
 }
@@ -19,4 +20,10 @@ export function updatePerformanceYear(id, data) {
 // DELETE /api/performance-years/{id}  (only a year without objectives)
 export function deletePerformanceYear(id) {
   return apiRequest(`/api/performance-years/${id}`, { method: 'DELETE' });
+}
+
+// PUT /api/performance-years/{id}/assessment-windows (Settings > Assessment Setup)
+// data = { selfAssessmentStart, selfAssessmentEnd, managerAssessmentStart, managerAssessmentEnd }, all or none (null)
+export function setAssessmentWindows(id, data) {
+  return apiRequest(`/api/performance-years/${id}/assessment-windows`, { method: 'PUT', body: JSON.stringify(data) });
 }

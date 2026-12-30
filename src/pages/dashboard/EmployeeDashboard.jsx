@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ClipboardList, CheckCircle2, PenLine, Star, Check } from 'lucide-react';
+import { ClipboardList, CheckCircle2, PenLine, Star, Check, Layers, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getMyObjectives } from '../../api/objectivesApi';
+import { getMyObjectives, getObjectiveCycle } from '../../api/objectivesApi';
+import { getEvaluationWindows } from '../../api/evaluationsApi';
+import { mySelfAssessmentCard } from './deadlineStats';
 import KpiCard from '../performance/KpiCard';
+import VersionChip from '../performance/VersionChip';
 import StatusDonut from './StatusDonut';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { PanelHead, ProgressRow } from './DashParts';
-import { byStatus } from './dashboardData';
+import { byStatus, versionOf } from './dashboardData';
 
 // Employee dashboard: "am I on track, and what should I do next?"
 export default function EmployeeDashboard() {
   const [objectives, setObjectives] = useState([]);
+  const [cycle, setCycle] = useState(null); // { year, version, canRevise } — only for the version line
+  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows, for one card
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -18,8 +23,14 @@ export default function EmployeeDashboard() {
   useEffect(() => {
     async function load() {
       try {
-        const objectivesData = await getMyObjectives();
+        const [objectivesData, cycleData, windowsData] = await Promise.all([
+          getMyObjectives(),
+          getObjectiveCycle().catch(() => null),
+          getEvaluationWindows().catch(() => null),
+        ]);
         setObjectives(objectivesData);
+        setCycle(cycleData);
+        setDeadlines(windowsData);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -119,21 +130,39 @@ export default function EmployeeDashboard() {
   const currentStep = steps.findIndex((st) => !st.done);
   const stepsDone = steps.filter((st) => st.done).length;
 
+  // which version of my objectives this is, and whether I can still write a new one
+  const version = Math.max(cycle?.version ?? versionOf(objectives), 1);
+  const versionNote = cycle?.canRevise
+    ? 'You can still revise them once'
+    : version > 1 ? 'Revised version' : null;
+
+  const assessmentCard = objectives.length > 0 ? mySelfAssessmentCard(objectives, deadlines?.windows) : null;
+
   return (
     <>
       <div className="kpi-grid">
         <KpiCard label="My objectives" value={objectives.length} icon={<ClipboardList size={20} />} tone="primary"
           hint={objectives.length < 3 ? 'at least 3 are needed' : undefined} />
+        <KpiCard label="Objectives version" value={objectives.length > 0 ? `Version ${version}` : '-'} icon={<Layers size={20} />} tone="primary"
+          hint={[cycle?.year?.name, objectives.length === 0 ? 'no objectives yet' : versionNote?.toLowerCase() || 'first version'].filter(Boolean).join(' · ')} />
         <KpiCard label="Objectives status" value={objectivesStatus} icon={<CheckCircle2 size={20} />} tone="success"
           hint={submitted ? 'sent to your manager' : 'not sent yet'} />
         <KpiCard label="Objectives rated" value={`${rated} of ${approved.length}`} icon={<PenLine size={20} />} tone="warning"
           hint={`${reviewed} reviewed by your manager`} />
         <KpiCard label="Average rating" value={averageRating} icon={<Star size={20} />} tone="primary"
           hint={managerRatings.length > 0 ? 'out of 5, from your manager' : 'no final ratings yet'} />
+        {assessmentCard && (
+          <KpiCard label="Self-assessment" value={assessmentCard.value} icon={<ClipboardCheck size={20} />} tone={assessmentCard.tone}
+            hint={assessmentCard.hint} />
+        )}
       </div>
 
       <div className="dash-panel dash-journey">
         <PanelHead title="My evaluation progress">
+          {objectives.length > 0 && (
+            <VersionChip yearName={cycle?.year?.name} version={version} title={versionNote || undefined} />
+          )}
+          {objectives.length > 0 && versionNote && <span className="muted-text">{versionNote}</span>}
           <span className="muted-text">{stepsDone} of {steps.length} steps done</span>
         </PanelHead>
         <ol className="journey">

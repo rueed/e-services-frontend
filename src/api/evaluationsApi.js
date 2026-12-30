@@ -79,3 +79,16 @@ export function getMyHistory() {
 export function getUserHistory(userId) {
   return apiRequest(`/api/history/user/${userId}`);
 }
+// GET /api/evaluations/windows -> { year: { id, name, startDate, endDate } | null, windows }
+// windows is null when HR has not set them for the year; otherwise
+// { selfStart, selfEnd, managerStart, managerEnd, selfNotOpenYet, selfOpen, selfClosed,
+//   managerOpen, managerClosed, selfMissedMessage }
+export function getEvaluationWindows() {
+  return apiRequest('/api/evaluations/windows');
+}
+
+// GET /api/evaluations/summary (HR) -> { year, windows, total, selfSubmitted, selfMissed,
+//   selfPending, waitingOnManager, managerOverdue, completed } (no counts when windows is null)
+export function getEvaluationSummary() {
+  return apiRequest('/api/evaluations/summary');
+}

@@ -656,3 +656,50 @@
 .objectives-page .revise-banner p { margin: 2px 0 0; }
 .objectives-page .revise-banner button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .revise-icon { flex: none; color: var(--primary); display: grid; }
+
+/* Objective weight: the % field on each card and the total under the cards */
+.objective-form .slot-weight { max-width: 180px; }
+.objective-form .slot-weight-input { position: relative; display: block; }
+.objective-form .slot-weight-input input { width: 100%; padding-right: 30px; }
+.objective-form .slot-weight-input > span {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-weight: 600; pointer-events: none;
+}
+.objectives-page .weight-total { font-weight: 600; color: var(--text); }
+.objectives-page .weight-total.is-full { color: var(--success, #2f7a4f); }
+.objectives-page .weight-total.is-over { color: var(--danger, #b9545e); }
+.objectives-page .obj-card-weight { font-weight: 600; color: var(--primary); }
+
+/* ---- design polish: weights ---- */
+/* the total under the cards: a pill, navy when exactly 100%, rose when over */
+.objectives-page .weight-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f0;
+  background: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.objectives-page .weight-total.is-full { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.objectives-page .weight-total.is-over { color: #a3404a; border-color: #e7c3c8; background: #f7e9eb; }
+/* the weight on a submitted objective card: a soft navy chip like the other meta */
+.objectives-page .obj-card-weight {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  font-size: 13px;
+}
+/* the % field on a card */
+.objective-form .slot-weight-input input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px #062e661f; }
+.objective-form .slot-weight-input > span { color: var(--primary); }
+
+/* the revise banner: soft navy panel instead of a plain card */
+.objectives-page .revise-banner { background: #f7f9fd; border-color: #dbe4f0; border-left-color: var(--primary); }
+.objectives-page .revise-banner strong { color: #0c1c3a; }
+.revise-icon { width: 38px; height: 38px; place-items: center; border-radius: 10px; background: var(--primary-soft); }

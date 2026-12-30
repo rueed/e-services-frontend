@@ -1,5 +1,7 @@
 // Rules shared by the objectives pages.
 export const MIN_OBJECTIVES = 3;
+// the objectives sent together can't add up to more than this (percent)
+export const MAX_TOTAL_WEIGHT = 100;
 
 export const emptySlot = {
   id: null,
@@ -7,6 +9,7 @@ export const emptySlot = {
   description: '',
   startDate: '',
   endDate: '',
+  weight: '',
 };
 
 // the backend sends dates like 2026-11-25T00:00:00Z, the date input needs 2026-11-25
@@ -20,7 +23,8 @@ export function isBlank(slot) {
     !slot.title.trim() &&
     !slot.description.trim() &&
     !slot.startDate &&
-    !slot.endDate
+    !slot.endDate &&
+    String(slot.weight ?? '') === ''
   );
 }
 
@@ -29,6 +33,10 @@ export function validateSlot(slot) {
   if (!slot.title.trim()) return 'Please write a title.';
   if (!slot.startDate || !slot.endDate) return 'Please choose the start and end dates.';
   if (slot.endDate <= slot.startDate) return 'The end date must be after the start date.';
+  const weight = Number(slot.weight);
+  if (String(slot.weight ?? '') === '' || !Number.isInteger(weight) || weight < 1 || weight > 100) {
+    return 'Give this objective a weight between 1% and 100%.';
+  }
   return '';
 }
 
@@ -39,7 +47,24 @@ export function toPayload(slot) {
     description: slot.description.trim(),
     startDate: `${slot.startDate}T00:00:00Z`,
     endDate: `${slot.endDate}T00:00:00Z`,
+    weight: Number(slot.weight),
   };
+}
+
+// the weights of these cards added up (empty or invalid weights count as 0)
+export function totalWeight(slots) {
+  return slots.reduce((sum, slot) => {
+    const weight = Number(slot.weight);
+    return sum + (Number.isFinite(weight) && weight > 0 ? weight : 0);
+  }, 0);
+}
+
+// an error message when the total is over 100%, or ''
+export function totalWeightError(slots) {
+  const total = totalWeight(slots);
+  return total > MAX_TOTAL_WEIGHT
+    ? `Your objectives add up to ${total}%. The total weight can't be more than ${MAX_TOTAL_WEIGHT}%.`
+    : '';
 }
 const DAY = 24 * 60 * 60 * 1000;
 

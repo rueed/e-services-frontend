@@ -1,12 +1,16 @@
 import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
+import VersionChip from '../performance/VersionChip';
 import { useEffect, useState } from 'react';
 import { getMyObjectives } from '../../api/objectivesApi';
 import {
   saveSelfEvaluation,
   signOffObjectiveRating,
   requestReviewObjectiveRating,
+  getEvaluationWindows,
 } from '../../api/evaluationsApi';
+import { EvaluationWindowsBanner, SelfMissedFlag } from './EvaluationDeadlines';
+import { formatDate } from '../objectives/objectiveRules';
 import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
 import { EvaluationSteps, RatingDifference, RatingGuide } from './EvaluationParts';
@@ -28,6 +32,7 @@ function MyEvaluationsPage() {
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows: { year, windows }
 
   const [picks, setPicks] = useKeptState('evaluations.mine.picks', {}); // { [objectiveId]: number } picked but not sent yet
   const [sending, setSending] = useState(false);
@@ -40,8 +45,13 @@ function MyEvaluationsPage() {
 
   async function load() {
     try {
-      const data = await getMyObjectives();
+      const [data, windowsData] = await Promise.all([
+        getMyObjectives(),
+        // only the window banner and the rating lock depend on it
+        getEvaluationWindows().catch(() => null),
+      ]);
       setObjectives(data.filter((o) => o.status === 'Approved'));
+      setDeadlines(windowsData);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -81,6 +91,10 @@ function MyEvaluationsPage() {
   const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved');
   const pickedCount = notRated.filter((o) => picks[o.id] != null).length;
 
+  // HR's self-assessment window (none set = rate any time, as before)
+  const win = deadlines?.windows;
+  const canRate = !win || win.selfOpen;
+
    const ratedByManager = objectives.filter((o) => o.managerRating != null);
   const averageRating =
     ratedByManager.length > 0
@@ -102,12 +116,16 @@ function MyEvaluationsPage() {
   const batchManagerReply = awaitingMyResponse.find((o) => o.managerReply)?.managerReply;
   const managerDecision = batchManagerReply
     ? 'Your manager replied to your review request and kept the rating. Sign off to finish, or ask for another review.'
+    : awaitingMyResponse.some((o) => o.selfRatingMissed)
+    ? 'You did not rate these objectives before the self-assessment deadline, so your manager rated them alone. This rating is final: sign off to finish, or ask for another review.'
     : awaitingMyResponse.some((o) => o.managerAccepted === false)
     ? 'Your manager re-evaluated your ratings. This rating is final: sign off to finish, or ask for another review.'
     : 'Your manager approved your ratings as they are. Sign off to finish, or ask for another review.';
 
   // one combined status for everything together
   let overallStatus = { text: 'Needs rating', cls: 'badge-info' };
+  if (notRated.length > 0 && win?.selfClosed) overallStatus = { text: 'Missed the deadline', cls: 'badge-danger' };
+  else if (notRated.length > 0 && win?.selfNotOpenYet) overallStatus = { text: `Opens ${formatDate(win.selfStart)}`, cls: 'badge-info' };
   if (notRated.length === 0) {
     if (awaitingMyResponse.length > 0) {
       overallStatus = { text: 'Awaiting your response', cls: 'badge-info' };
@@ -204,18 +222,45 @@ function MyEvaluationsPage() {
     <div className="objectives-page">
        <PageHeader section="Performance" title="Rate your objectives">
         <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
+        <VersionChip objectives={objectives} title="The set of objectives you are rating" />
         <HistoryButton style={{ marginLeft: 'auto' }} />
       </PageHeader>
       <EvaluationSteps current={currentStep} stats={stats} />
-      <RatingGuide key={notRated.length > 0 ? 'open' : 'closed'} defaultOpen={notRated.length > 0} />
-      {notRated.length > 0 && (
-        <p className="muted-text">Pick a rating from 1 to 5 for each objective, then send them together.</p>
+      <EvaluationWindowsBanner windows={win} year={deadlines?.year} />
+      <RatingGuide key={notRated.length > 0 && canRate ? 'open' : 'closed'} defaultOpen={notRated.length > 0 && canRate} />
+      {notRated.length > 0 && canRate && (
+        <p className="muted-text">
+          Pick a rating from 1 to 5 for each objective, then send them together.
+          {win && ` You can send them until ${formatDate(win.selfEnd)}.`}
+        </p>
       )}
 
       {error && <p className="error-text">{error}</p>}
       {note && <p className={`eval-note ${note.isError ? 'error-text' : 'ok'}`}>{note.text}</p>}
 
-      {notRated.length > 0 && (
+      {notRated.length > 0 && !canRate && (
+        <>
+          <h3>{win.selfClosed ? 'Not rated by you' : 'To rate'}</h3>
+          {win.selfClosed ? (
+            <SelfMissedFlag text={`You did not rate these objectives before the self-assessment deadline (${formatDate(win.selfEnd)}). Your manager will rate them.`} />
+          ) : (
+            <p className="muted-text">You can rate these objectives from {formatDate(win.selfStart)} to {formatDate(win.selfEnd)}.</p>
+          )}
+          <div className="slots-grid">
+            {notRated.map((o, i) => (
+              <div key={o.id} className="card objective-form">
+                <div className="eval-card-head">
+                  <span className="slot-number">{i + 1}</span>
+                  <h2>{o.title}</h2>
+                </div>
+                {o.description && <p className="eval-desc">{o.description}</p>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {notRated.length > 0 && canRate && (
         <>
           <h3>Needs your rating</h3>
           <div className="slots-grid">
@@ -274,10 +319,14 @@ function MyEvaluationsPage() {
                   <h2>{o.title}</h2>
                 </div>
                 {o.description && <p className="eval-desc">{o.description}</p>}
-                <div className="rating-row">
-                  <strong>Your rating</strong>
-                  <RatingPicker value={o.selfRating} readOnly />
-                </div>
+                {o.selfRatingMissed ? (
+                  <SelfMissedFlag text="You did not rate this objective before the deadline." />
+                ) : (
+                  <div className="rating-row">
+                    <strong>Your rating</strong>
+                    <RatingPicker value={o.selfRating} readOnly />
+                  </div>
+                )}
                 <div className="rating-row">
                   <strong>Manager's rating</strong>
                   <RatingPicker value={o.managerRating} readOnly />

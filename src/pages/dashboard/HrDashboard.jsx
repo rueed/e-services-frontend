@@ -2,13 +2,14 @@ import { evaluationStatus as evalStatusOf } from '../evaluations/evaluationStatu
 import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { Users, CheckCircle2, Clock, XCircle, ClipboardCheck, CalendarX, UserCheck, AlertTriangle } from 'lucide-react';
 import { getHrEmployees, getHrObjectives } from '../../api/hrApi';
+import { getEvaluationSummary } from '../../api/evaluationsApi';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { Avatar, PanelHead, ProgressRow } from './DashParts';
-import { countPeople, personStatus } from './dashboardData';
+import { countPeople, personStatus, versionOf } from './dashboardData';
 
 
 // The department can come as text or as an object, so we read it in one place.
@@ -32,6 +33,7 @@ function countEvalStatus(statuses) {
 export default function HrDashboard() {
   const [employees, setEmployees] = useState([]);
   const [objectives, setObjectives] = useState([]); // without drafts
+  const [assessment, setAssessment] = useState(null); // GET /evaluations/summary (deadline numbers)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -39,10 +41,13 @@ export default function HrDashboard() {
   useEffect(() => {
     async function load() {
       try {
-        const [employeesData, objectivesData] = await Promise.all([
+        const [employeesData, objectivesData, summaryData] = await Promise.all([
           getHrEmployees(),
           getHrObjectives(),
+          // only the deadline row depends on it: if it fails, the row is hidden
+          getEvaluationSummary().catch(() => null),
         ]);
+        setAssessment(summaryData?.windows && summaryData.total > 0 ? summaryData : null);
         setEmployees(employeesData);
         setObjectives(objectivesData.filter((o) => o.status !== 'Draft'));
       } catch (err) {
@@ -66,6 +71,8 @@ export default function HrDashboard() {
       department: departmentOf(e),
       manager: e.managerName,
       pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
+      hasObjectives: own.length > 0,
+      version: versionOf(own),
       status: personStatus(own),
       evalStatus: evalStatusOf(own)?.text ?? null,
     };
@@ -75,6 +82,9 @@ export default function HrDashboard() {
   const submitted = rows.length - count('NotSubmitted');
   const percent = rows.length === 0 ? 0 : Math.round((submitted / rows.length) * 100);
   const notSubmitted = rows.filter((r) => r.status === 'NotSubmitted');
+  // objective versions: who has revised their objectives (version 2+)
+  const withObjectives = rows.filter((r) => r.hasObjectives);
+  const revisedPeople = withObjectives.filter((r) => r.version > 1).length;
 
   // the cards count objectives (not people)
   const pendingObjectives = objectives.filter((o) => o.status === 'PendingApproval').length;
@@ -113,11 +123,27 @@ export default function HrDashboard() {
           hint="need to be edited and sent again" />
       </div>
 
+      {assessment && (
+        <div className="kpi-grid">
+          <KpiCard label="Self-assessments sent" value={`${assessment.selfSubmitted} of ${assessment.total}`} icon={<ClipboardCheck size={20} />} tone="success"
+            hint={assessment.selfPending > 0 ? `${assessment.selfPending} can still rate` : `${assessment.year.name} self-assessment`} />
+          <KpiCard label="Missed self-assessment" value={assessment.selfMissed} icon={<CalendarX size={20} />} tone="danger"
+            hint="the manager rates them alone" />
+          <KpiCard label="Waiting on the manager" value={assessment.waitingOnManager} icon={<UserCheck size={20} />} tone="warning"
+            hint={`${assessment.completed} completed`} />
+          <KpiCard label="Manager overdue" value={assessment.managerOverdue} icon={<AlertTriangle size={20} />} tone="danger"
+            hint="past the manager deadline, HR was notified" />
+        </div>
+      )}
+
       <div className="dash-grid">
         <div className="dash-panel">
           <PanelHead title="Employees by status" />
           <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No employees yet." centerLabel="Employees" />
           <ProgressRow label="Submitted their objectives" value={submitted} total={rows.length} />
+          {withObjectives.length > 0 && (
+            <ProgressRow label="Revised objectives (version 2+)" value={revisedPeople} total={withObjectives.length} />
+          )}
         </div>
 
         <div className="dash-panel">

@@ -1,9 +1,23 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { PERSON_STATUSES, STATUSES } from '../dashboard/dashboardData';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { PERSON_STATUSES, versionOf } from '../dashboard/dashboardData';
 import { EVAL_STATUSES, axisProps, barProps, gridProps, legendProps, tooltipProps } from '../dashboard/chartTheme';
 
-// the objective statuses we draw (drafts are never shown to a manager or HR)
-const OBJECTIVE_STATUSES = STATUSES.filter((s) => s.key !== 'Draft');
+// a person's objectives move as one batch, so each person has ONE status (drafts are never
+// shown to a manager): the legend lists the statuses someone can be in once they've sent them
+const SENT_STATUSES = PERSON_STATUSES.filter((s) => s.key !== 'NotSubmitted');
+
+// Manager chart tooltip: one status for the whole batch, not a count per status
+function EmployeeTooltip({ active, payload }) {
+  const item = active && payload?.[0]?.payload;
+  if (!item) return null;
+  return (
+    <div className="people-chart-tip" style={tooltipProps.contentStyle}>
+      <strong>{item.label}</strong>
+      <span><i style={{ background: item.color }} />{item.statusName}</span>
+      <span>{item.objectives} objective{item.objectives === 1 ? '' : 's'}{item.version > 0 && ` · version ${item.version}`}</span>
+    </div>
+  );
+}
 
 // evaluation categories we draw — only employees with 3+ approved objectives
 // ever get one of these (see evaluationStatus() in EmployeesTable.jsx)
@@ -26,17 +40,18 @@ function PeopleCharts({ rows, showOrg }) {
     return item;
   });
 
-  // Manager: one bar per employee, split by the status of their objectives
+  // Manager: one bar per employee — its height is how many objectives they have,
+  // its color is the single status of the whole batch
   const employeeData = rows.map((r) => {
-    const item = { label: r.employee.fullName };
-    OBJECTIVE_STATUSES.forEach((s) => {
-      item[s.name] = r.list.filter((o) => o.status === s.key).length;
-    });
-    return item;
+    const status = PERSON_STATUSES.find((s) => s.key === r.status) || PERSON_STATUSES[0];
+    return {
+      label: r.employee.fullName,
+      objectives: r.list.length,
+      statusName: status.name,
+      color: status.color,
+      version: versionOf(r.list),
+    };
   });
-
-  const barData = showOrg ? departmentData : employeeData;
-  const barStatuses = showOrg ? PERSON_STATUSES : OBJECTIVE_STATUSES;
 
   // Evaluation chart: HR (All employees) only — one bar per department.
   // Only employees with an evalStatus (3+ approved objectives) count.
@@ -54,18 +69,39 @@ function PeopleCharts({ rows, showOrg }) {
     <>
       <div className="dash-panel" style={{ marginBottom: 16 }}>
         <h3>{showOrg ? 'Status by department' : 'Objectives per employee'}</h3>
-        <ResponsiveContainer width="100%" height={260}>
-          <BarChart data={barData}>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="label" {...axisProps} />
-            <YAxis allowDecimals={false} {...axisProps} />
-            <Tooltip {...tooltipProps} />
-            <Legend {...legendProps} />
-            {barStatuses.map((s) => (
-              <Bar key={s.key} dataKey={s.name} stackId="people" fill={s.color} {...barProps} />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
+        {showOrg ? (
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={departmentData}>
+              <CartesianGrid {...gridProps} />
+              <XAxis dataKey="label" {...axisProps} />
+              <YAxis allowDecimals={false} {...axisProps} />
+              <Tooltip {...tooltipProps} />
+              <Legend {...legendProps} />
+              {PERSON_STATUSES.map((s) => (
+                <Bar key={s.key} dataKey={s.name} stackId="people" fill={s.color} {...barProps} />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={employeeData}>
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="label" {...axisProps} />
+                <YAxis allowDecimals={false} {...axisProps} />
+                <Tooltip cursor={tooltipProps.cursor} content={<EmployeeTooltip />} />
+                <Bar dataKey="objectives" {...barProps}>
+                  {employeeData.map((d) => <Cell key={d.label} fill={d.color} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <ul className="people-chart-legend">
+              {SENT_STATUSES.map((s) => (
+                <li key={s.key}><i style={{ background: s.color }} />{s.name}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
 
       {showOrg && (

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  History, X, PlusCircle, Send, CheckCircle2, XCircle, Star, ThumbsUp, RefreshCw, PenLine, MessageSquare,
+  History, X, PlusCircle, Send, CheckCircle2, XCircle, Star, ThumbsUp, RefreshCw, PenLine, MessageSquare, CalendarX,
 } from 'lucide-react';
 import { getMyHistory, getUserHistory } from '../../api/evaluationsApi';
 import './evaluations.css';
 import { LineSkeleton } from '../../components/feedback/Skeleton';
 
 const OBJECTIVE_ACTIONS = ['Created', 'Submitted', 'Approved', 'Rejected'];
-const EVAL_ACTIONS = ['SelfRated', 'ManagerApproved', 'ManagerReEvaluated', 'EmployeeSignedOff', 'EmployeeRequestedReview', 'ManagerReplied'];
+const EVAL_ACTIONS = ['SelfRated', 'ManagerApproved', 'ManagerReEvaluated', 'EmployeeSignedOff', 'EmployeeRequestedReview', 'ManagerReplied', 'ManagerRatedAlone'];
 
 // title, icon and color for every kind of event
 const ACTIONS = {
@@ -20,6 +20,7 @@ const ACTIONS = {
   ManagerApproved: { label: 'Manager approved the rating', icon: ThumbsUp, tone: 'done' },
   ManagerReplied: { label: 'Manager replied (rating unchanged)', icon: MessageSquare, tone: 'soft' },
   ManagerReEvaluated: { label: 'Manager re-evaluated', icon: RefreshCw, tone: 'mid' },
+  ManagerRatedAlone: { label: 'Manager rated alone (self-assessment deadline missed)', icon: CalendarX, tone: 'rejected' },
   EmployeeSignedOff: { label: 'Signed off', icon: PenLine, tone: 'done' },
   EmployeeRequestedReview: { label: 'Asked for another review', icon: MessageSquare, tone: 'mid' },
 };
@@ -69,12 +70,14 @@ function groupBatches(entries) {
     if (!rank.has(keyOf(e))) rank.set(keyOf(e), e.id);
   });
   const place = (e) => rank.get(keyOf(e)) ?? e.id;
+  // "Improve onboarding · 40%" when the objective has a weight
+  const label = (e) => (e.weight != null ? `${e.objectiveTitle} · ${e.weight}%` : e.objectiveTitle);
   const groups = [];
   for (const e of entries) {
     const last = groups[groups.length - 1];
     if (last && last.action === e.action && last.actorName === e.actorName && sameDay(last.createdAt, e.createdAt)
         && last.version === e.version && last.yearName === e.yearName) {
-      if (e.objectiveTitle) last.items.push({ id: place(e), title: e.objectiveTitle });
+      if (e.objectiveTitle) last.items.push({ id: place(e), title: label(e) });
       if (!last.note && e.note) last.note = e.note;
     } else {
       groups.push({
@@ -85,7 +88,7 @@ function groupBatches(entries) {
         note: e.note,
         yearName: e.yearName,
         version: e.version,
-        items: e.objectiveTitle ? [{ id: place(e), title: e.objectiveTitle }] : [],
+        items: e.objectiveTitle ? [{ id: place(e), title: label(e) }] : [],
       });
     }
   }

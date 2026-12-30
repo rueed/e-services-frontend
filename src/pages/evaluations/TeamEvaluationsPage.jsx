@@ -1,9 +1,14 @@
 import { evaluationStatus, MIN_OBJECTIVES } from './evaluationStatus';
 import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
+import VersionChip, { VersionTag } from '../performance/VersionChip';
+import { versionOf } from '../dashboard/dashboardData';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getTeamMembers, replyToReview, reviewObjectiveRating } from '../../api/evaluationsApi';
+import { getEvaluationWindows, getTeamMembers, replyToReview, reviewObjectiveRating } from '../../api/evaluationsApi';
+import { EvaluationWindowsBanner, SelfMissedFlag } from './EvaluationDeadlines';
+import { isSelfMissed } from './selfMissed';
+import { formatDate } from '../objectives/objectiveRules';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
@@ -48,6 +53,31 @@ function lastActivity(list) {
   return list.reduce((max, o) => Math.max(max, new Date(o.updatedAt || o.createdAt).getTime() || 0), 0);
 }
 
+// HR's deadlines on one employee: objectives the manager has to rate alone (the employee
+// missed the self-assessment deadline), and whether the manager is past their own window.
+function deadlineState(objectives, windows) {
+  const alone = objectives.filter((o) => o.evaluationStatus === 'NotRated' && isSelfMissed(o, windows));
+  return {
+    alone,
+    missed: objectives.some((o) => isSelfMissed(o, windows)),
+    overdue: Boolean(windows?.managerClosed) && objectives.length > 0 && objectives.some((o) => o.managerRating == null),
+  };
+}
+
+// objectives to rate alone need the manager, like a review: same status and tab
+function withDeadlines(status, deadline) {
+  return status && deadline.alone.length > 0 ? { text: 'Pending review', cls: 'badge-info' } : status;
+}
+
+function DeadlineBadges({ deadline }) {
+  return (
+    <>
+      {deadline.missed && <span className="badge badge-danger" title="The employee did not self-rate before the deadline">Missed deadline</span>}
+      {deadline.overdue && <span className="badge badge-danger" title="Past the manager deadline, HR was notified">Overdue</span>}
+    </>
+  );
+}
+
 // Popup content: one employee's objectives.
 // - "pending": self-rated, waiting on the manager's review (first round, or after the
 //   employee asked for another look) — manager can Approve all, or Re-evaluate the whole
@@ -59,12 +89,15 @@ function lastActivity(list) {
 // - "awaitingEmployee": manager approved or re-evaluated, waiting on the employee's
 //   sign-off or review request — read-only for the manager.
 // - "resolved": done (approved, or employee signed off).
-function TeamMemberEvaluations({ employee, objectives, onChanged }) {
+function TeamMemberEvaluations({ employee, objectives, windows, onChanged }) {
   // hooks first, always — even for the "not enough objectives yet" early return below
   const [reEvaluating, setReEvaluating] = useKeptState(`evaluations.member.${employee.id}.reEvaluating`, false);
   const [picks, setPicks] = useKeptState(`evaluations.member.${employee.id}.picks`, {}); // { [objectiveId]: number } manager's new rating
   const [reEvalComment, setReEvalComment] = useKeptState(`evaluations.member.${employee.id}.reEvalComment`, ''); // one shared comment for the whole batch
   const [reply, setReply] = useKeptState(`evaluations.member.${employee.id}.reply`, ''); // later rounds: reply to the review request
+  // the employee missed the self-assessment deadline: the manager's own ratings and one optional comment
+  const [alonePicks, setAlonePicks] = useKeptState(`evaluations.member.${employee.id}.alonePicks`, {});
+  const [aloneComment, setAloneComment] = useKeptState(`evaluations.member.${employee.id}.aloneComment`, '');
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState(null);
   const toast = useToast();
@@ -90,9 +123,12 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
 
   const pending = objectives.filter((o) => o.evaluationStatus === 'PendingManagerReview');
   const awaitingEmployee = objectives.filter((o) => o.evaluationStatus === 'AwaitingEmployeeResponse');
-  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved' || o.evaluationStatus === 'NotRated');
+  const deadline = deadlineState(objectives, windows);
+  const alone = deadline.alone; // NotRated after the self deadline: the manager rates these alone
+  const resolved = objectives.filter((o) => o.evaluationStatus === 'Resolved' || (o.evaluationStatus === 'NotRated' && !alone.includes(o)));
+  const alonePicked = alone.filter((o) => alonePicks[o.id] != null).length;
 
-  const overallStatus = evaluationStatus(objectives) || { text: 'No objectives', cls: 'badge-info' };
+  const overallStatus = withDeadlines(evaluationStatus(objectives), deadline) || { text: 'No objectives', cls: 'badge-info' };
 
   // one shared employee message, if any of the pending objectives were sent back
   // with "Ask for review" (a single action applies the same message to the whole batch)
@@ -153,6 +189,30 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
     }
   }
 
+  // the employee missed the self deadline: the manager rates these objectives alone, together
+  async function handleSendAlone() {
+    if (alonePicked < alone.length) {
+      setNote({ text: 'Rate every objective before sending.', isError: true });
+      return;
+    }
+    setSaving(true);
+    setNote(null);
+    try {
+      const comment = aloneComment.trim() || null;
+      await Promise.all(alone.map((o) => reviewObjectiveRating(o.id, alonePicks[o.id], comment)));
+      setAlonePicks({});
+      setAloneComment('');
+      toast(`Ratings sent to ${employee.fullName}. Waiting for them to sign off.`);
+      toast('An email was sent to the employee.');
+      await onChanged();
+    } catch (err) {
+      setNote({ text: err.message, isError: true });
+      await onChanged();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   // start from the current ratings, so every objective has one and the whole batch is sent
   function startReEvaluation() {
     setPicks(Object.fromEntries(pending.map((o) => [o.id, o.managerRating ?? o.selfRating])));
@@ -199,6 +259,8 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
             </div>
           </div>
           <span className={`badge ${overallStatus.cls}`}>{overallStatus.text}</span>
+          <DeadlineBadges deadline={deadline} />
+          <VersionChip objectives={objectives} />
           <HistoryButton userId={employee.id} employeeName={employee.fullName} style={{ marginLeft: 'auto' }} />
         </div>
       </div>
@@ -217,11 +279,59 @@ function TeamMemberEvaluations({ employee, objectives, onChanged }) {
         <div>
           <span>Objectives</span>
           <strong>{objectives.length}</strong>
-          <small>{pending.length > 0 ? `${pending.length} waiting for you` : 'nothing waiting'}</small>
+          <small>{pending.length + alone.length > 0 ? `${pending.length + alone.length} waiting for you` : 'nothing waiting'}</small>
         </div>
       </div>
 
       {objectives.length === 0 && <p className="muted">No approved objectives yet.</p>}
+
+      {deadline.overdue && (
+        <p className="eval-note error-text">
+          Your evaluation window closed on {formatDate(windows.managerEnd)}. You can still rate; HR has been told it is late.
+        </p>
+      )}
+
+      {alone.length > 0 && (
+        <>
+          <h3>Rate alone</h3>
+          <SelfMissedFlag text={windows?.selfMissedMessage} />
+          <div className="slots-grid">
+            {alone.map((o, i) => (
+              <div className="card objective-form popup-obj" key={o.id}>
+                <div className="eval-card-head">
+                  <span className="slot-number">{i + 1}</span>
+                  <h2>{o.title}</h2>
+                </div>
+                {o.description && <p className="eval-desc">{o.description}</p>}
+                <div className="rating-row">
+                  <strong>Your rating</strong>
+                  <RatingPicker value={alonePicks[o.id] || null} onChange={(v) => setAlonePicks((p) => ({ ...p, [o.id]: v }))} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="popup-review">
+            <p className="popup-review-title">
+              <strong>Your ratings</strong>
+              <span className="muted">
+                Rate every objective ({alonePicked} of {alone.length} done). They are sent together, then the employee signs off or asks for review.
+              </span>
+            </p>
+            <div className="eval-page-actions">
+              <textarea
+                className="eval-comment-input"
+                placeholder="Comment for the employee (optional, applies to the whole batch)"
+                value={aloneComment}
+                onChange={(e) => setAloneComment(e.target.value)}
+              />
+              <button className="btn-primary" type="button" disabled={saving || alonePicked < alone.length} onClick={handleSendAlone}>
+                <Send size={15} /> {saving ? 'Sending...' : 'Send ratings'}
+              </button>
+              {pending.length === 0 && note && <p className={`eval-note ${note.isError ? 'error-text' : 'ok'}`}>{note.text}</p>}
+            </div>
+          </div>
+        </>
+      )}
 
       {batchReviewMessage && (
         <p className="eval-note eval-batch-comment">
@@ -399,6 +509,7 @@ function TeamEvaluationsPage() {
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
   const [search, setSearch] = useKeptState('evaluations.team.search', ''); // filters the table by name or email
   const [tab, setTab] = useKeptState('evaluations.team.tab', 'All');
+  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows: { year, windows }
 
   // freeze the page behind the popup so it can't be scrolled while it's open
   useEffect(() => {
@@ -416,10 +527,13 @@ function TeamEvaluationsPage() {
 
   async function loadAll() {
     try {
-      const [membersData, objectivesData] = await Promise.all([
+      const [membersData, objectivesData, windowsData] = await Promise.all([
         getTeamMembers(),
         getTeamObjectives(),
+        // only the window banner and the deadline badges depend on it
+        getEvaluationWindows().catch(() => null),
       ]);
+      setDeadlines(windowsData);
       setMembers(membersData);
       setObjectives(objectivesData.filter((o) => o.status === 'Approved'));
     } catch (err) {
@@ -450,12 +564,15 @@ function TeamEvaluationsPage() {
     const own = objectives
       .filter((o) => o.userId === m.id)
       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.id - b.id);
+    const deadline = deadlineState(own, deadlines?.windows);
     return {
       member: m,
       own,
+      deadline,
       latest: lastActivity(own),
-      waiting: own.filter((o) => o.evaluationStatus === 'PendingManagerReview').length,
-      evalStatus: evaluationStatus(own),
+      // objectives to rate alone (missed self deadline) wait for the manager too
+      waiting: own.filter((o) => o.evaluationStatus === 'PendingManagerReview').length + deadline.alone.length,
+      evalStatus: withDeadlines(evaluationStatus(own), deadline),
       selfAvg: average(own.map((o) => o.selfRating)),
       managerAvg: average(own.map((o) => o.managerRating)),
     };
@@ -473,9 +590,9 @@ function TeamEvaluationsPage() {
     const fmt = (v) => (v != null ? v.toFixed(1) : '');
     downloadCsv(
       'team-evaluations',
-      ['Employee', 'Email', 'Approved objectives', 'Employee avg', 'Your avg', 'Evaluation', 'Waiting for review'],
+      ['Employee', 'Email', 'Approved objectives', 'Version', 'Employee avg', 'Your avg', 'Evaluation', 'Waiting for review'],
       visibleRows.map((r) => [
-        r.member.fullName, r.member.email, r.own.length, fmt(r.selfAvg), fmt(r.managerAvg),
+        r.member.fullName, r.member.email, r.own.length, versionOf(r.own) || '', fmt(r.selfAvg), fmt(r.managerAvg),
         r.evalStatus?.text || 'Not ready', r.waiting,
       ]),
     );
@@ -498,6 +615,7 @@ function TeamEvaluationsPage() {
   return (
     <div className="page team-eval-page">
       <PageHeader section="Performance" title="Team Evaluations" description="Open an employee to review their objective ratings." />
+      <EvaluationWindowsBanner windows={deadlines?.windows} year={deadlines?.year} />
 
       {error && <p className="error-text">{error}</p>}
 
@@ -581,6 +699,7 @@ function TeamEvaluationsPage() {
             <tr>
               <th>Employee</th>
               <th>Approved objectives</th>
+              <th>Version</th>
               <th>Employee avg</th>
               <th>Your avg</th>
               <th>Evaluation</th>
@@ -592,7 +711,7 @@ function TeamEvaluationsPage() {
           <tbody>
             {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={8} className="muted">{rows.length === 0 ? 'No team members.' : 'No matching employees.'}</td>
+                <td colSpan={9} className="muted">{rows.length === 0 ? 'No team members.' : 'No matching employees.'}</td>
               </tr>
             )}
             {visibleRows.map((r) => (
@@ -611,12 +730,14 @@ function TeamEvaluationsPage() {
                   </div>
                 </td>
                 <td>{r.own.length}</td>
+                <td>{versionOf(r.own) ? <VersionTag version={versionOf(r.own)} /> : <span className="muted">-</span>}</td>
                 <td>{r.selfAvg != null ? <span className="avg-chip" title={ratingLabel(r.selfAvg)}>{r.selfAvg.toFixed(1)}</span> : <span className="muted">-</span>}</td>
                 <td>{r.managerAvg != null ? <span className="avg-chip strong" title={ratingLabel(r.managerAvg)}>{r.managerAvg.toFixed(1)}</span> : <span className="muted">-</span>}</td>
                 <td>
                   {r.evalStatus
                     ? <span className={`badge ${r.evalStatus.cls}`}>{r.evalStatus.text}</span>
                     : <span className="muted" title={`Needs ${MIN_OBJECTIVES}+ approved objectives`}>Not ready</span>}
+                  {r.evalStatus && <DeadlineBadges deadline={r.deadline} />}
                 </td>
                 <td>
                   {r.waiting > 0
@@ -642,7 +763,7 @@ function TeamEvaluationsPage() {
             <button className="people-popup-close" type="button" onClick={() => setOpenId(null)}>
               ✕
             </button>
-            <TeamMemberEvaluations employee={opened.member} objectives={opened.own} onChanged={loadAll} />
+            <TeamMemberEvaluations employee={opened.member} objectives={opened.own} windows={deadlines?.windows} onChanged={loadAll} />
           </div>
         </div>
       )}

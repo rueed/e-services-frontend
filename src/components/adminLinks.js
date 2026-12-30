@@ -6,5 +6,4 @@ export const ADMIN_LINKS = [
   { to: '/admin/departments', label: 'Departments', icon: 'building' },
   { to: '/admin/services', label: 'Service Management', icon: 'sliders' },
   { to: '/admin/activity-logs', label: 'Activity Log', icon: 'time' },
-  { to: '/admin/email-logs', label: 'Email Log', icon: 'mail' },
 ];

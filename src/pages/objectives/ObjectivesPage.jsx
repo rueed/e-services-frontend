@@ -24,6 +24,9 @@ import {
   toDateInput,
   validateSlot,
   toPayload,
+  totalWeight,
+  totalWeightError,
+  MAX_TOTAL_WEIGHT,
   durationText,
   formatDate,
 } from './objectiveRules';
@@ -37,6 +40,17 @@ const STATUS_LABELS = {
   Completed: 'Completed',
 };
 
+// "Total weight 70% of 100%" under the cards; red when it goes over
+function WeightTotal({ slots }) {
+  const total = totalWeight(slots);
+  const over = total > MAX_TOTAL_WEIGHT;
+  return (
+    <span className={`weight-total ${over ? 'is-over' : total === MAX_TOTAL_WEIGHT ? 'is-full' : ''}`}>
+      Total weight {total}% of {MAX_TOTAL_WEIGHT}%{over ? ' (too much)' : ''}
+    </span>
+  );
+}
+
 // an objective from the API -> a card the user can edit
 function toSlot(objective) {
   return {
@@ -45,6 +59,7 @@ function toSlot(objective) {
     description: objective.description || '',
     startDate: toDateInput(objective.startDate),
     endDate: toDateInput(objective.endDate),
+    weight: objective.weight ?? '',
   };
 }
 
@@ -96,7 +111,7 @@ function ObjectivesPage() {
   const [notice, setNotice] = useState('');
   const [exporting, setExporting] = useState(false);
   const [confirm, setConfirm] = useState(null); // { title, text, label, action } while the popup is open
-  // { year: { id, name, startDate, endDate } | null, version, canRevise }
+  // { year: { id, name, startDate, endDate } | null, version, canRevise, assessmentStarted }
   const [cycle, setCycle] = useState(null);
   const [revising, setRevising] = useState(false); // writing the next version after "Revise"
 
@@ -117,11 +132,11 @@ function ObjectivesPage() {
       // not submitted yet: bring back what was typed last time
       // (a card whose saved draft no longer exists becomes a new card)
       if (!submitted && saved?.slots?.length) {
-        setSlots(saved.slots.map((slot) => (slot.id && !draftIds.includes(slot.id) ? { ...slot, id: null } : slot)));
+        setSlots(saved.slots.map((slot) => ({ ...emptySlot, ...slot, ...(slot.id && !draftIds.includes(slot.id) ? { id: null } : {}) })));
       } else if (submitted && saved?.revise && cycleInfo.canRevise) {
         // was writing the next version: bring the new cards back
         setRevising(true);
-        setSlots(saved.slots?.length ? saved.slots.map((slot) => ({ ...slot, id: null })) : buildSlots([]));
+        setSlots(saved.slots?.length ? saved.slots.map((slot) => ({ ...emptySlot, ...slot, id: null })) : buildSlots([]));
       } else {
         setRevising(false);
         setSlots(buildSlots(list));
@@ -184,7 +199,9 @@ function ObjectivesPage() {
       if (message) errors[index] = message;
     });
     setSlotErrors(errors);
-    return Object.keys(errors).length === 0;
+    const totalError = totalWeightError(list);
+    if (totalError) setError(totalError);
+    return Object.keys(errors).length === 0 && !totalError;
   }
 
   // Save Draft: saves every card that has something written, nothing is sent
@@ -205,6 +222,11 @@ function ObjectivesPage() {
     });
     setSlotErrors(errors);
     if (Object.keys(errors).length > 0) return;
+    const totalError = totalWeightError(slots.filter((slot) => !isBlank(slot)));
+    if (totalError) {
+      setError(totalError);
+      return;
+    }
 
     setBusy(true);
     const next = [...slots];
@@ -434,6 +456,11 @@ function ObjectivesPage() {
               </button>
             </div>
           )}
+          {cycle?.assessmentStarted && objectives.length > 0 && objectives.every((o) => o.status === 'Approved') && (
+            <p className="muted-text">
+              The {cycle.year?.name} self-assessment has started, so these objectives can't be revised any more.
+            </p>
+          )}
 
           {rejected.length > 0 && (
             <div className="card reject-banner">
@@ -476,7 +503,9 @@ function ObjectivesPage() {
           <WritingGuide ready={readyEditCount} total={editSlots.length} min={MIN_OBJECTIVES} />
           </div>
           <div className="card submit-bar">
-            <span className="muted">{editSlots.length} objectives</span>
+            <span className="muted">
+              {editSlots.length} objectives · <WeightTotal slots={editSlots} />
+            </span>
             <div className="bar-buttons">
               <button
                 type="button"
@@ -528,7 +557,7 @@ function ObjectivesPage() {
           </div>
           <div className="card submit-bar">
             <span className="muted">
-              {readyCount} of {slots.length} ready · at least {MIN_OBJECTIVES} needed
+              {readyCount} of {slots.length} ready · at least {MIN_OBJECTIVES} needed · <WeightTotal slots={slots} />
             </span>
             <div className="bar-buttons">
               {revising && (

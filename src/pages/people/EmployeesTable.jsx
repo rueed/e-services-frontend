@@ -2,7 +2,8 @@ import { evaluationStatus } from '../evaluations/evaluationStatus';
 import HistoryButton from '../evaluations/HistoryDrawer';
 import { useState,useEffect } from 'react';
 import EmployeeDetails from './EmployeeDetails';
-import { PERSON_STATUSES, personStatus, personStatusName } from '../dashboard/dashboardData';
+import { PERSON_STATUSES, personStatus, personStatusName, versionOf } from '../dashboard/dashboardData';
+import { VersionTag } from '../performance/VersionChip';
 import './people.css';
 import '../evaluations/evaluations.css';
 import PeopleCharts from './PeopleCharts';
@@ -19,12 +20,12 @@ const TABS = [{ key: 'All', name: 'All' }, ...PERSON_STATUSES];
 // HR gets the department and manager columns too
 function exportCsv(rows, showOrg) {
   const header = showOrg
-    ? ['Employee', 'Email', 'Department', 'Manager', 'Objectives', 'Status', 'Pending', 'Evaluation']
-    : ['Employee', 'Email', 'Objectives', 'Status', 'Pending'];
+    ? ['Employee', 'Email', 'Department', 'Manager', 'Objectives', 'Year', 'Version', 'Status', 'Pending', 'Evaluation']
+    : ['Employee', 'Email', 'Objectives', 'Year', 'Version', 'Status', 'Pending'];
   const lines = rows.map((r) => (showOrg
     ? [r.employee.fullName, r.employee.email, r.employee.department, r.employee.managerName,
-      r.list.length, personStatusName(r.status), r.pending, r.evalStatus?.text || '']
-    : [r.employee.fullName, r.employee.email, r.list.length, personStatusName(r.status), r.pending]));
+      r.list.length, r.yearName, r.version || '', personStatusName(r.status), r.pending, r.evalStatus?.text || '']
+    : [r.employee.fullName, r.employee.email, r.list.length, r.yearName, r.version || '', personStatusName(r.status), r.pending]));
   downloadCsv(showOrg ? 'all-employees' : 'my-team', header, lines);
 }
 
@@ -59,6 +60,7 @@ function EmployeesTable({
   const tab = tabProp ?? tabState;
   const setTab = onTabChange ?? setTabState;
   const [department, setDepartment] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.department`, 'All'); // HR only
+  const [versionFilter, setVersionFilter] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.version`, 'all'); // HR only
   const [sortBy, setSortBy] = useKeptState(`people.${showOrg ? 'hr' : 'team'}.sortBy`, 'recent'); // HR only
   const [openId, setOpenId] = useState(null); // the employee whose popup is open
 
@@ -86,6 +88,8 @@ function EmployeesTable({
       employee,
       list,
       latest: lastActivity(list),
+      version: versionOf(list),
+      yearName: list.find((o) => o.yearName)?.yearName || '',
       status: personStatus(list),
       pending: list.filter((o) => o.status === 'PendingApproval').length,
       evalStatus: evaluationStatus(list),
@@ -94,7 +98,8 @@ function EmployeesTable({
 
   // the numbers on the tabs (they ignore the search box)
   const departments = [...new Set(employees.map((e) => e.department || 'No department'))].sort();
-  const inDepartment = (r) => department === 'All' || (r.employee.department || 'No department') === department;
+  const inDepartment = (r) => (department === 'All' || (r.employee.department || 'No department') === department)
+    && (versionFilter === 'all' || (versionFilter === 'revised' ? r.version > 1 : r.version === 1));
   const countOf = (key) => rows.filter(inDepartment).filter((r) => key === 'All' || r.status === key).length;
 
   const text = search.trim().toLowerCase();
@@ -137,6 +142,11 @@ function EmployeesTable({
                 <option value="All">All departments</option>
                 {departments.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
+              <select className="people-select" value={versionFilter} onChange={(e) => setVersionFilter(e.target.value)} aria-label="Objectives version">
+                <option value="all">All versions</option>
+                <option value="first">First version</option>
+                <option value="revised">Revised (version 2+)</option>
+              </select>
               <select className="people-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort by">
                 <option value="recent">Sort: Latest update</option>
                 <option value="name">Sort: Name</option>
@@ -172,6 +182,7 @@ function EmployeesTable({
               {showOrg && <th>Department</th>}
               {showOrg && <th>Manager</th>}
               <th>Objectives</th>
+              <th>Version</th>
               <th>Status</th>
               <th>Pending</th>
               {showOrg && <th>Evaluation</th>}
@@ -182,7 +193,7 @@ function EmployeesTable({
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={showOrg ? 8 : canReview ? 6 : 5} className="muted">
+                <td colSpan={showOrg ? 9 : canReview ? 7 : 6} className="muted">
                   No employees match.
                 </td>
               </tr>
@@ -206,6 +217,7 @@ function EmployeesTable({
                 {showOrg && <td>{r.employee.department ? <span className="dept-chip">{r.employee.department}</span> : '-'}</td>}
                 {showOrg && <td>{r.employee.managerName || '-'}</td>}
                 <td>{r.list.length}</td>
+                <td>{r.version ? <VersionTag version={r.version} /> : <span className="muted">-</span>}</td>
                 <td>
                   <span className={`status-chip status-${r.status}`}>
                     {personStatusName(r.status)}

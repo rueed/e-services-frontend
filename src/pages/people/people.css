@@ -449,3 +449,11 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* manager chart: one status per employee — custom tooltip + legend (same look as the chart theme) */
+.people-chart-tip { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #fff; font-size: 13px; color: #33415c; }
+.people-chart-tip strong { color: #0c1c3a; font-weight: 700; }
+.people-chart-tip span { display: inline-flex; align-items: center; gap: 7px; }
+.people-chart-tip i, .people-chart-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.people-chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: #33415c; }
+.people-chart-legend li { display: inline-flex; align-items: center; gap: 6px; }

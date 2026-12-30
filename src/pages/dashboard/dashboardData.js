@@ -64,3 +64,9 @@ export function countPeople(statuses) {
     value: statuses.filter((x) => x === s.key).length,
   }));
 }
+
+// Which version of their objectives a person is on (1 = first set, 2+ = revised).
+// The API only sends the current set, so the highest version in the list is it.
+export function versionOf(list) {
+  return list.reduce((max, o) => Math.max(max, o.version ?? 1), 0);
+}

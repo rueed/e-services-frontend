@@ -136,6 +136,3 @@
   .audit-filter-actions { justify-content:space-between; }
   .audit-drawer>header,.audit-detail-content { padding-inline:16px; }
 }
-
-/* Email Log: keep the action label on one line */
-.email-log .log-service { white-space: nowrap; }

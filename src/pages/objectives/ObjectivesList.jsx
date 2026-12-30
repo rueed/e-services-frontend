@@ -1,4 +1,4 @@
-import { CalendarDays, Clock } from 'lucide-react';
+import { CalendarDays, Clock, Scale } from 'lucide-react';
 import { durationText, formatDate, timeProgress, toDateInput } from './objectiveRules';
 
 // One submitted objective, read only (no greyed-out inputs).
@@ -22,6 +22,7 @@ function ObjectiveCard({ objective, number }) {
       <div className="obj-card-meta">
         <span><CalendarDays size={15} /> {formatDate(start)} → {formatDate(end)}</span>
         {durationText(start, end) && <span><Clock size={15} /> {durationText(start, end)}</span>}
+        {objective.weight != null && <span className="obj-card-weight"><Scale size={15} /> Weight {objective.weight}%</span>}
       </div>
 
       {progress && (

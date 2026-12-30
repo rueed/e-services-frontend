@@ -105,3 +105,22 @@
 .history-drawer .settings-year-actions .icon-btn:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
 .history-drawer .settings-year-actions .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .history-drawer .settings-year-dates { font-size: 14px; color: #0c1c3a; }
+
+/* Assessment Setup */
+.history-drawer .settings-form-group { margin-top: 6px; font-size: 13px; color: var(--text); }
+.history-drawer .settings-windows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  font-size: 13px;
+}
+.history-drawer .settings-windows span:nth-child(odd) { color: var(--text-muted); font-weight: 600; }
+.history-drawer .settings-clear { margin-right: auto; }
+
+/* ---- design polish ---- */
+.history-drawer .settings-item { transition: border-color 160ms, background 160ms, box-shadow 160ms; }
+.history-drawer .settings-item:hover { box-shadow: 0 6px 16px #0c1c3a12; }
+.history-drawer .settings-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.history-drawer .settings-item:hover .settings-item-icon { background: var(--primary); color: #fff; }
+.history-drawer .settings-item-icon { transition: background 160ms, color 160ms; }
+.history-drawer .settings-back:hover { text-decoration: underline; }

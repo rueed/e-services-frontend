@@ -1,5 +1,6 @@
 import RatingPicker from '../../components/RatingPicker';
 import { RatingDifference } from './EvaluationParts';
+import { SelfMissedFlag } from './EvaluationDeadlines';
 import './evaluations.css';
 
 // Read-only display of an objective's rating status, driven by evaluationStatus
@@ -27,7 +28,11 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee', hide
         </div>
       )}
 
-      {isManager && objective.selfRating == null && (
+      {objective.selfRatingMissed && (
+        <SelfMissedFlag text={isManager ? undefined : 'You did not rate this objective before the self-assessment deadline, so your manager rated it alone.'} />
+      )}
+
+      {isManager && objective.selfRating == null && !objective.selfRatingMissed && (
         <p className="muted-text">The employee has not rated this objective yet.</p>
       )}
 
@@ -42,7 +47,7 @@ export default function ObjectiveEvaluation({ objective, mode = 'employee', hide
         <div className="rating-row rating-final">
           <strong>
             {status === 'Resolved'
-              ? `Final rating (${objective.managerAccepted ? 'approved as-is' : 're-evaluated'})`
+              ? `Final rating (${objective.selfRatingMissed ? 'rated by the manager alone' : objective.managerAccepted ? 'approved as-is' : 're-evaluated'})`
               : isManager
               ? 'Your rating'
               : "Manager's rating"}

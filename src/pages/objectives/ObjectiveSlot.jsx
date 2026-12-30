@@ -101,6 +101,25 @@ function ObjectiveSlot({
       </div>
 
       {duration && <p className="slot-duration">Duration: {duration}</p>}
+
+      <label className="slot-weight">
+        Weight
+        <span className="slot-weight-input">
+          <input
+            type="number"
+            name="weight"
+            min={1}
+            max={100}
+            step={1}
+            inputMode="numeric"
+            value={value.weight ?? ''}
+            onChange={handleChange}
+            disabled={disabled}
+            placeholder="e.g. 30"
+          />
+          <span aria-hidden="true">%</span>
+        </span>
+      </label>
       {error && <p className="error">{error}</p>}
 
       {children}

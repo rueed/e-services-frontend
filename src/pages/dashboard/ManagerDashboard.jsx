@@ -1,15 +1,16 @@
 import { evaluationStatus as evalStatusOf } from '../evaluations/evaluationStatus';
 import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
-import { Users, Clock, PenLine, Scale } from 'lucide-react';
+import { Users, Clock, PenLine, Scale, ClipboardCheck, CalendarX, Hourglass, UserCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getTeamMembers, getTeamRatingGap } from '../../api/evaluationsApi';
+import { getEvaluationWindows, getTeamMembers, getTeamRatingGap } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
+import { teamDeadlineCounts } from './deadlineStats';
 import KpiCard from '../performance/KpiCard';
 import StatusDonut from './StatusDonut';
 import PageSkeleton from '../../components/feedback/Skeleton';
 import { Avatar, PanelHead, ProgressRow } from './DashParts';
-import { countPeople, personStatus, personStatusName } from './dashboardData';
+import { countPeople, personStatus, personStatusName, versionOf } from './dashboardData';
 
 
 
@@ -45,6 +46,7 @@ export default function ManagerDashboard() {
   const [members, setMembers] = useState([]);
   const [objectives, setObjectives] = useState([]); // my team, without drafts
   const [ratingGap, setRatingGap] = useState(null);
+  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -52,12 +54,15 @@ export default function ManagerDashboard() {
   useEffect(() => {
     async function load() {
       try {
-        const [membersData, objectivesData, gapData] = await Promise.all([
+        const [membersData, objectivesData, gapData, windowsData] = await Promise.all([
           getTeamMembers(),
           getTeamObjectives(),
           // only one card depends on it: if it fails, that card says "Not enough data yet"
           getTeamRatingGap().catch(() => null),
+          // only the deadline row depends on it: if it fails, the row is hidden
+          getEvaluationWindows().catch(() => null),
         ]);
+        setDeadlines(windowsData);
         setMembers(membersData);
         setObjectives(objectivesData.filter((o) => o.status !== 'Draft'));
         setRatingGap(gapData);
@@ -73,6 +78,8 @@ export default function ManagerDashboard() {
   if (loading) return <PageSkeleton cards={4} panels={3} />;
   if (error) return <p className="error-text">{error}</p>;
 
+  const assess = teamDeadlineCounts(objectives, deadlines?.windows);
+
   // one row per team member
   const rows = members.map((m) => {
     const own = objectives.filter((o) => o.userId === m.id);
@@ -81,6 +88,7 @@ export default function ManagerDashboard() {
       id: m.id,
       name: m.fullName,
       count: own.length,
+      version: versionOf(own),
       // how many of their objectives are waiting for my decision (objective approval)
       pendingCount: own.filter((o) => o.status === 'PendingApproval').length,
       status: personStatus(own),
@@ -101,6 +109,9 @@ export default function ManagerDashboard() {
   const evaluationsDone = evaluable.filter((r) => ['Approved', 'Re-evaluated'].includes(r.evalStatus)).length;
   const evalStatusData = countEvalStatus(evaluable.map((r) => r.evalStatus));
   const notSubmittedPeople = rows.filter((r) => r.status === 'NotSubmitted').length;
+  // objective versions: who has revised their objectives (version 2+)
+  const withObjectives = rows.filter((r) => r.count > 0);
+  const revisedPeople = withObjectives.filter((r) => r.version > 1).length;
 
   // "Needs your attention"
   const attention = [
@@ -133,6 +144,19 @@ export default function ManagerDashboard() {
           hint={alignment.hint} />
       </div>
 
+      {assess && (
+        <div className="kpi-grid">
+          <KpiCard label="Self-assessments sent" value={`${assess.submitted} of ${assess.total}`} icon={<ClipboardCheck size={20} />} tone="success"
+            hint={deadlines.year ? `${deadlines.year.name} self-assessment` : undefined} />
+          <KpiCard label="Missed the deadline" value={assess.missed} icon={<CalendarX size={20} />} tone="danger"
+            hint="no self-rating, you rate them alone" />
+          <KpiCard label="Self-assessment pending" value={assess.pending} icon={<Hourglass size={20} />} tone="neutral"
+            hint="can still rate" />
+          <KpiCard label="Waiting for my rating" value={assess.waitingOnMe} icon={<UserCheck size={20} />} tone="warning"
+            hint={assess.overdue > 0 ? `${assess.overdue} overdue, HR has been told` : 'employees with objectives to rate'} />
+        </div>
+      )}
+
       <div className="dash-grid">
         <div className="dash-panel">
           <PanelHead title="Needs your attention" count={attention.length} />
@@ -154,6 +178,9 @@ export default function ManagerDashboard() {
           <PanelHead title="Team status" />
           <StatusDonut data={countPeople(rows.map((r) => r.status))} emptyText="No team members yet." centerLabel="Members" />
           <ProgressRow label="Objectives approved" value={approvedCount} total={rows.length} />
+          {withObjectives.length > 0 && (
+            <ProgressRow label="Revised objectives (version 2+)" value={revisedPeople} total={withObjectives.length} />
+          )}
         </div>
 
         <div className="dash-panel">
@@ -182,7 +209,7 @@ export default function ManagerDashboard() {
                   <Avatar name={r.name} />
                   <div>
                     {r.name}
-                    <small>{r.count} objective(s)</small>
+                    <small>{r.count} objective(s){r.count > 0 && ` · version ${r.version}`}</small>
                   </div>
                 </div>
                 <div className="dash-roster-tags">
