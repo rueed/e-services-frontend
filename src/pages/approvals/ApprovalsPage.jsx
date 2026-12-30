@@ -23,8 +23,10 @@ function ApprovalsPage() {
     }
   }
 
-  // runs once, after the first render
+  // runs once, after the first render (the state updates happen after the request, not
+  // synchronously, so the rule's cascading-render concern doesn't apply)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPending();
   }, []);
 
