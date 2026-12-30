@@ -23,7 +23,7 @@ export default function SettingsDrawer({ onClose }) {
   const subtitles = {
     menu: 'Set up how Performance works for everyone.',
     years: 'The year whose dates contain today is the current one. Employees write their objectives for it.',
-    assessment: 'When employees rate their objectives (self-assessment) and the deadline for managers to rate them. Both windows fall inside the year. After the self-assessment window the manager rates unrated objectives alone. Reminders go out 3 days and 1 day before each window closes.',
+    assessment: 'When employees rate their objectives (self-assessment) and the deadline for managers to rate them. They usually come at or after the year\'s end. After the self-assessment window the manager rates unrated objectives alone. Reminders go out 3 days and 1 day before each window closes.',
   };
 
   return (
@@ -273,9 +273,6 @@ function AssessmentSetup({ setBusy }) {
     if (dates.some((d) => !d)) return 'Choose all four dates: the start and end of both windows.';
     if (f.selfAssessmentEnd < f.selfAssessmentStart) return 'The self-assessment window must end on or after its start date.';
     if (f.managerAssessmentEnd < f.managerAssessmentStart) return 'The manager window must end on or after its start date.';
-    const ys = toDateInput(f.year.startDate);
-    const ye = toDateInput(f.year.endDate);
-    if (dates.some((d) => d < ys || d > ye)) return `Both windows must be inside the year (${formatDate(ys)} – ${formatDate(ye)}).`;
     if (f.managerAssessmentStart < f.selfAssessmentStart) return "The manager window can't start before the self-assessment window.";
     if (f.managerAssessmentEnd < f.selfAssessmentEnd) return 'The manager window must end on or after the self-assessment window ends.';
     return '';
@@ -313,8 +310,6 @@ function AssessmentSetup({ setBusy }) {
         className="input"
         type="date"
         value={form[key]}
-        min={toDateInput(form.year.startDate)}
-        max={toDateInput(form.year.endDate)}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
       />
     </label>
@@ -327,7 +322,10 @@ function AssessmentSetup({ setBusy }) {
       {form && (
         <DrawerCard className="settings-form">
           <h4>Assessment dates for {form.year.name}</h4>
-          <small className="muted-text">The year runs {formatDate(form.year.startDate)} – {formatDate(form.year.endDate)}.</small>
+          <small className="muted-text">
+            The year runs {formatDate(form.year.startDate)} – {formatDate(form.year.endDate)}. The windows can also be after it ends:
+            the year stays the one being evaluated from its self-assessment start until the next year's self-assessment starts.
+          </small>
           <strong className="settings-form-group">Self-assessment (employee)</strong>
           <div className="settings-form-dates">
             {field('selfAssessmentStart', 'Opens')}

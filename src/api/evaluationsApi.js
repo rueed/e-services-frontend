@@ -92,3 +92,25 @@ export function getEvaluationWindows() {
 export function getEvaluationSummary() {
   return apiRequest('/api/evaluations/summary');
 }
+
+// GET /api/evaluations/mine -> my objectives in the evaluation year (latest version).
+// The evaluation year is the year whose self-assessment window opened most recently (it can
+// be after that year's end), else the calendar year. The Objectives page uses
+// getMyObjectives (calendar year) instead.
+export function getMyEvaluationObjectives() {
+  return apiRequest('/api/evaluations/mine');
+}
+
+// GET /api/evaluations/team (Manager) -> my team's objectives in the evaluation year
+export function getTeamEvaluationObjectives() {
+  return apiRequest('/api/evaluations/team');
+}
+
+// the evaluation year's windows plus my / my team's objectives in it, for the dashboard cards
+export async function getEvaluationDeadlineData(team = false) {
+  const [deadlines, objectives] = await Promise.all([
+    getEvaluationWindows(),
+    team ? getTeamEvaluationObjectives() : getMyEvaluationObjectives(),
+  ]);
+  return { ...deadlines, objectives };
+}

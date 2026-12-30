@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ClipboardList, CheckCircle2, PenLine, Star, Check, Layers, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getMyObjectives, getObjectiveCycle } from '../../api/objectivesApi';
-import { getEvaluationWindows } from '../../api/evaluationsApi';
+import { getEvaluationDeadlineData } from '../../api/evaluationsApi';
 import { mySelfAssessmentCard } from './deadlineStats';
 import KpiCard from '../performance/KpiCard';
 import VersionChip from '../performance/VersionChip';
@@ -15,7 +15,7 @@ import { byStatus, versionOf } from './dashboardData';
 export default function EmployeeDashboard() {
   const [objectives, setObjectives] = useState([]);
   const [cycle, setCycle] = useState(null); // { year, version, canRevise } — only for the version line
-  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows, for one card
+  const [deadlines, setDeadlines] = useState(null); // evaluation year: { year, windows, objectives }, for one card
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -26,7 +26,7 @@ export default function EmployeeDashboard() {
         const [objectivesData, cycleData, windowsData] = await Promise.all([
           getMyObjectives(),
           getObjectiveCycle().catch(() => null),
-          getEvaluationWindows().catch(() => null),
+          getEvaluationDeadlineData().catch(() => null),
         ]);
         setObjectives(objectivesData);
         setCycle(cycleData);
@@ -136,7 +136,8 @@ export default function EmployeeDashboard() {
     ? 'You can still revise them once'
     : version > 1 ? 'Revised version' : null;
 
-  const assessmentCard = objectives.length > 0 ? mySelfAssessmentCard(objectives, deadlines?.windows) : null;
+  // the evaluation year's objectives: can be last year's while the Objectives page shows this year
+  const assessmentCard = deadlines?.objectives?.length > 0 ? mySelfAssessmentCard(deadlines.objectives, deadlines.windows) : null;
 
   return (
     <>

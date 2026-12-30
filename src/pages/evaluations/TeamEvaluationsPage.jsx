@@ -5,11 +5,10 @@ import VersionChip, { VersionTag } from '../performance/VersionChip';
 import { versionOf } from '../dashboard/dashboardData';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { getEvaluationWindows, getTeamMembers, replyToReview, reviewObjectiveRating } from '../../api/evaluationsApi';
+import { getEvaluationWindows, getTeamEvaluationObjectives, getTeamMembers, replyToReview, reviewObjectiveRating } from '../../api/evaluationsApi';
 import { EvaluationWindowsBanner, SelfMissedFlag } from './EvaluationDeadlines';
 import { isSelfMissed } from './selfMissed';
 import { formatDate } from '../objectives/objectiveRules';
-import { getTeamObjectives } from '../../api/objectivesApi';
 import RatingPicker from '../../components/RatingPicker';
 import ObjectiveEvaluation from './ObjectiveEvaluation';
 import './evaluations.css';
@@ -529,7 +528,8 @@ function TeamEvaluationsPage() {
     try {
       const [membersData, objectivesData, windowsData] = await Promise.all([
         getTeamMembers(),
-        getTeamObjectives(),
+        // the evaluation year's objectives (may be a year that already ended)
+        getTeamEvaluationObjectives(),
         // only the window banner and the deadline badges depend on it
         getEvaluationWindows().catch(() => null),
       ]);

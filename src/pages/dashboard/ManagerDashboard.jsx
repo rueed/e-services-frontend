@@ -3,7 +3,7 @@ import { evalStatusColor } from './chartTheme';
 import { useEffect, useState } from 'react';
 import { Users, Clock, PenLine, Scale, ClipboardCheck, CalendarX, Hourglass, UserCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getEvaluationWindows, getTeamMembers, getTeamRatingGap } from '../../api/evaluationsApi';
+import { getEvaluationDeadlineData, getTeamMembers, getTeamRatingGap } from '../../api/evaluationsApi';
 import { getTeamObjectives } from '../../api/objectivesApi';
 import { teamDeadlineCounts } from './deadlineStats';
 import KpiCard from '../performance/KpiCard';
@@ -46,7 +46,7 @@ export default function ManagerDashboard() {
   const [members, setMembers] = useState([]);
   const [objectives, setObjectives] = useState([]); // my team, without drafts
   const [ratingGap, setRatingGap] = useState(null);
-  const [deadlines, setDeadlines] = useState(null); // GET /evaluations/windows
+  const [deadlines, setDeadlines] = useState(null); // evaluation year: { year, windows, objectives }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -60,7 +60,7 @@ export default function ManagerDashboard() {
           // only one card depends on it: if it fails, that card says "Not enough data yet"
           getTeamRatingGap().catch(() => null),
           // only the deadline row depends on it: if it fails, the row is hidden
-          getEvaluationWindows().catch(() => null),
+          getEvaluationDeadlineData(true).catch(() => null),
         ]);
         setDeadlines(windowsData);
         setMembers(membersData);
@@ -78,7 +78,7 @@ export default function ManagerDashboard() {
   if (loading) return <PageSkeleton cards={4} panels={3} />;
   if (error) return <p className="error-text">{error}</p>;
 
-  const assess = teamDeadlineCounts(objectives, deadlines?.windows);
+  const assess = teamDeadlineCounts(deadlines?.objectives || [], deadlines?.windows);
 
   // one row per team member
   const rows = members.map((m) => {

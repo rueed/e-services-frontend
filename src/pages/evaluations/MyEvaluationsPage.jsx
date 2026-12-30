@@ -2,12 +2,12 @@ import HistoryButton from './HistoryDrawer';
 import PageHeader from '../../components/PageHeader';
 import VersionChip from '../performance/VersionChip';
 import { useEffect, useState } from 'react';
-import { getMyObjectives } from '../../api/objectivesApi';
 import {
   saveSelfEvaluation,
   signOffObjectiveRating,
   requestReviewObjectiveRating,
   getEvaluationWindows,
+  getMyEvaluationObjectives,
 } from '../../api/evaluationsApi';
 import { EvaluationWindowsBanner, SelfMissedFlag } from './EvaluationDeadlines';
 import { formatDate } from '../objectives/objectiveRules';
@@ -46,7 +46,8 @@ function MyEvaluationsPage() {
   async function load() {
     try {
       const [data, windowsData] = await Promise.all([
-        getMyObjectives(),
+        // the evaluation year's objectives (may be a year that already ended)
+        getMyEvaluationObjectives(),
         // only the window banner and the rating lock depend on it
         getEvaluationWindows().catch(() => null),
       ]);
